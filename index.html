@@ -1773,13 +1773,15 @@ makePad($('am'), (dx, dy, Rm, h) => {   // 조준 조이스틱: 각도만 담당
   if (h < Rm * 0.2) { placeAim(); return; }  // 중앙 근처는 무시
   let ang = Math.atan2(-dy, dx) * 180 / Math.PI;
   if (ang < 0) { const [lo, hi] = aimRange(); ang = dx >= 0 ? Math.max(ang, lo) : Math.min(ang + 360, hi); }   // 수평 아래는 0°/180°에 붙여요 (레일건만 -45°~225° 까지)
-  my.angle = Math.round(ang);
+  const na = Math.round(ang); if (na !== my.angle) SFX.aim();   // 포탑이 돌아가는 기계음
+  my.angle = na;
   aims[me] = my.angle; placeAim(); ui();
 }, false, { rm: p => p.offsetWidth * 0.27 });
 
 // 파워 막대: 막대를 직접 터치/드래그해서 조절
-function setPower(p) {
-  my.power = Math.max(10, Math.min(100, Math.round(p)));
+function setPower(p, user) {
+  const np = Math.max(10, Math.min(100, Math.round(p))); if (user && np !== my.power) SFX.aim('pw');   // 파워 조절도 조금 높은 기계음
+  my.power = np;
   $('pw').dataset.l = '파워 ' + my.power;
   $('pwm').style.left = my.power + '%';
   $('pwf').style.clipPath = `inset(0 ${100 - my.power}% 0 0)`;
@@ -1790,7 +1792,7 @@ function setPower(p) {
   const upd = e => {
     const r = hit.getBoundingClientRect(), rot = $('game').classList.contains('force-land');
     const f = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; // 화면을 돌린 경우 가로축 = 화면 세로
-    setPower(f * 100);
+    setPower(f * 100, true);
   };
   pw.onpointerdown = e => { drag = true; pw.classList.add('on'); pw.setPointerCapture(e.pointerId); upd(e); };
   pw.onpointermove = e => { if (drag) upd(e); };
@@ -1851,9 +1853,9 @@ function kbStep() {
   }
   if (!st || st.type !== 'state' || me < 0 || $('game').hidden) return;
   const da = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0);   // 0°=오른쪽, 180°=왼쪽
-  if (da) { const [lo, hi] = aimRange(); my.angle = Math.max(lo, Math.min(hi, my.angle + da)); aims[me] = my.angle; placeAim(); ui(); }
+  if (da) { const [lo, hi] = aimRange(), na = Math.max(lo, Math.min(hi, my.angle + da)); if (na !== my.angle) SFX.aim(); my.angle = na; aims[me] = my.angle; placeAim(); ui(); }
   const dp = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-  if (dp) setPower(my.power + dp);
+  if (dp) setPower(my.power + dp, true);
 }
 setInterval(kbStep, 40);
 const KB = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyC', 'KeyM', 'KeyE'];
@@ -3905,12 +3907,12 @@ function showChampion(i, m) {
 }
 // 효과음: 따로 소리 파일 없이 브라우저에서 바로 만들어요 (iOS 는 첫 터치 뒤부터 소리가 나요)
 let actx = null;
-const audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } return actx; };
+const audio = () => { try { actx = actx || (() => { const AC = window.AudioContext || window.webkitAudioContext; try { return new AC({ latencyHint: 'playback' }); } catch (e) { return new AC(); } })(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } return actx; };   // latencyHint 'playback': 버퍼를 넉넉히 잡아 게임이 버벅여도 소리가 덜 끊겨요
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => audio(), { once: true, passive: true }));
 function sfxChamp(kind) {
   if (SFX.muted || SFX.volume <= 0) return;
   const a = audio(); if (!a) return;
-  const t0 = a.currentTime + .02, out = a.createGain(); out.gain.value = .22 * SFX.volume * 1.25;   // 설정창의 효과음 크기를 따라가요 out.connect(a.destination);
+  const t0 = a.currentTime + .02, out = a.createGain(); out.gain.value = .2 * SFX.volume;   // 설정창의 효과음 크기를 따라가요 out.connect(a.destination);
   const tone = (f, t, d, type = 'sawtooth', v = .5) => {   // 금관 느낌: 톱니파 + 저역 통과 필터 + 짧은 어택
     const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
     o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(3200, t + .08);
@@ -3936,30 +3938,31 @@ function sfxChamp(kind) {
 // 야외 잔향(리버브)을 걸어 멀리 울려 퍼지게 해요. 화면 가운데 기준으로 좌우로 나뉘고, 화면 밖 먼 곳은 작고 먹먹하게 들려요.
 // 🔊 버튼(또는 M 키)으로 켜고 끌 수 있고, 선택은 이 기기에 저장돼요.
 const SFX = (() => {
-  let bus = null, verb = null, white = null, brown = null, crush = null, voices = 0, muted = ls.get('fx_mute') === '1', vol = ls.get('fx_vol') === '' ? .8 : Math.max(0, Math.min(1, +ls.get('fx_vol') || 0));   // vol: 설정창의 효과음 크기 (0~1, 기본 80%)
+  let bus = null, post = null, verb = null, white = null, brown = null, crush = null, voices = 0, muted = ls.get('fx_mute') === '1', vol = ls.get('fx_vol') === '' ? .8 : Math.max(0, Math.min(1, +ls.get('fx_vol') || 0));   // vol: 설정창의 효과음 크기 (0~1, 기본 80%)
   const last = {};
+  const BUS = .85, POST = .8;   // 버스 크기 / 효과음 크기 100% 일 때의 최종 출력
   const R = (a, b) => a + Math.random() * (b - a), J = (v, p = .12) => v * (1 + (Math.random() * 2 - 1) * p);   // J: 같은 소리도 매번 조금씩 다르게
   const init = () => {
     const a = audio(); if (!a) return null;
     if (!bus) {
-      const comp = a.createDynamicsCompressor();   // 폭발이 여러 개 겹쳐도 깨지지 않게 눌러 줘요
-      comp.threshold.value = -18; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .3;
-      bus = a.createGain(); bus.gain.value = .7 * vol * 1.25; bus.connect(comp); comp.connect(a.destination);
+      const comp = a.createDynamicsCompressor();   // 폭발이 여러 개 겹쳐도 깨지지 않게 눌러 줘요 (리미터처럼 세게)
+      comp.threshold.value = -12; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = .004; comp.release.value = .22;
+      post = a.createGain(); post.gain.value = POST * vol;   // 크기 조절은 컴프레서 뒤에서 (앞에서 줄이면 컴프레서가 다시 키워 버려요) · 0dB 를 넘지 않게
+      bus = a.createGain(); bus.gain.value = BUS; bus.connect(comp); comp.connect(post); post.connect(a.destination);
       const n = a.sampleRate * 3;
       white = a.createBuffer(1, n, a.sampleRate); brown = a.createBuffer(1, n, a.sampleRate);
       const w = white.getChannelData(0), b = brown.getChannelData(0); let l = 0;
-      for (let k = 0; k < n; k++) { w[k] = Math.random() * 2 - 1; l = (l + .02 * w[k]) / 1.02; b[k] = l * 3.5; }   // 브라운 잡음: 낮게 깔리는 우르릉
-      const ir = a.createBuffer(2, a.sampleRate * 2.6, a.sampleRate);   // 야외 잔향: 처음엔 빽빽하고 점점 흐려지는 메아리
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let k = 0; k < d.length; k++) { const t = k / a.sampleRate; d[k] = (Math.random() * 2 - 1) * Math.pow(1 - t / 2.6, 3.2) * (t < .012 ? t / .012 : 1); } }
+      let pk = 0; for (let k = 0; k < n; k++) { w[k] = (Math.random() * 2 - 1) * .9; l = (l + .02 * w[k]) / 1.02; b[k] = l; pk = Math.max(pk, Math.abs(l)); } for (let k = 0; k < n; k++) b[k] *= .9 / pk;   // 브라운 잡음: 낮게 깔리는 우르릉
+      const ir = a.createBuffer(2, a.sampleRate * 1.8, a.sampleRate);   // 야외 잔향: 처음엔 빽빽하고 점점 흐려지는 메아리
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let k = 0; k < d.length; k++) { const t = k / a.sampleRate; d[k] = (Math.random() * 2 - 1) * Math.pow(1 - t / 1.8, 3.2) * (t < .012 ? t / .012 : 1); } }
       verb = a.createConvolver(); verb.buffer = ir; const vlp = a.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 2200;
-      const vg = a.createGain(); vg.gain.value = .55; verb.connect(vlp); vlp.connect(vg); vg.connect(bus);
-      crush = new Float32Array(1024); for (let k = 0; k < 1024; k++) { const x = k / 511.5 - 1; crush[k] = Math.tanh(x * 2.4); }   // 살짝 찌그러뜨려 폭음에 거친 맛을 줘요
+      const vg = a.createGain(); vg.gain.value = .4; verb.connect(vlp); vlp.connect(vg); vg.connect(bus);
     }
     return a;
   };
   const ok = (key, ms) => { const n = performance.now(); if (last[key] && n - last[key] < ms) return false; last[key] = n; return true; };   // 같은 소리가 너무 촘촘히 겹치지 않게
   function voice(x, vol = 1, life = 2, wet = .35) {   // 소리 하나: 위치(x)에 따라 좌우 · 거리 감쇠 · 잔향
-    if (muted || vol <= 0 || document.hidden || voices > 40) return null;
+    if (muted || vol <= 0 || document.hidden || voices > 22) return null;   // 동시에 너무 많으면 버벅이며 깨져서 줄였어요
     const a = init(); if (!a) return null;
     const g = a.createGain(); let v = vol, far = 0, head = g;
     if (x != null) {
@@ -3971,7 +3974,7 @@ const SFX = (() => {
     head.connect(bus);
     const s = a.createGain(); s.gain.value = Math.min(1, wet + far * .25); head.connect(s); s.connect(verb);   // 멀리서 터질수록 잔향이 많아요
     g.gain.value = v; voices++; setTimeout(() => { voices--; }, life * 1000);
-    return { a, out: g, t: a.currentTime + .005 };
+    return { a, out: g, t: a.currentTime + .03 };   // 살짝 뒤에 시작해야 첫 소리가 잘리지 않아요 (잘리면 '틱' 하고 깨져요)
   }
   function env(g, t, v, at, d, hold) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + at); if (hold) g.gain.setValueAtTime(v, t + hold); g.gain.exponentialRampToValueAtTime(.0006, t + d); }
   function nz(V, o) {   // 걸러낸 잡음: 쾅 · 쉭 · 촤악 · 우르릉의 재료
@@ -3980,7 +3983,7 @@ const SFX = (() => {
     s.buffer = o.brown ? brown : white; s.loop = true; s.playbackRate.value = o.rate || 1;
     f.type = o.ft || 'lowpass'; f.Q.value = o.q || .7; f.frequency.setValueAtTime(o.f0 || 2000, t);
     if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + (o.fd || d));
-    let n = f; if (o.dist) { const ws = a.createWaveShaper(); ws.curve = crush; f.connect(ws); n = ws; }
+    const n = f;   // (찌그러뜨리는 효과는 소리가 깨진 것처럼 들려서 뺐어요)
     env(g, t, o.v ?? .5, o.at || .002, d, o.hold);
     s.connect(f); n.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + d + .05);
   }
@@ -3999,13 +4002,13 @@ const SFX = (() => {
 
   // ---------- 폭발 ----------
   function boom(x, size = 1, key = 'boom') {   // 크기 1 ≈ 기본탄. 날카로운 '팍' → 거칠게 퍼지는 '콰앙' → 땅이 울리는 '우르릉' → 흙 후드득
-    if (!ok(key + (size > 1.2 ? 'B' : 's'), size > 1.2 ? 70 : 40)) return;
-    const s = Math.min(3.6, size), V = voice(x, Math.min(1.3, .45 + .28 * s), 3.5, .3 + .06 * s);
+    if (!ok(key + (size > 1.2 ? 'B' : 's'), size > 1.2 ? 80 : 60)) return;
+    const s = Math.min(3.6, size), V = voice(x, Math.min(1, .38 + .2 * s), 3, .28 + .05 * s);
     nz(V, { d: .05, ft: 'highpass', f0: J(1400), v: .9 });                                                    // 첫 '팍'
     nz(V, { d: .25 + .22 * s, f0: J(3800 + 600 * s), f1: J(140), fd: .18 + .12 * s, v: .95, dist: true });   // 폭음 몸통
     thump(V, { f0: 95 - 12 * Math.min(s, 3), f1: 28, d: .35 + .25 * s, v: .9 });                            // 쿵
     nz(V, { t: .02, d: .7 + .55 * s, brown: true, f0: J(520), f1: 70, v: .55 + .1 * s, at: .03 });           // 우르릉
-    if (s > .8) debris(V, Math.round(5 + 4 * s), .12, .25 + .25 * s);
+    if (s > .8) debris(V, Math.round(3 + 2 * s), .12, .25 + .25 * s);
     if (s > 2) nz(V, { t: .05, d: 1.6 + .4 * s, brown: true, f0: 200, f1: 40, v: .45, at: .15, rate: .6 });  // 아주 큰 폭발: 길게 울리는 땅울림
   }
   function shot(x, o = {}) {   // 포구 발사음: 찢어지는 '탕' + 압력 '쿵' + 짧은 쉭
@@ -4049,7 +4052,7 @@ const SFX = (() => {
     else shot(x);   // 기본탄 · 냉각탄 · 흡혈탄 · 물폭탄 · 섀도우 · 요격탄 · 그라인더 …
   }
   function arc(V, t0, span, v = .5) {   // 전기 방전: 불규칙하게 튀는 '파지직'
-    for (let k = 0; k < 14; k++) nz(V, { t: t0 + R(0, span), d: R(.008, .03), ft: 'highpass', f0: R(2000, 6000), v: R(.2, v) });
+    for (let k = 0; k < 8; k++) nz(V, { t: t0 + R(0, span), d: R(.008, .03), ft: 'highpass', f0: R(2000, 6000), v: R(.2, v) });
     nz(V, { t: t0, d: span + .1, ft: 'bandpass', f0: 3500, q: 1, v: v * .3, at: .01 });
   }
 
@@ -4068,9 +4071,9 @@ const SFX = (() => {
     }
     if (k === 'efire' || k === 'incendiary') { boom(x, s.frag ? .7 : k === 'efire' ? 2.2 : 1.3, s.frag ? 'sub' : 'boom'); return crackle(x, s.frag ? .3 : 1); }
     if (k === 'ewater' || k === 'water') return splash(x, k === 'ewater' ? 1.3 : 1);
-    if (k === 'eearth') { boom(x, 1.5); const V = voice(x, .9, 3); nz(V, { t: .08, d: 1.4, brown: true, f0: 350, f1: 60, v: .8, at: .15 }); debris(V, 26, .2, 1.1, { lo: 300, hi: 1600, v: .3 }); return; }   // 땅이 솟으며 쿠르릉 + 돌 우수수
+    if (k === 'eearth') { boom(x, 1.5); const V = voice(x, .9, 3); nz(V, { t: .08, d: 1.4, brown: true, f0: 350, f1: 60, v: .8, at: .15 }); debris(V, 12, .2, 1.1, { lo: 300, hi: 1600, v: .3 }); return; }   // 땅이 솟으며 쿠르릉 + 돌 우수수
     if (k === 'ewind') { boom(x, .9); const V = voice(x, .8, 3); nz(V, { d: 1.8, ft: 'bandpass', f0: 350, f1: 900, q: 2.2, v: .55, at: .3, hold: .8 }); nz(V, { d: 1.8, brown: true, f0: 250, v: .4, at: .3, hold: .8 }); return; }   // 회오리바람이 휘몰아쳐요
-    if (k === 'frost') { boom(x, .7); const V = voice(x, .85, 2.5, .45); nz(V, { d: .05, ft: 'highpass', f0: 4000, v: .8 }); for (let j = 0; j < 9; j++) ring(V, { t: R(0, .35), f: R(2500, 6500), q: 30, d: R(.08, .2), v: R(.15, .35) }); debris(V, 12, .05, .6, { lo: 3000, hi: 7000, v: .2 }); return; }   // 얼음이 쩌억 갈라지며 부서져요
+    if (k === 'frost') { boom(x, .7); const V = voice(x, .85, 2.5, .45); nz(V, { d: .05, ft: 'highpass', f0: 4000, v: .8 }); for (let j = 0; j < 6; j++) ring(V, { t: R(0, .35), f: R(2500, 6500), q: 30, d: R(.08, .2), v: R(.15, .35) }); debris(V, 6, .05, .6, { lo: 3000, hi: 7000, v: .2 }); return; }   // 얼음이 쩌억 갈라지며 부서져요
     if (k === 'shadow') { boom(x, .8); const V = voice(x, .7, 3, .6); nz(V, { t: .1, d: 1.5, brown: true, f0: 160, f1: 400, v: .5, at: .7 }); return; }   // 낮게 웅웅 번지는 어둠
     if (k === 'laser') { const V = voice(x, .65); nz(V, { d: .04, ft: 'highpass', f0: 3000, v: .6 }); nz(V, { d: .5, ft: 'bandpass', f0: 3500, f1: 1200, q: 1, v: .4 }); return boom(x, .5, 'lz'); }   // 지글지글 녹아요
     if (k === 'sniper') { boom(x, .8); const V = voice(x, .5); ring(V, { f: 1700, q: 14, d: .25, v: .25 }); return; }
@@ -4080,8 +4083,8 @@ const SFX = (() => {
     boom(x, { homing: 1.3, heavy: 3.4, explosive: 2 }[k] || 1.5);
   }
   function dud(x) { const V = voice(x, .55); thump(V, { f0: 140, f1: 70, d: .15, v: .5 }); nz(V, { d: .12, f0: 900, v: .35 }); nz(V, { t: .05, d: .6, ft: 'bandpass', f0: 1100, f1: 500, q: .8, v: .25, at: .05 }); debris(V, 4, .05, .2); }   // 털썩 + 피식 — 불발
-  function crackle(x, n = 1) { const V = voice(x, .6, 2.5); for (let j = 0; j < Math.round(16 * n); j++) nz(V, { t: R(0, .9 * n + .1), d: R(.006, .025), ft: 'highpass', f0: R(1500, 5000), v: R(.15, .45) }); nz(V, { d: 1 * n + .3, brown: true, f0: 500, v: .35, at: .1 }); }   // 화르륵 타닥타닥
-  function splash(x, n = 1) { boom(x, .7 * n); const V = voice(x, .9, 2.5); nz(V, { d: .08, f0: 1500, v: .7 }); nz(V, { t: .02, d: .7 * n, ft: 'bandpass', f0: 2000, f1: 600, q: .5, v: .7, at: .01 }); for (let j = 0; j < 18; j++) nz(V, { t: R(.15, .9), d: R(.015, .04), ft: 'bandpass', f0: R(1500, 4500), q: 3, v: R(.06, .18) }); }   // 촤아악 + 물방울 후두둑
+  function crackle(x, n = 1) { const V = voice(x, .6, 2.5); for (let j = 0; j < Math.round(9 * n); j++) nz(V, { t: R(0, .9 * n + .1), d: R(.006, .025), ft: 'highpass', f0: R(1500, 5000), v: R(.15, .45) }); nz(V, { d: 1 * n + .3, brown: true, f0: 500, v: .35, at: .1 }); }   // 화르륵 타닥타닥
+  function splash(x, n = 1) { boom(x, .7 * n); const V = voice(x, .9, 2.5); nz(V, { d: .08, f0: 1500, v: .7 }); nz(V, { t: .02, d: .7 * n, ft: 'bandpass', f0: 2000, f1: 600, q: .5, v: .7, at: .01 }); for (let j = 0; j < 9; j++) nz(V, { t: R(.15, .9), d: R(.015, .04), ft: 'bandpass', f0: R(1500, 4500), q: 3, v: R(.06, .18) }); }   // 촤아악 + 물방울 후두둑
   function zap(x, n = .6) { if (!ok('zap', 70)) return; const V = voice(x, .5 * n + .25, 1); arc(V, 0, .12, .6); }   // 파지직
   function grind(x, n = .6) { if (!ok('grind', 60)) return; const V = voice(x, .45 * n + .2, 1); nz(V, { d: .12, ft: 'bandpass', f0: R(2800, 4200), q: 6, v: .5 }); ring(V, { f: R(1800, 3200), q: 20, d: .1, v: .2 }); }   // 끼기긱 금속이 갈려요
   function gravStart(x) { const V = voice(x, .9, 4, .5); thump(V, { f0: 60, f1: 40, d: .4, v: .7 }); nz(V, { d: 2.4, brown: true, f0: 120, f1: 500, v: .7, at: .6, hold: 1.6 }); nz(V, { d: 2.4, ft: 'bandpass', f0: 300, f1: 1400, q: 2.5, v: .35, at: 1, hold: 1.6 }); }   // 공기와 흙이 빨려 들어가요
@@ -4109,12 +4112,62 @@ const SFX = (() => {
     const V = voice(x, 1, 4, .5);
     [.18, .36, .55].forEach((t, j) => { nz(V, { t, d: .35, f0: 3000, f1: 200, v: .55 - .1 * j, dist: true }); thump(V, { t, f0: 85, f1: 30, d: .4, v: .6 - .12 * j }); });
     for (let j = 0; j < 7; j++) ring(V, { t: R(.6, 1.6), f: R(600, 2200), q: 22, d: R(.15, .35), v: R(.1, .22) });   // 쨍 · 덜컹 — 철판이 떨어져요
-    debris(V, 20, .5, 1.3, { lo: 400, hi: 2000, v: .25 });
+    debris(V, 10, .5, 1.3, { lo: 400, hi: 2000, v: .25 });
   }
   function burn(x) { if (ok('burn', 450)) crackle(x, .35); }
-  const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); paintSet(); };
-  const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (bus && actx) bus.gain.setTargetAtTime(.7 * vol * 1.25, actx.currentTime, .03); paintSet(); };   // 80% 일 때가 예전 크기
-  return { get volume() { return vol; }, setVolume, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, get muted() { return muted; }, setMuted };
+
+  // ---------- 은은한 바람 (게임 중 계속 · 바람 세기를 따라가요) ----------
+  let amb = null;
+  function ambient(on, w) {
+    on = on && !muted && vol > 0 && !document.hidden;
+    if (!on) { if (amb) { const A = amb; amb = null; const t = actx.currentTime; A.g.gain.cancelScheduledValues(t); A.g.gain.setTargetAtTime(0, t, .4); setTimeout(() => A.src.forEach(n => { try { n.stop(); } catch (e) {} }), 2500); } return; }
+    const a = init(); if (!a) return;
+    const aw = Math.min(10, Math.abs(w || 0)), t = a.currentTime;
+    if (!amb) {   // 낮게 깔리는 바람(브라운 잡음) + 바람이 셀 때 휘이잉 우는 소리(좁은 대역)
+      const g = a.createGain(), low = a.createBufferSource(), lf = a.createBiquadFilter(), hi = a.createBufferSource(), hf = a.createBiquadFilter(), hg = a.createGain(), pan = a.createStereoPanner ? a.createStereoPanner() : null;
+      low.buffer = brown; low.loop = true; lf.type = 'bandpass'; lf.Q.value = .5; lf.frequency.value = 380;
+      hi.buffer = white; hi.loop = true; hi.playbackRate.value = .5; hf.type = 'bandpass'; hf.Q.value = 7; hf.frequency.value = 900; hg.gain.value = 0;
+      low.connect(lf); lf.connect(g); hi.connect(hf); hf.connect(hg); hg.connect(g);
+      g.gain.value = 0; if (pan) { g.connect(pan); pan.connect(bus); } else g.connect(bus);
+      low.start(t, Math.random() * 2); hi.start(t, Math.random() * 2);
+      amb = { g, lf, hf, hg, pan, src: [low, hi] };
+    }
+    const gust = .55 + Math.random() * .9;   // 돌풍: 매번 세기가 조금씩 달라요
+    amb.g.gain.setTargetAtTime((.035 + .007 * aw) * gust, t, .9);
+    amb.lf.frequency.setTargetAtTime((260 + 45 * aw) * (.8 + .4 * Math.random()), t, 1.2);
+    amb.hg.gain.setTargetAtTime(aw < 2 ? 0 : .18 * (aw / 10) * gust, t, 1);
+    amb.hf.frequency.setTargetAtTime((650 + 70 * aw) * (.85 + .3 * Math.random()), t, 1.4);
+    if (amb.pan) amb.pan.pan.setTargetAtTime(Math.sign(w || 0) * Math.min(.5, aw * .05), t, 1.5);   // 바람이 부는 쪽으로 살짝
+  }
+
+  // ---------- 조준 기계음: 포탑이 돌아가는 모터 '위잉' + 기어 '딸깍' ----------
+  let servo = null, servoT = 0;
+  function aim(kind = 'ang') {
+    if (muted || vol <= 0 || document.hidden) return;
+    const a = init(); if (!a) return;
+    const t = a.currentTime, pw = kind === 'pw';
+    if (!servo) {
+      const g = a.createGain(), mo = a.createOscillator(), mf = a.createBiquadFilter(), mg = a.createGain(), ns = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+      mo.type = 'sawtooth'; mo.frequency.value = 62; mf.type = 'lowpass'; mf.frequency.value = 420; mf.Q.value = 2; mg.gain.value = .5;   // 모터 웅웅
+      ns.buffer = white; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 3; ng.gain.value = .35;   // 기어 사각사각
+      mo.connect(mf); mf.connect(mg); mg.connect(g); ns.connect(nf); nf.connect(ng); ng.connect(g); g.connect(bus);
+      g.gain.setValueAtTime(0, t + .01); mo.start(t); ns.start(t, Math.random() * 2);
+      servo = { g, mo, mf, nf, src: [mo, ns] };
+    }
+    servo.g.gain.setTargetAtTime(pw ? .022 : .032, t, .025);
+    servo.mo.frequency.setTargetAtTime(pw ? 88 : 62, t, .05); servo.mf.frequency.setTargetAtTime(pw ? 600 : 420, t, .05); servo.nf.frequency.setTargetAtTime(pw ? 2300 : 1500, t, .05);
+    if (ok('ratchet', pw ? 70 : 55)) { const V = voice(null, .3, .3, .05); nz(V, { d: .01, ft: 'highpass', f0: 3200, v: .3 }); ring(V, { f: pw ? 2600 : 1900, q: 22, d: .035, v: .12 }); }   // 딸깍
+    clearTimeout(servoT); servoT = setTimeout(stopServo, 120);
+  }
+  function stopServo() {   // 손을 떼면 모터가 멈추며 '철컥'
+    if (!servo || !actx) return;
+    const S = servo; servo = null; const t = actx.currentTime;
+    S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, .03); setTimeout(() => S.src.forEach(n => { try { n.stop(); } catch (e) {} }), 300);
+    const V = voice(null, .3, .4, .08); thump(V, { f0: 150, f1: 80, d: .07, v: .25 }); nz(V, { d: .035, f0: 1400, v: .15 }); ring(V, { t: .005, f: 1300, q: 15, d: .05, v: .08 });
+  }
+  const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); } paintSet(); };
+  const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
+  return { get volume() { return vol; }, setVolume, ambient, aim, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, get muted() { return muted; }, setMuted };
 })();
 
 // ----- 설정창: 효과음 켜기/끄기 · 크기 (홈 화면과 게임 화면의 ⚙️ 버튼, M 키는 켜기/끄기만) -----
@@ -4137,6 +4190,7 @@ $('fxvol').onchange = () => SFX.boom(null, 1, 'set');   // 손을 떼면 바뀐 
 $('fxtest').onclick = () => { audio(); SFX.fire({ by: -1, kind: 'basic' }); setTimeout(() => SFX.boom(null, 1.5, 'set'), 700); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setp').hidden) { e.stopPropagation(); closeSet(); } });
 paintSet();
+setInterval(() => SFX.ambient(!$('game').hidden && !!st && !!st.players, windNow), 1600);   // 게임 화면에 있는 동안 바람 소리가 은은하게 (돌풍처럼 1.6초마다 세기가 출렁여요)
 function checkEndFx(m) {   // 게임이 끝난 상태를 처음 받았을 때: 이긴 쪽이면 승리 연출
   if (endShown || m.winner === -1 || m.winner === undefined || me < 0) return;
   endShown = true;
