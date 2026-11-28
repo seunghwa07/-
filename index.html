@@ -1256,7 +1256,7 @@ function onMsg(m) {
   else if (m.type === 'oshot') {   // 순서 정하기: 각자 자기 맵에서 쏜 결과 → 내 포탄만 내 맵에서 날아가고, 모두의 기록은 순위 카드로 보여줘요
     const vp = st && st.phase === 'order' && st.vp !== undefined ? st.vp : -1;
     const mine = m.shots.filter(s => s.by === vp);
-    mine.forEach(sh => { aims[sh.by] = sh.angle; fireFx(sh.by, sh.angle); });
+    mine.forEach(sh => { aims[sh.by] = sh.angle; fireFx(sh.by, sh.angle); SFX.fire({ by: sh.by, kind: 'basic' }); });   // 순서 정하기 발사음
     orderMarks = [];
     if (!mine.length) { apply(m.state); showRank(m.ranks, m.seed); }
     else anim = { order: true, seed: !!m.seed, ranks: m.ranks, shells: mine.map(s => ({ path: s.path, impact: s.impact, by: s.by, boomed: false })), i: 0, pending: m.state, by: -1, kind: 'basic', dud: false };
@@ -3919,8 +3919,11 @@ function showChampion(i, m) {
 }
 // 효과음: 따로 소리 파일 없이 브라우저에서 바로 만들어요 (iOS 는 첫 터치 뒤부터 소리가 나요)
 let actx = null;
-const audio = () => { try { actx = actx || (() => { const AC = window.AudioContext || window.webkitAudioContext; try { return new AC({ latencyHint: 'playback' }); } catch (e) { return new AC(); } })(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } return actx; };   // latencyHint 'playback': 버퍼를 넉넉히 잡아 게임이 버벅여도 소리가 덜 끊겨요
-['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => audio(), { once: true, passive: true }));
+const audio = () => { try { actx = actx || (() => { const AC = window.AudioContext || window.webkitAudioContext; try { return new AC({ latencyHint: 'playback' }); } catch (e) { return new AC(); } })(); if (actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(() => {}); } catch (e) { actx = null; } return actx; };   // latencyHint 'playback': 버퍼를 넉넉히 잡아 게임이 버벅여도 소리가 덜 끊겨요
+// 소리 깨우기: 첫 터치에 켜고, 그 뒤에도 휴대폰이 소리를 멈춰 두면(전체 화면 전환 · 앱 전환 · iOS 'interrupted') 다음 터치 때 다시 켜요
+const wakeAudio = () => { const a = audio(); if (a && a.state !== 'running' && a.state !== 'closed') { try { a.resume(); } catch (e) {} } };
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wakeAudio, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') wakeAudio(); });
 function sfxChamp(kind) {
   if (SFX.muted || SFX.volume <= 0) return;
   const a = audio(); if (!a) return;
@@ -3977,6 +3980,7 @@ const SFX = (() => {
     if (muted || vol <= 0 || document.hidden || voices > 22) return null;   // 동시에 너무 많으면 버벅이며 깨져서 줄였어요
     const a = init(); if (!a) return null;
     const g = a.createGain(); let v = vol, far = 0, head = g;
+    if (!Number.isFinite(x) || !Number.isFinite(cam.x)) x = null;   // 위치가 이상한 값이면 가운데에서 들려요 (예전엔 여기서 오류가 나 소리가 멈췄어요)
     if (x != null) {
       const d = (x - (cam.x + VW / 2)) / (VW / 2); far = Math.max(0, Math.abs(d) - 1);
       v *= Math.max(.28, 1 - far * .45);
@@ -4234,7 +4238,7 @@ const SFX = (() => {
   // ---------- 탱크 피격 · 회복 · 기타 ----------
   function clang(x, dmg) {   // 포탄에 맞은 탱크: 철판이 '깡' 울려요 (세게 맞을수록 낮고 크게)
     if (!ok('clang' + Math.round(x / 50), 120)) return;
-    const k = Math.min(1, dmg / 40), V = voice(x, .45 + .35 * k, 1.5, .3);
+    const k = Math.min(1, Math.max(0, (+dmg || 10) / 40)), V = voice(x, .45 + .35 * k, 1.5, .3);
     thump(V, { f0: 140 - 50 * k, f1: 60, d: .2, v: .6 });
     [1, 2.76, 5.4].forEach((h, j) => ring(V, { f: (380 - 120 * k) * h, q: 30, d: .6 - j * .15, v: (.35 - j * .1) * (.6 + .4 * k) }));
   }
@@ -4252,7 +4256,7 @@ const SFX = (() => {
   // ---------- 화면 조작 ----------
   function card(n = 3) { const V = voice(null, .4, 1.2, .15); for (let k = 0; k < n; k++) nz(V, { t: k * .09, d: .14, ft: 'bandpass', f0: 2600, f1: 900, q: .9, v: .35, at: .01 }); }   // 증강 카드가 '샥샥샥' 펼쳐져요
   function stamp() { const V = voice(null, .28, 1, .2); thump(V, { f0: 120, f1: 60, d: .18, v: .7 }); nz(V, { d: .05, f0: 2000, v: .4 }); nz(V, { t: .02, d: .25, brown: true, f0: 500, v: .25 }); }   // 골랐어요 '쿵'
-  function tap() { if (!ok('tap', 50)) return; const V = voice(null, .12, .3, .02); nz(V, { d: .012, ft: 'highpass', f0: 2200, v: .5 }); ring(V, { f: 1700, q: 10, d: .03, v: .1 }); }   // 버튼 '딸깍'
+  function tap() { if (!ok('tap', 60)) return; const V = voice(null, .16, .3, .02); tone(V, { f0: 900, f1: 650, d: .05, v: .5, at: .004 }); thump(V, { f0: 220, f1: 140, d: .05, v: .3, at: .004 }); }   // 버튼 '톡' (날카로운 딸깍은 지지직처럼 들려서 둥글게 바꿨어요)
 
   // ---------- 은은한 바람 (게임 중 계속 · 바람 세기를 따라가요) ----------
   let amb = null;
@@ -4280,28 +4284,29 @@ const SFX = (() => {
 
   // ---------- 조준 기계음: 포탑이 돌아가는 모터 '위잉' + 기어 '딸깍' ----------
   let servo = null, servoT = 0;
-  function aim(kind = 'ang') {
+  function aim(kind = 'ang') {   // 조준 기계음: 부드러운 모터 '위이잉'만 (지지직거리던 기어 잡음과 딸깍 소리는 뺐어요)
     if (muted || vol <= 0 || document.hidden) return;
     const a = init(); if (!a) return;
     const t = a.currentTime, pw = kind === 'pw';
     if (!servo) {
-      const g = a.createGain(), mo = a.createOscillator(), mf = a.createBiquadFilter(), mg = a.createGain(), ns = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
-      mo.type = 'sawtooth'; mo.frequency.value = 62; mf.type = 'lowpass'; mf.frequency.value = 420; mf.Q.value = 2; mg.gain.value = .5;   // 모터 웅웅
-      ns.buffer = white; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 3; ng.gain.value = .35;   // 기어 사각사각
-      mo.connect(mf); mf.connect(mg); mg.connect(g); ns.connect(nf); nf.connect(ng); ng.connect(g); g.connect(bus);
-      g.gain.setValueAtTime(0, t + .01); mo.start(t); ns.start(t, Math.random() * 2);
-      servo = { g, mo, mf, nf, src: [mo, ns] };
+      const g = a.createGain(), mo = a.createOscillator(), sub = a.createOscillator(), sg = a.createGain(), mf = a.createBiquadFilter(), ns = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+      g.gain.value = 0;   // 처음부터 0 에서 시작해야 '틱' 하고 튀지 않아요
+      mo.type = 'triangle'; mo.frequency.value = 110; sub.frequency.value = 55; sg.gain.value = .6;
+      mf.type = 'lowpass'; mf.frequency.value = 520; mf.Q.value = .7;
+      ns.buffer = brown; ns.loop = true; nf.type = 'lowpass'; nf.frequency.value = 500; ng.gain.value = .25;   // 낮고 부드러운 기계 울림
+      mo.connect(mf); sub.connect(sg); sg.connect(mf); mf.connect(g); ns.connect(nf); nf.connect(ng); ng.connect(g); g.connect(bus);
+      mo.start(t); sub.start(t); ns.start(t, Math.random() * 2);
+      servo = { g, mo, sub, mf, src: [mo, sub, ns] };
     }
-    servo.g.gain.setTargetAtTime(pw ? .022 : .032, t, .025);
-    servo.mo.frequency.setTargetAtTime(pw ? 88 : 62, t, .05); servo.mf.frequency.setTargetAtTime(pw ? 600 : 420, t, .05); servo.nf.frequency.setTargetAtTime(pw ? 2300 : 1500, t, .05);
-    if (ok('ratchet', pw ? 70 : 55)) { const V = voice(null, .3, .3, .05); nz(V, { d: .01, ft: 'highpass', f0: 3200, v: .3 }); ring(V, { f: pw ? 2600 : 1900, q: 22, d: .035, v: .12 }); }   // 딸깍
-    clearTimeout(servoT); servoT = setTimeout(stopServo, 120);
+    servo.g.gain.setTargetAtTime(pw ? .05 : .07, t, .06);
+    servo.mo.frequency.setTargetAtTime(pw ? 150 : 110, t, .12); servo.sub.frequency.setTargetAtTime(pw ? 75 : 55, t, .12); servo.mf.frequency.setTargetAtTime(pw ? 700 : 520, t, .12);
+    clearTimeout(servoT); servoT = setTimeout(stopServo, 160);
   }
-  function stopServo() {   // 손을 떼면 모터가 멈추며 '철컥'
+  function stopServo() {   // 손을 떼면 모터가 잦아들며 낮게 '툭'
     if (!servo || !actx) return;
     const S = servo; servo = null; const t = actx.currentTime;
-    S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, .03); setTimeout(() => S.src.forEach(n => { try { n.stop(); } catch (e) {} }), 300);
-    const V = voice(null, .3, .4, .08); thump(V, { f0: 150, f1: 80, d: .07, v: .25 }); nz(V, { d: .035, f0: 1400, v: .15 }); ring(V, { t: .005, f: 1300, q: 15, d: .05, v: .08 });
+    S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, .06); S.mo.frequency.setTargetAtTime(70, t, .08); setTimeout(() => S.src.forEach(n => { try { n.stop(); } catch (e) {} }), 500);
+    const V = voice(null, .3, .4, .05); thump(V, { f0: 120, f1: 70, d: .09, v: .3, at: .006 });
   }
   const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); Object.keys(eng).forEach(stopMove); } paintSet(); };
   const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
@@ -4501,6 +4506,9 @@ const BGM = (() => {
   return { play, stop, setTense, duck, setVolume, setMuted, info, playing, get tense() { return tense; }, get volume() { return vol; }, get muted() { return muted; } };
 })();
 
+// 소리 쪽에서 오류가 나도 게임은 절대 멈추지 않게 감싸 둬요
+const safeWrap = o => Object.keys(o).forEach(k => { const d = Object.getOwnPropertyDescriptor(o, k); if (typeof d.value === 'function') { const f = d.value; o[k] = (...a) => { try { return f(...a); } catch (e) { console.warn('sound:', k, e); } }; } });
+safeWrap(SFX); safeWrap(BGM);
 const bgmOut = a => a.destination;
 // ----- 화면에 맞춰 BGM 고르기: 홈·대기실 = 로비 · 증강/탱크 선택 = 선택 화면 · 게임 중 = 전투(내 체력 30% 이하 또는 여럿 중 둘만 남으면 긴박) · 끝나면 승리/패배 마무리 -----
 let bgmGid = null, bgmEnd = null;
@@ -4587,6 +4595,7 @@ function fxFromDiff(prev, next) {   // 포탄 결과로 체력이 깎인 탱크:
   next.players.forEach((q, i) => {
     const o = prev.players[i]; if (!o || !o.on) return;
     const d = o.hp - q.hp;
+    if (!Number.isFinite(d)) return;   // 순서 정하기처럼 체력 정보가 없는 상태는 건너뛰어요
     if (d < 0 && q.hp > 0) {   // 흡혈: 쏜 사람의 체력이 늘었어요 → 맞은 탱크에서 핏빛 구슬이 날아와요
       FX.floats.push({ x: o.x, y: o.y - 120, t: 0, txt: '+' + Math.round(-d), big: false, heal: true });
       next.players.forEach((v, j) => { const ov = prev.players[j]; if (j !== i && ov && ov.on && ov.hp > v.hp) for (let n = 0; n < 7; n++) (FX.drain = FX.drain || []).push({ x0: ov.x, y0: ov.y - 30, i, t: -n * 4, l: 38 }); });
