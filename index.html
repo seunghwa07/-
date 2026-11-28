@@ -716,7 +716,7 @@
   #hb[hidden]{display:none}
   #augbtn{height:28px;padding:0 11px;border-radius:14px;border:1.5px solid #8fa8ff;background:#0a0d1ee6;color:#cfd9ff;font:700 13px 'Noto Sans KR',system-ui,sans-serif;box-shadow:0 0 10px rgba(143,168,255,.3);display:flex;align-items:center;gap:5px;white-space:nowrap}
   .setbtn{position:relative;flex:none;height:28px;width:34px;padding:0;border-radius:14px;border:1.5px solid #8fa8ff;background:#0a0d1ee6;color:#cfd9ff;font:700 14px system-ui,sans-serif;box-shadow:0 0 10px rgba(143,168,255,.3);cursor:pointer}
-  #seth{height:44px;width:44px;border-radius:14px;font-size:20px;border-color:#2a3556;background:#0d1433;box-shadow:none}
+  #seth,#setr{height:44px;width:44px;border-radius:14px;font-size:20px;border-color:#2a3556;background:#0d1433;box-shadow:none}
   .setbtn.mute::after{content:"🔇";position:absolute;right:-6px;bottom:-6px;font-size:11px;line-height:1}
   .setbtn:active{transform:scale(.92)}
   #setp{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.66);font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
@@ -960,6 +960,7 @@
       </button>
     </div>
     <div id="mtabs"><button id="mbtn" aria-haspopup="dialog"><span class="mi">🎯</span><span class="mt"><small>게임 모드</small><b>개인전</b><em>모두가 서로의 적</em></span><span class="chev">변경 ▾</span></button></div>
+    <button class="setbtn" id="setr" title="설정" aria-label="설정" style="margin-left:12px">⚙️</button>
   </div>
 
   <!-- 본문 -->
@@ -4339,6 +4340,7 @@ const BGM = (() => {
   let a = null, master = null, duckG = null, verb = null, wn = null, cur = null, timer = 0, tense = 0, muted = ls.get('bgm_mute') === '1', vol = ls.get('bgm_vol') === '' ? .6 : Math.max(0, Math.min(1, +ls.get('bgm_vol') || 0));   // 설정창: BGM 켜기/끄기 · 크기 (기본 60%)
   const G = .45;   // 효과음보다 확실히 작게 (BGM 크기 100% 일 때의 최대치)
   const M = n => 440 * Math.pow(2, (n - 69) / 12), R = (x, y) => x + Math.random() * (y - x), H = () => R(-.004, .004);   // H: 사람이 치듯 살짝 흔들리는 타이밍
+  const LOOK = .6;   // 0.6초 앞까지 미리 예약해요 — 화면 전환처럼 잠깐 버벅여도 음악은 끊기지 않아요
   const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   function init() {
     a = audio(); if (!a) return null;
@@ -4470,8 +4472,9 @@ const BGM = (() => {
 
   function tick() {
     if (!cur || !cur.def.step) return;
-    const sp = 60 / cur.bpm / 4;
-    while (cur.next < a.currentTime + .18) { cur.def.step(cur, cur.step % 16, cur.next, sp); cur.step++; if (cur.step % 16 === 0) cur.bar++; cur.next += sp; }
+    const sp = 60 / cur.bpm / 4, now = a.currentTime;
+    while (cur.next < now - .03) { cur.step++; if (cur.step % 16 === 0) cur.bar++; cur.next += sp; }   // 화면이 오래 멈췄다면 놓친 박자는 건너뛰어요 (한꺼번에 몰아서 울리면 버벅이며 깨져요)
+    while (cur.next < now + LOOK) { cur.def.step(cur, cur.step % 16, cur.next, sp); cur.step++; if (cur.step % 16 === 0) cur.bar++; cur.next += sp; }
   }
   function fadeOut(tr, sec = .8) { if (!tr) return; const t = a.currentTime; tr.g.gain.cancelScheduledValues(t); tr.g.gain.setTargetAtTime(0, t, sec / 3); setTimeout(() => { try { tr.g.disconnect(); } catch (e) {} }, sec * 1000 + 2500); }
   function play(name) {
@@ -4485,7 +4488,7 @@ const BGM = (() => {
     def.init && def.init(tr);
     cur = tr;
     if (def.once) { def.play(tr, t); setTimeout(() => { if (cur === tr) cur = null; }, def.once * 1000); }
-    else if (!timer) timer = setInterval(tick, 25);
+    else if (!timer) timer = setInterval(tick, 60);
     tick();
   }
   function stop() { if (cur) { fadeOut(cur, .6); cur = null; } }
