@@ -1052,6 +1052,7 @@
       <div class="sl"><span aria-hidden="true">🔈</span><input id="bgvol" type="range" min="0" max="100" step="5" value="60" aria-label="BGM 크기"><span aria-hidden="true">🔊</span></div>
     </section>
     <p class="note">설정은 이 기기에 저장돼요. 휴대폰은 무음 모드를 꺼야 소리가 나요.</p>
+    <p class="note" id="adiag"></p>
     <button id="setok" class="ok">확인</button>
   </div>
 </div>
@@ -3919,14 +3920,14 @@ function showChampion(i, m) {
 }
 // 효과음: 따로 소리 파일 없이 브라우저에서 바로 만들어요 (iOS 는 첫 터치 뒤부터 소리가 나요)
 let actx = null;
-const audio = () => { try { actx = actx || (() => { const AC = window.AudioContext || window.webkitAudioContext; try { return new AC({ latencyHint: 'playback' }); } catch (e) { return new AC(); } })(); if (actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(() => {}); } catch (e) { actx = null; } return actx; };   // latencyHint 'playback': 버퍼를 넉넉히 잡아 게임이 버벅여도 소리가 덜 끊겨요
+const audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(() => {}); } catch (e) { actx = null; } return actx; };   // 기본 설정 그대로 (버퍼를 키우는 설정은 일부 PC 크롬에서 소리가 안 나거나 깨져서 뺐어요)
 // 소리 깨우기: 첫 터치에 켜고, 그 뒤에도 휴대폰이 소리를 멈춰 두면(전체 화면 전환 · 앱 전환 · iOS 'interrupted') 다음 터치 때 다시 켜요
 const wakeAudio = () => { const a = audio(); if (a && a.state !== 'running' && a.state !== 'closed') { try { a.resume(); } catch (e) {} } };
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wakeAudio, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') wakeAudio(); });
 function sfxChamp(kind) {
   if (SFX.muted || SFX.volume <= 0) return;
-  const a = audio(); if (!a) return;
+  const a = actx; if (!a || a.state !== 'running') return;
   const t0 = a.currentTime + .02, out = a.createGain(); out.gain.value = .2 * SFX.volume;   // 설정창의 효과음 크기를 따라가요 out.connect(a.destination);
   const tone = (f, t, d, type = 'sawtooth', v = .5) => {   // 금관 느낌: 톱니파 + 저역 통과 필터 + 짧은 어택
     const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
@@ -3958,7 +3959,7 @@ const SFX = (() => {
   const BUS = .85, POST = .8;   // 버스 크기 / 효과음 크기 100% 일 때의 최종 출력
   const R = (a, b) => a + Math.random() * (b - a), J = (v, p = .12) => v * (1 + (Math.random() * 2 - 1) * p);   // J: 같은 소리도 매번 조금씩 다르게
   const init = () => {
-    const a = audio(); if (!a) return null;
+    const a = actx; if (!a || a.state !== 'running') return null;   // 소리가 아직 켜지지 않았거나 멈춰 있으면 아예 예약하지 않아요 (멈춘 동안 쌓인 소리가 한꺼번에 터지며 깨지던 원인)
     if (!bus) {
       const comp = a.createDynamicsCompressor();   // 폭발이 여러 개 겹쳐도 깨지지 않게 눌러 줘요 (리미터처럼 세게)
       comp.threshold.value = -12; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = .004; comp.release.value = .22;
@@ -4315,6 +4316,7 @@ const SFX = (() => {
 
 // ----- 설정창: 효과음 켜기/끄기 · 크기 (홈 화면과 게임 화면의 ⚙️ 버튼, M 키는 켜기/끄기만) -----
 function paintSet() {
+  const dg = $('adiag'); if (dg) dg.textContent = '오디오 상태: ' + (!actx ? '아직 안 켜짐 (화면을 한 번 눌러 주세요)' : ({ running: '재생 중', suspended: '멈춤 (화면을 눌러 주세요)', interrupted: '중단됨', closed: '닫힘' }[actx.state] || actx.state) + ' · ' + actx.sampleRate + 'Hz' + (actx.baseLatency ? ' · 지연 ' + Math.round(actx.baseLatency * 1000) + 'ms' : ''));   // 소리 문제를 알려 줄 때 이 줄을 보면 원인을 찾기 쉬워요
   const on = !SFX.muted, v = Math.round(SFX.volume * 100), t = $('fxon'), r = $('fxvol');
   if (!t) return;
   t.setAttribute('aria-checked', on ? 'true' : 'false'); t.querySelector('b').textContent = on ? '켜짐' : '꺼짐';
@@ -4323,7 +4325,7 @@ function paintSet() {
   if (typeof BGM !== 'undefined') { const bo = !BGM.muted, bv = Math.round(BGM.volume * 100), bt = $('bgon'), br = $('bgvol'); bt.setAttribute('aria-checked', bo ? 'true' : 'false'); bt.querySelector('b').textContent = bo ? '켜짐' : '꺼짐'; br.value = bv; br.disabled = !bo; br.style.setProperty('--p', bv + '%'); $('bgv').textContent = bv + '%'; $('bgmsec').classList.toggle('off', !bo); }
   document.querySelectorAll('.setbtn').forEach(b => { b.classList.toggle('mute', !on); b.title = '설정' + (on ? '' : ' (효과음 꺼짐)'); });
 }
-const openSet = () => { $('setp').hidden = false; paintSet(); $('fxon').focus(); };
+const openSet = () => { $('setp').hidden = false; paintSet(); $('fxon').focus(); clearInterval(openSet.t); openSet.t = setInterval(() => { if ($('setp').hidden) clearInterval(openSet.t); else paintSet(); }, 1000); };
 const closeSet = () => { $('setp').hidden = true; };
 document.querySelectorAll('.setbtn').forEach(b => { b.onclick = openSet; });
 $('setp').onclick = e => { if (e.target === $('setp')) closeSet(); };   // 바깥을 누르면 닫혀요
@@ -4348,7 +4350,7 @@ const BGM = (() => {
   const LOOK = .6;   // 0.6초 앞까지 미리 예약해요 — 화면 전환처럼 잠깐 버벅여도 음악은 끊기지 않아요
   const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   function init() {
-    a = audio(); if (!a) return null;
+    a = actx; if (!a || a.state !== 'running') return null;
     if (!master) {
       master = a.createGain(); master.gain.value = vol * G; duckG = a.createGain(); master.connect(duckG); duckG.connect(bgmOut(a));
       const ir = a.createBuffer(2, a.sampleRate * 2.8, a.sampleRate);   // 넓은 공간 잔향
