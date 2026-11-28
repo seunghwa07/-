@@ -47,11 +47,13 @@ module.exports = function (X) {
     });
     return { s, near };
   }
+  const kindOf = p => p.tank === 'escalation' ? 'basic' : p.tank === 'element' ? 'efire' : p.tank === 'splitter' ? ((p.elem | 0) % 2 ? 'burster' : 'splitter') : p.tank;   // 분열탄: 지금 고른 모드(0 분열 · 1 파열)
+  const dkOf = (p, k) => k === 'burster' && p.tank === 'splitter' ? 'splitter' : k;   // 파열 모드도 분열탄 증강(피해 배율)을 받아요
   const shaped = (s, near) => s + (isFinite(near) ? 7 * Math.exp(-near / 260) : 0);   // 아직 못 맞히는 후보도 '가까울수록' 높게 쳐서 탐색이 길을 잃지 않게 해요
 
   function evalShot(ctx, a, pw) {
-    const { g, i } = ctx, p = g.players[i], m = p.mods, kind = p.tank === 'escalation' ? 'basic' : p.tank === 'element' ? 'efire' : p.tank;
-    const dm = kind === 'bumper' ? 1 : (SHELL[kind] ? SHELL[kind].dmg : 0) * m.dmg * (m.kindDmg[kind] || 1);
+    const { g, i } = ctx, p = g.players[i], m = p.mods, kind = kindOf(p);
+    const dm = kind === 'bumper' ? 1 : (SHELL[kind] ? SHELL[kind].dmg : 0) * m.dmg * (m.kindDmg[dkOf(p, kind)] || 1);
     const rad = SHELL[kind] ? SHELL[kind].rad * m.rad : 0;
     if (kind === 'bumper') {
       let s = 0, near = Infinity;
@@ -66,7 +68,7 @@ module.exports = function (X) {
       let s = 0, near = Infinity;
       (kind === 'burster' ? burstFlight : splitFlight)(g, i, a, pw).forEach(sh => {
         if (!sh.impact) return;
-        const key = (sh.sub ? kind + '2' : kind), e = blast(ctx, sh.impact, SHELL[key].dmg * m.dmg * (m.kindDmg[kind] || 1), SHELL[key].rad * m.rad);
+        const key = (sh.sub ? kind + '2' : kind), e = blast(ctx, sh.impact, SHELL[key].dmg * m.dmg * (m.kindDmg[dkOf(p, kind)] || 1), SHELL[key].rad * m.rad);
         s += e.s; near = Math.min(near, e.near);
       });
       return { s, near };
@@ -166,7 +168,17 @@ module.exports = function (X) {
 
   // 한 자리에서의 최선의 포격 계획
   function planAt(r, g, i, lv, fast) {
-    const ctx = { r, g, i, lv, fast }, p = g.players[i], kind = p.tank === 'escalation' ? 'basic' : p.tank === 'element' ? 'efire' : p.tank;
+    const p0 = g.players[i];
+    if (p0.tank === 'splitter') {   // 분열탄: 분열·파열 두 모드로 모두 계산해 보고 더 좋은 쪽으로 바꿔 둬요 (쏠 때 그 모드가 나가요)
+      const e0 = (p0.elem | 0) % 2, plans = [0, 1].map(sm => { p0.elem = sm; return Object.assign(planOne(r, g, i, lv, fast), { smode: sm }); });
+      const d = plans[1].score - plans[0].score, best = Math.abs(d) <= .5 ? plans[e0] : d > 0 ? plans[1] : plans[0];   // 비슷하면 지금 모드 그대로
+      p0.elem = best.smode;
+      return best;
+    }
+    return planOne(r, g, i, lv, fast);
+  }
+  function planOne(r, g, i, lv, fast) {
+    const ctx = { r, g, i, lv, fast }, p = g.players[i], kind = kindOf(p);
     if (kind === 'laser') return planLaser(ctx);
     if (kind === 'plasma' || kind === 'echo') return planPlasma(ctx, kind);
     return perceived(g, lv, () => {
@@ -312,7 +324,7 @@ module.exports = function (X) {
     });
     return t;
   }
-  const nominal = (g, i) => { const p = g.players[i], k = p.tank === 'escalation' ? 'basic' : p.tank === 'element' ? 'efire' : p.tank; return Math.max(6, (SHELL[k] && SHELL[k].dmg || 15) * p.mods.dmg * (p.mods.kindDmg[k] || 1)); };
+  const nominal = (g, i) => { const p = g.players[i], k = kindOf(p); return Math.max(6, (SHELL[k] && SHELL[k].dmg || 15) * p.mods.dmg * (p.mods.kindDmg[dkOf(p, k)] || 1)); };
 
   // ---------- 한 차례 ----------
   function turn(r, g) {
@@ -346,7 +358,7 @@ module.exports = function (X) {
     let spot = null;
     const needMove = cur.score < good || (lv === LEVELS.hard && cur.score < nominal(g, i) * .9) || (lv.fine && cur.score < Math.max(lv.kill, nominal(g, i) * 1.1));   // 엑스퍼트: 처치(점수에 kill 보너스 포함)할 수 있는 샷이 아니면 항상 더 좋은 자리를 찾아봐요
     if (g.fuel > 0 && p.tank !== 'explosive' && needMove) spot = chooseSpot(r, g, i, lv, cur);
-    if (spot == null) { done(); doFire(r, i, ...fireArgs(noisy(cur, lv))); return; }
+    if (spot == null) { if (cur.smode != null) p.elem = cur.smode; done(); doFire(r, i, ...fireArgs(noisy(cur, lv))); return; }   // 분열탄: 다른 자리를 재 보느라 바뀐 모드를 지금 자리 계획대로 되돌려요
     // 이동한 뒤 새 자리에서 다시 조준해요
     const dir = Math.sign(spot - p.x) || 1;
     const tick = () => {

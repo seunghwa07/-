@@ -194,18 +194,12 @@
     { id: 'aegis', tank: 'intercept', rarity: 'rare', icon: '🔰', name: '이지스', desc: '요격 범위 ×1.25 · 요격 확률 +10%p', mods: { icptR: 1.25, icptP: .1 } },
     { id: 'irondome', tank: 'intercept', rarity: 'legendary', icon: '🏟️', name: '아이언 돔', desc: '터렛이 포탄 2발까지 요격 · 확률 +25%p · 범위 ×1.3', mods: { tickets: 1, icptP: .25, icptR: 1.3 } },
     { id: 'thunderclap', tank: 'echo', rarity: 'legendary', icon: '📯', name: '천둥소리', desc: '에코 피해 ×1.5 · 부채꼴 ×1.4 · 거리 감쇠 ×0.4', mods: { kindDmg: { echo: 1.5 }, arc: 1.4, fall: .4 } },
-    // ----- 분열탄 (shells: 작은 탄 수 ×N) -----
-    { id: 'splitcore', tank: 'splitter', rarity: 'common', icon: '🧨', name: '고성능 뇌관', desc: '분열탄 피해 ×1.2 (폭발 12 → 14 · 작은 탄 8 → 10)', mods: { kindDmg: { splitter: 1.2 } } },
-    { id: 'widesplit', tank: 'splitter', rarity: 'common', icon: '💥', name: '확산 장약', desc: '분열탄 폭발 범위 ×1.25', mods: { rad: 1.25 } },
-    { id: 'moresplit', tank: 'splitter', rarity: 'rare', icon: '🫧', name: '다중 분열', desc: '작은 탄 6발 → 9발', mods: { shells: 1.5 } },
-    { id: 'megasplit', tank: 'splitter', rarity: 'epic', icon: '🎇', name: '연쇄 분열', desc: '작은 탄 6발 → 9발 · 분열탄 피해 ×1.2', mods: { shells: 1.5, kindDmg: { splitter: 1.2 } } },
-    { id: 'armageddon', tank: 'splitter', rarity: 'legendary', icon: '☄️', name: '아마겟돈', desc: '작은 탄 6발 → 12발 · 분열탄 피해 ×1.35', mods: { shells: 2, kindDmg: { splitter: 1.35 } } },
-    // ----- 파열탄 (shells: 작은 탄 수 ×N) -----
-    { id: 'burstcore', tank: 'burster', rarity: 'common', icon: '💣', name: '고성능 화약', desc: '파열탄 피해 ×1.2 (큰 폭발 20 → 24 · 작은 탄 6 → 7)', mods: { kindDmg: { burster: 1.2 } } },
-    { id: 'widerupture', tank: 'burster', rarity: 'common', icon: '💥', name: '충격파 증폭', desc: '파열탄 폭발 범위 ×1.25', mods: { rad: 1.25 } },
-    { id: 'morefrag', tank: 'burster', rarity: 'rare', icon: '🪨', name: '파편 증가', desc: '작은 탄 10발 → 15발', mods: { shells: 1.5 } },
-    { id: 'chainburst', tank: 'burster', rarity: 'epic', icon: '🎆', name: '연쇄 파열', desc: '작은 탄 10발 → 15발 · 파열탄 피해 ×1.2', mods: { shells: 1.5, kindDmg: { burster: 1.2 } } },
-    { id: 'cataclysm', tank: 'burster', rarity: 'legendary', icon: '🌋', name: '대파열', desc: '작은 탄 10발 → 20발 · 파열탄 피해 ×1.35', mods: { shells: 2, kindDmg: { burster: 1.35 } } },
+    // ----- 분열탄 (분열·파열 두 모드에 모두 적용 · shells: 작은 탄 수 ×N) -----
+    { id: 'splitcore', tank: 'splitter', rarity: 'common', icon: '🧨', name: '고성능 뇌관', desc: '분열탄 피해 ×1.2 (분열·파열 모드 모두)', mods: { kindDmg: { splitter: 1.2 } } },
+    { id: 'widesplit', tank: 'splitter', rarity: 'common', icon: '💥', name: '확산 장약', desc: '분열탄 폭발 범위 ×1.25 (분열·파열 모드 모두)', mods: { rad: 1.25 } },
+    { id: 'moresplit', tank: 'splitter', rarity: 'rare', icon: '🫧', name: '다중 분열', desc: '작은 탄 ×1.5 (분열 6 → 9발 · 파열 10 → 15발)', mods: { shells: 1.5 } },
+    { id: 'megasplit', tank: 'splitter', rarity: 'epic', icon: '🎇', name: '연쇄 분열', desc: '작은 탄 ×1.5 (분열 6 → 9 · 파열 10 → 15) · 분열탄 피해 ×1.2', mods: { shells: 1.5, kindDmg: { splitter: 1.2 } } },
+    { id: 'armageddon', tank: 'splitter', rarity: 'legendary', icon: '☄️', name: '아마겟돈', desc: '작은 탄 ×2 (분열 6 → 12 · 파열 10 → 20) · 분열탄 피해 ×1.35', mods: { shells: 2, kindDmg: { splitter: 1.35 } } },
     // ----- 공통 추가 (체력보다 공격·기동 쪽) -----
     { id: 'nimble', tank: null, rarity: 'common', icon: '🐇', name: '경량화', desc: '이동력 ×1.3 · 주는 피해 ×1.05', mods: { fuel: 1.3, dmg: 1.05 } },
     { id: 'sharpshot', tank: null, rarity: 'rare', icon: '🔪', name: '정밀 사격', desc: '주는 피해 ×1.15 · 폭발 범위 ×0.9', mods: { dmg: 1.15, rad: .9 } },

@@ -17,8 +17,8 @@ const rooms = new Map();
 
 // ---------- 탱크(포탄) 종류 ----------
 // dmg: 직격 피해 (기본탄 17 → 정통으로 6발 맞으면 HP 100 파괴), rad: 폭발(크레이터) 크기
-const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter', 'burster'];
-const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
+const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
+const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
 const BO_WIN = 3;
 const isBoMode = m => m === 'bo3' || m === 'banpick';   // 세트제 모드 (BO5 · BO5 밴픽)
 const TWO_MODES = ['mirror', 'banpick'];   // 2명 전용 모드
@@ -91,9 +91,9 @@ const SPLIT_FAN = 55, SPLIT_V = [150, 210];
 // ----- 파열탄: 분열탄처럼 날아가다(땅에 닿으면 튕겨요) 정해진 시간이 지나면 '큰 폭발' + 작은 탄 10발이 360° 사방으로 흩어져요. 적 탱크에 닿으면 바로 터져요. 날아가는 동안 화면에서 깜빡여요 (끝이 가까울수록 빨리) -----
 const BURST_SEC = 2.5;                                                    // 화면에서 터지기까지 걸리는 시간(초) — 클라이언트(index.html)의 BURST_SEC 와 같아야 해요
 const BURST_STEPS = Math.round(BURST_SEC * 60 * FMAP.SHOT_SPEED) * 4;
-const BURST_N = 10, BURST_V = [330, 380], BURST_GRAV = .25;                                 // 작은 탄 수 / 속도 범위
+const BURST_N = 10, BURST_V = [450, 560], BURST_GRAV = .2;                                 // 작은 탄 수 / 속도 범위
 const SPLIT_CFG = { steps: SPLIT_STEPS, n: SPLIT_N, v: SPLIT_V, fan: SPLIT_FAN, ring: false };
-const BURST_CFG = { steps: BURST_STEPS, n: BURST_N, v: BURST_V, fan: 180, ring: true, inh: .5, g: BURST_GRAV, life: 85 };   // life: 파편이 날아가는 최대 걸음 수 (85 ≈ 0.7초)   // inh: 본체 속도를 파편이 물려받는 비율                                // 작은 탄이 퍼지는 각도(위쪽 기준 ±도) / 속도 범위 (융단 폭격처럼 너무 멀리 가지 않게)
+const BURST_CFG = { steps: BURST_STEPS, n: BURST_N, v: BURST_V, fan: 180, ring: true, inh: .5, g: BURST_GRAV, life: 110 };   // life: 파편이 날아가는 최대 걸음 수 (110 ≈ 0.9초)   // inh: 본체 속도를 파편이 물려받는 비율                                // 작은 탄이 퍼지는 각도(위쪽 기준 ±도) / 속도 범위 (융단 폭격처럼 너무 멀리 가지 않게)
 const EXPL_SPEED = 1.35;   // 고폭탄 탄속 배율: 최대 사거리 ≈ 5800px 로 월드 폭(5000px)보다 길어서 맵 어디든 닿아요 (한 걸음 22.5px < 피격 반경 23.4px 라 탱크를 건너뛰지도 않아요) — 클라이언트(index.html)와 같아야 해요
 const SPEED = { heavy: Math.sqrt(0.7), gravity: Math.sqrt(0.7), explosive: EXPL_SPEED };   // 광폭탄·중력탄 탄속: 사거리가 속도²에 비례하므로 사거리 70%
 const SLOW_ANIM = { heavy: .6, gravity: .6, explosive: EXPL_SPEED };   // 고폭탄은 탄속이 빠른 만큼 화면에서도 빨리 날아가요 (비행 시간은 기본탄과 비슷)   // 화면에서 날아가는 속도 배율 (클라이언트와 같아야 해요)
@@ -221,7 +221,7 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
     if (amt > 0 && g.bomb && from === g.bomb.holder && to !== from && g.players[to] && g.players[to].hp > 0) g.bombHits.add(to);
     return 0;
   }
-  const a = g.players[from] && g.players[from].mods, b = g.players[to].mods, k = String(kind).replace(/\d+$/, '');
+  const a = g.players[from] && g.players[from].mods, b = g.players[to].mods, k0 = String(kind).replace(/\d+$/, ''), k = k0 === 'burster' && g.players[from] && g.players[from].tank === 'splitter' ? 'splitter' : k0;   // 분열탄 탱크의 파열 모드도 분열탄 증강(피해 배율)을 그대로 받아요
   const d = Math.round(amt * mul * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken);
   return g.mode === 'zero' && amt > 0 ? Math.max(1, d) : d;   // 제로 포인트: 조금이라도 맞으면 1 이상 (= 즉사)
 }
@@ -1235,6 +1235,7 @@ function zoneRun(g, shooter, impact, vx, kind) {
 
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
+  if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
   if (r.game.players[shooter].tank !== 'escalation') return fireKind(r, shooter, angle, power, r.game.players[shooter].tank);
   const kind = ESC_POOL[Math.floor(Math.random() * ESC_POOL.length)];
   const out = fireKind(r, shooter, (kind === 'plasma' || kind === 'echo') ? angle : Math.min(180, Math.max(0, angle)), power, kind);
@@ -1639,7 +1640,7 @@ wss.on('connection', ws => {
       doCharge(r, ws.slot);
     } else if (r && m.type === 'elem') {   // 엘리먼트: 쏠 원소 바꾸기 (언제든 · 쏠 때 지금 고른 원소가 나가요)
       const g = r.game, p = g && g.players[ws.slot];
-      if (p && p.tank === 'element' && p.hp > 0) { p.elem = ((m.e | 0) % 4 + 4) % 4; toRoom(r, { type: 'elem', i: ws.slot, e: p.elem }); }
+      if (p && (p.tank === 'element' || p.tank === 'splitter') && p.hp > 0) { const n = p.tank === 'splitter' ? 2 : 4; p.elem = ((m.e | 0) % n + n) % n; toRoom(r, { type: 'elem', i: ws.slot, e: p.elem }); }   // 분열탄도 같은 메시지로 모드(0 분열 · 1 파열)를 바꿔요
     } else if (r && m.type === 'fire') {
       doFire(r, ws.slot, m.angle, m.power);
     }
