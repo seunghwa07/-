@@ -85,12 +85,26 @@ function upstashStore(url, token) {
 const store = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   ? upstashStore(process.env.UPSTASH_REDIS_REST_URL.replace(/\/+$/, ''), process.env.UPSTASH_REDIS_REST_TOKEN) : fileStore();
 console.log('accounts store:', store.kind);
+// 오닉스 티어(다이아와 인페르노 사이)가 생기기 전 계정: 인페르노 이상이던 점수를 +300 해서 같은 티어를 지켜요
+{
+  const rawGet = store.get.bind(store);
+  store.get = async id => {
+    const a = await rawGet(id);
+    if (a && (a.tv | 0) < 2) {
+      a.tv = 2;
+      if ((a.rp | 0) >= 1500) { a.rp = (a.rp | 0) + 300; store.lbSet(a.id, a.rp).catch(() => {}); }
+      if ((a.best | 0) >= 1500) a.best = (a.best | 0) + 300;
+      store.put(a).catch(() => {});
+    }
+    return a;
+  };
+}
 
 // ---------- 계정 ----------
 function blank() {
   return {
     id: newId(), created: Date.now(), seen: Date.now(), user: null, pass: null, nick: '', icon: '',
-    rp: 0, placed: 0, guard: 0, best: 0, season: 1,   // 티어용 (점수 · 배치고사 판 수 · 강등 보호 · 시즌 최고 점수)
+    rp: 0, placed: 0, guard: 0, best: 0, season: 1, tv: 2,   // 티어용 (점수 · 배치고사 판 수 · 강등 보호 · 시즌 최고 점수)
     stats: { games: 0, wins: 0 },
   };
 }
@@ -157,7 +171,7 @@ async function update(id, fn) {
     return { acc: a, res };
   } finally { done(); if (locks.size > 5000) locks.clear(); }
 }
-async function rankOf(a) { try { return a && (a.rp | 0) >= 2100 ? await store.rankOf(a.id) : 0; } catch (e) { return 0; } }
+async function rankOf(a) { try { return a && (a.rp | 0) >= 2400 ? await store.rankOf(a.id) : 0; } catch (e) { return 0; } }
 
 // 로그인 시도 제한: 같은 주소에서 1분에 8번까지
 const tries = new Map();

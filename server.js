@@ -1615,7 +1615,7 @@ setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.t
 const RANK_GATHER = 15000, RANK_PICK = 15000, RANK_MAX = 6, RANK_ALONE = 20000;   // RANK_ALONE: 혼자 이만큼 기다리면 내 티어에 맞는 AI 와 1:1
 let RQ = [], rqPairAt = 0;
 function rqSend() { const left = rqPairAt ? Math.max(0, RANK_GATHER - (Date.now() - rqPairAt)) : 0; RQ.forEach(q => send(q.ws, { type: 'rq', n: RQ.length, left, ai: RQ.length === 1 ? Math.max(0, RANK_ALONE - (Date.now() - q.at)) : 0, lv: rankBotLevel(q.ws.acc) })); }
-function rankBotLevel(acc) {   // 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 인페르노 이상 엑스퍼트
+function rankBotLevel(acc) {   // 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 오닉스 이상 엑스퍼트
   const i = TIERS.tierOf(acc ? acc.rp : 0).i;
   return i >= 5 ? 'expert' : i === 4 ? 'hard' : i >= 2 ? 'normal' : 'easy';
 }
@@ -1627,7 +1627,7 @@ function rankVsBot(q) {   // 혼자 오래 기다렸어요: AI 와 1:1 랭크전
   join(q.ws, nr, q.name, q.icon);
   addBot(nr, rankBotLevel(q.ws.acc));
   const myRp = q.ws.acc ? q.ws.acc.rp | 0 : 0, bs = nr.slots.find(s => s && s.bot);   // 상대 AI 에게 내 티어 근처 점수를 보여줘요
-  if (bs) bs.rankRp = Math.max(0, Math.min(myRp >= 2100 ? 9999 : 2099, myRp + Math.round((Math.random() * 2 - 1) * 60)));
+  if (bs) bs.rankRp = Math.max(0, Math.min(myRp >= 2400 ? 9999 : 2399, myRp + Math.round((Math.random() * 2 - 1) * 60)));
   toRoom(nr, roomMsg(nr));
   nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
 }
