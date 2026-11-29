@@ -4505,7 +4505,7 @@ function paintTier() {
 let rqWant = false, rqOn = false;
 function rqShow(on) {
   rqOn = on; $('rqov').hidden = !on;
-  if (on) { const t = account ? tierOfRp(account.rp) : null; $('rqme').innerHTML = account ? tierChip(account.rp) + ` <span>${account.rp | 0} RP</span>` : ''; $('rqn').textContent = '상대를 찾는 중…'; $('rqs').textContent = '20초 안에 상대가 없으면 내 티어에 맞는 AI와 1:1로 붙어요'; }
+  if (on) { const t = account ? tierOfRp(account.rp) : null; $('rqme').innerHTML = account ? tierChip(account.rp) + ` <span>${account.rp | 0} RP</span>` : ''; $('rqn').textContent = 'AI 상대를 준비하는 중…'; $('rqs').textContent = '랭크전은 내 티어에 맞는 AI와 1:1로 붙어요'; }
 }
 $('rankbtn').onclick = () => {
   rqShow(true); rqWant = true;

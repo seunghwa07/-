@@ -1679,8 +1679,7 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
       if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
       RQ = RQ.filter(q => q.ws !== ws && !(q.acc === ws.acc.id));   // 같은 계정이 두 번 들어가지 않게
-      RQ.push({ ws, acc: ws.acc.id, name: String(m.name || ws.acc.nick || '').trim().slice(0, 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });
-      return rqTick();
+      return rankVsBot({ ws, acc: ws.acc.id, name: String(m.name || ws.acc.nick || '').trim().slice(0, 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });   // 랭크전은 언제나 내 티어에 맞는 AI 와 1:1 (기다리지 않고 바로)
     }
     if (m.type === 'rqleave') { RQ = RQ.filter(q => q.ws !== ws); send(ws, { type: 'rq', n: 0, cancel: true }); return rqSend(); }
     if (ws.room && ws.room.ranked && ['mode', 'map', 'bot', 'start', 'team'].includes(m.type)) return;   // 랭크전 방: 모드 · 맵 · AI · 팀은 바꿀 수 없고, 시간이 되면 자동으로 시작해요
