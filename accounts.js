@@ -53,6 +53,12 @@ function fileStore() {
     async idByToken(h) { return db.tokens[h] || null; },
     async setToken(h, id) { db.tokens[h] = id; save(); },
     async delToken(h) { delete db.tokens[h]; save(); },
+    async rankOf(id) {   // 순위 (1부터) · 점수가 같으면 먼저 도달한 사람이 위예요
+      const me = db.accounts[id]; if (!me) return 0;
+      let n = 1; for (const a of Object.values(db.accounts)) if (a.id !== id && ((a.rp | 0) > (me.rp | 0) || ((a.rp | 0) === (me.rp | 0) && (a.rpAt || 0) < (me.rpAt || 0)))) n++;
+      return n;
+    },
+    async lbSet() {},
     flushNow() { clearTimeout(timer); try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(db)); } catch (e) {} },
   };
 }
@@ -71,6 +77,8 @@ function upstashStore(url, token) {
     async idByToken(h) { return (await cmd('GET', 'tok:' + h)) || null; },
     async setToken(h, id) { await cmd('SET', 'tok:' + h, id); },
     async delToken(h) { await cmd('DEL', 'tok:' + h); },
+    async rankOf(id) { const r = await cmd('ZREVRANK', 'lb', id); return r == null ? 0 : r + 1; },
+    async lbSet(id, rp) { await cmd('ZADD', 'lb', rp, id); },
     flushNow() {},
   };
 }
@@ -86,7 +94,7 @@ function blank() {
     stats: { games: 0, wins: 0 },
   };
 }
-const pub = a => a && ({ id: a.id, user: a.user, nick: a.nick, icon: a.icon, guest: !a.user, rp: a.rp, placed: a.placed, best: a.best, season: a.season, stats: a.stats, created: a.created });
+const pub = a => a && ({ id: a.id, user: a.user, nick: a.nick, icon: a.icon, guest: !a.user, rp: a.rp | 0, placed: a.placed | 0, guard: a.guard | 0, best: a.best | 0, season: a.season, stats: a.stats, created: a.created });
 
 async function issueToken(a) { const t = newToken(); await store.setToken(sha(t), a.id); return t; }
 async function createGuest() { const a = blank(); await store.put(a); return { acc: a, token: await issueToken(a) }; }
@@ -135,6 +143,22 @@ async function record(id, { win, rpDelta } = {}) {
   await store.put(a); return a;
 }
 
+// 계정 하나를 읽어서 바꾸고 저장해요 (티어 점수 반영용) · fn 의 반환값을 돌려줘요
+const locks = new Map();
+async function update(id, fn) {
+  const prev = locks.get(id) || Promise.resolve();   // 같은 계정은 한 번에 하나씩 (판이 동시에 끝나도 점수가 덮어써지지 않게)
+  let done; const cur = new Promise(r => { done = r; }); locks.set(id, prev.then(() => cur));
+  await prev;
+  try {
+    const a = await store.get(id); if (!a) return null;
+    const oldRp = a.rp | 0, res = fn(a);
+    if ((a.rp | 0) !== oldRp) { a.rpAt = Date.now(); await store.lbSet(a.id, a.rp | 0); }
+    await store.put(a);
+    return { acc: a, res };
+  } finally { done(); if (locks.size > 5000) locks.clear(); }
+}
+async function rankOf(a) { try { return a && (a.rp | 0) >= 2100 ? await store.rankOf(a.id) : 0; } catch (e) { return 0; } }
+
 // 로그인 시도 제한: 같은 주소에서 1분에 8번까지
 const tries = new Map();
 function allowTry(key) {
@@ -144,4 +168,4 @@ function allowTry(key) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, t] of tries) if (!t.some(x => now - x < 60000)) tries.delete(k); }, 60000).unref();
 
-module.exports = { createGuest, byToken, link, login, changePass, logout, saveProfile, record, pub, allowTry, store };
+module.exports = { createGuest, byToken, link, login, changePass, logout, saveProfile, record, pub, allowTry, store, update, rankOf };

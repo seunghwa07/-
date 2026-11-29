@@ -4,6 +4,7 @@ const { WebSocketServer } = require('ws');
 const FMAP = require('./maps.js');
 const FAUG = require('./augments.js');
 const ACC = require('./accounts.js');
+const TIERS = require('./tiers.js');
 
 const app = express();
 app.use((req, res, next) => (/^\/(\.data|data)(\/|$)|accounts\.json/i.test(req.path) ? res.status(404).end() : next()));   // 계정 저장 파일은 절대 밖으로 내보내지 않아요
@@ -186,10 +187,10 @@ const rndWind = () => Math.round(Math.random() * 20 - 10);
 const count = r => r.slots.filter(Boolean).length;
 const host = r => r.slots.findIndex(Boolean);
 const toRoom = (r, m) => { r.slots.forEach(s => s && send(s.ws, m)); if (r.watch) r.watch.forEach(w => send(w, m)); };   // 토너먼트 경기방은 관전자(watch)에게도 보내요
-const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon) });
+const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(s => (s && !s.bot && s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null)), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament' });   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
 const listMsg = () => ({
   type: 'rooms',
-  rooms: [...rooms.values()].filter(r => !r.solo).map(r => ({
+  rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked).map(r => ({
     code: r.code, count: count(r), map: r.mapId, mode: r.mode, host: r.slots[host(r)].name, playing: !!r.game || !!r.tour,
   })),
 });
@@ -330,6 +331,7 @@ function snapshot(r) {
     phase: g.phase, target: g.target, om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     teams: g.players.map(p => p.team),
+    ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(s => (s && !s.bot && s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null)),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
     players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
@@ -355,9 +357,75 @@ function bombStep(r, g) {
     g.bombEv = { n: ++g.bombSeq, from, to, boom: from };
   } else g.bombEv = null;
 }
+// ===== 티어 점수 =====
+const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // AI 하루 한도는 한국 시간 자정에 초기화돼요
+function rateKind(r, g) {   // 이 판이 점수에 들어가나요? 'ranked' | 'ai' | null (토너먼트는 우승이 정해질 때 따로 계산해요)
+  if (r.parent || (g && g.tm)) return null;
+  if (r.ranked) return 'ranked';
+  if (r.solo) { const lv = r.slots.filter(s => s && s.bot).map(s => s.level); if (lv.length && lv.every(l => TIERS.AI_MUL[l])) return 'ai'; }   // AI 솔로: 어려움 · 엑스퍼트 · 임파서블만
+  return null;
+}
+function placeOrder(g) {   // 1위부터: 승자 → 살아 있는 사람(체력 많은 순) → 늦게 쓰러진 사람 순
+  const on = g.players.map((p, i) => (p.on ? i : -1)).filter(i => i >= 0), dead = (g.deadOrder || []).filter(i => on.includes(i));
+  const out = g.winner >= 0 && on.includes(g.winner) ? [g.winner] : [];
+  on.filter(i => !dead.includes(i) && !out.includes(i)).sort((x, y) => g.players[y].hp - g.players[x].hp).forEach(i => out.push(i));
+  dead.slice().reverse().forEach(i => { if (!out.includes(i)) out.push(i); });
+  return out;
+}
+async function applyRp(sl, raw, kind, info) {   // 계정에 점수를 반영하고, 그 사람에게 결과(rp 메시지)를 보내요
+  try {
+    const id = sl.acc, out = await ACC.update(id, a => TIERS.applyResult(a, raw, kind, kstDay()));
+    if (!out) return;
+    const rank = await ACC.rankOf(out.acc), w = sl.ws;
+    if (w && w.acc && w.acc.id === id) { w.acc = out.acc; send(w, { type: 'rp', ...out.res, info, rank, acc: ACC.pub(out.acc) }); }
+  } catch (e) { console.error('rp', e.message); }
+}
+function rateGame(r, g) {
+  const kind = rateKind(r, g); if (!kind) return;
+  const order = placeOrder(g), n = order.length + (g.leftRated ? g.leftRated.size : 0);
+  if (n < 2) return;
+  const aiMul = kind === 'ai' ? Math.min(...r.slots.filter(s => s && s.bot).map(s => TIERS.AI_MUL[s.level])) : 1;
+  const tierI = i => { const sl = r.slots[i]; return sl && !sl.bot && sl.ws && sl.ws.acc ? TIERS.tierOf(sl.ws.acc.rp).i : null; };
+  order.forEach((i, k) => {
+    const sl = r.slots[i]; if (!sl || sl.bot || !sl.acc || (g.leftRated && g.leftRated.has(i))) return;
+    const opp = order.filter(j => j !== i).map(tierI).filter(v => v != null), my = tierI(i) || 0;
+    const gap = opp.length ? opp.reduce((x, y) => x + y, 0) / opp.length - my : 0, kills = (g.kills || {})[i] | 0;
+    applyRp(sl, TIERS.baseDelta({ kind, place: k + 1, n, gap, kills, aiMul }), kind, { place: k + 1, n, kills, aiMul });
+  });
+}
+function tourPlaceOf(T, i) {   // 토너먼트에서 i 의 최종 순위 (아직 안 정해졌으면 null)
+  if (T.champ === i) return 'champ';
+  const lost = T.matches.find(mt => mt.state === 'done' && mt.p.includes(i) && mt.winner >= 0 && mt.winner !== i);
+  if (!lost) return null;
+  return lost.final ? 'runner' : lost.sf ? (T.seeds.length === 3 ? 'first' : 'semi') : 'first';
+}
+function rateTour(r, T) {   // 우승이 정해졌을 때: 최종 순위대로 한 번에
+  T.rated = T.rated || new Set();
+  T.seeds.forEach(i => {
+    const sl = r.slots[i]; if (!sl || sl.bot || !sl.acc || T.rated.has(i)) return;
+    const tp = tourPlaceOf(T, i); if (!tp) return;
+    T.rated.add(i); applyRp(sl, TIERS.baseDelta({ kind: 'tour', tourPlace: tp }), 'tour', { tourPlace: tp, n: T.seeds.length });
+  });
+}
+function rateLeave(r, i) {   // 점수가 걸린 판 도중에 나가면: 꼴찌 + −10 (토너먼트는 이미 정해진 순위, 아직 뛰는 중이면 첫 판 탈락 −10)
+  const sl = r.slots[i], g = r.game;
+  if (!sl || sl.bot || !sl.acc) return;
+  if (r.tour && r.tour.champ === -1) {
+    const T = r.tour; T.rated = T.rated || new Set(); if (T.rated.has(i)) return; T.rated.add(i);
+    const tp = tourPlaceOf(T, i), raw = TIERS.baseDelta({ kind: 'tour', tourPlace: tp || 'first' }) - (tp ? 0 : 10);
+    return applyRp(sl, raw, 'tour', { tourPlace: tp || 'first', left: !tp, n: T.seeds.length });
+  }
+  const kind = g && g.winner === -1 ? rateKind(r, g) : null; if (!kind) return;
+  if (g.players[i] && g.players[i].on && g.players[i].hp <= 0) return;   // 이미 쓰러진 뒤 나가면 끝날 때 원래 순위로 계산해요 (자리는 비지만 기록은 남아요)
+  g.leftRated = g.leftRated || new Set(); g.leftRated.add(i);
+  const n = g.players.filter(p => p.on).length;
+  applyRp(sl, TIERS.baseDelta({ kind, n, left: true, aiMul: 1 }), kind, { left: true, n });
+}
 function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길이 (끝난 뒤에도 5초 보여줘요)
   const g = r.game;
   if (arguments.length > 1 && g.mode === 'bomb' && g.bomb && g.winner === -1) bombStep(r, g);   // 포탄을 쏜 직후: 폭탄 전달 · 심지 · 폭발
+  g.deadOrder = g.deadOrder || []; g.kills = g.kills || {};   // 티어: 쓰러진 순서 (순위 계산) · 파괴 수 (보너스) — 쏜 사람이 파괴한 걸로 쳐요
+  g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; } });
   const a = alive(g);
   if (r.solo && !a.some(i => !isBot(r, i))) { /* 솔로: 내가 쓰러지면 AI 끼리 계속 싸우지 않고 바로 끝나요 */ }
   else if (g.mode === 'team') {   // 팀전: 살아있는 팀이 하나 이하면 종료
@@ -372,7 +440,8 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
 }
 function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정리 → (BO5 는 스코어 반영) → 5초 뒤 대기실 / 다음 경기 / 다음 세트
   clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
-  if (!g.recorded) { g.recorded = true; r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 (티어 점수 계산을 여기에 붙일 거예요)
+  if (!g.recorded) { g.recorded = true; rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
+ r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 · 티어 점수
     if (!sl || sl.bot || !sl.acc || !g.players[i] || !g.players[i].on) return;
     const win = g.mode === 'team' ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
     ACC.record(sl.acc, { win }).then(a => { if (a && sl.ws && sl.ws.acc && sl.ws.acc.id === a.id) { sl.ws.acc = a; send(sl.ws, { type: 'account', acc: ACC.pub(a) }); } }).catch(e => console.error('record', e.message));
@@ -1333,6 +1402,7 @@ function leave(ws) {
   const r = ws.room;
   if (!r) return;
   const i = ws.slot, g = r.game;
+  rateLeave(r, i);   // 점수가 걸린 판 도중이면 나간 벌점
   r.slots[i] = null; ws.room = null;
   if (r.tour) return tourLeave(r, ws, i);
   if (!humans(r)) { destroyRoom(r); }   // 사람이 한 명도 없으면 (AI 만 남은 솔로 방 포함) 방을 닫아요
@@ -1419,6 +1489,7 @@ function progress(r) {   // 경기가 끝날 때마다: 다음 경기 준비 / �
   const fin = T.matches.find(mt => mt.final);
   if (fin.state === 'done') {   // 우승!
     T.champ = fin.winner;
+    rateTour(r, T);   // 티어: 최종 순위대로 점수
     toRoom(r, tourMsg(r));
     setTimeout(() => { if (r.tour === T && !r.dead) { r.tour = null; r.slots.forEach(sl => { if (sl) delete sl.tourTank; }); toRoom(r, roomMsg(r)); pushList(); } }, TOUR_END_MS);
     return;
@@ -1464,7 +1535,7 @@ const humans = r => r.slots.filter(s => s && !s.bot).length;
 const isBot = (r, i) => !!(r.slots[i] && r.slots[i].bot);
 
 function destroyRoom(r) {   // 방을 닫고 남은 타이머를 모두 정리해요
-  r.dead = true; clearInterval(r.hb);
+  r.dead = true; clearInterval(r.hb); clearTimeout(r.rankTimer);
   const g = r.game;
   const gs = [g].concat(r.tour ? r.tour.matches.map(mt => mt.room && mt.room.game) : []).filter(Boolean);
   gs.forEach(g => { clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.busyTimer); clearTimeout(g.introTimer); clearInterval(g.burnTimer); BOT.clearBots(g); });
@@ -1538,6 +1609,44 @@ function addBot(r, level) {   // 빈 자리에 AI 를 앉혀요 (난이도를 �
 // 연결 점검: 잠든 기기·끊긴 와이파이처럼 조용히 죽은 소켓을 찾아 정리해요 (그대로 두면 그 사람 차례에서 모두가 멈춰 있어요). 프록시의 유휴 연결 종료도 막아줘요.
 const HEARTBEAT_MS = 20000;
 setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);
+// ===== 랭크전 매칭: 홈의 '랭크전' → 대기열 → 2명이 모이면 15초 동안 더 기다렸다가(최대 6명) 방을 만들어요 → 15초 탱크 고르기 → 자동 시작 =====
+const RANK_GATHER = 15000, RANK_PICK = 15000, RANK_MAX = 6, RANK_ALONE = 20000;   // RANK_ALONE: 혼자 이만큼 기다리면 내 티어에 맞는 AI 와 1:1
+let RQ = [], rqPairAt = 0;
+function rqSend() { const left = rqPairAt ? Math.max(0, RANK_GATHER - (Date.now() - rqPairAt)) : 0; RQ.forEach(q => send(q.ws, { type: 'rq', n: RQ.length, left, ai: RQ.length === 1 ? Math.max(0, RANK_ALONE - (Date.now() - q.at)) : 0, lv: rankBotLevel(q.ws.acc) })); }
+function rankBotLevel(acc) {   // 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 인페르노 이상 엑스퍼트
+  const i = TIERS.tierOf(acc ? acc.rp : 0).i;
+  return i >= 5 ? 'expert' : i === 4 ? 'hard' : i >= 2 ? 'normal' : 'easy';
+}
+function rankVsBot(q) {   // 혼자 오래 기다렸어요: AI 와 1:1 랭크전 (AI 는 솔로 방에서만 움직여서 솔로 방 모양으로 만들어요)
+  const code = newCode(), nr = { code, slots: Array(MAX).fill(null), mapId: RANDOM_MAP, mode: 'ffa', game: null, solo: true, ranked: true, rankAt: Date.now() + RANK_PICK };
+  rooms.set(code, nr);
+  nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);
+  send(q.ws, { type: 'rq', n: 0, found: true });
+  join(q.ws, nr, q.name, q.icon);
+  addBot(nr, rankBotLevel(q.ws.acc)); toRoom(nr, roomMsg(nr));
+  nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
+}
+function rqTick() {
+  RQ = RQ.filter(q => q.ws.readyState === 1 && !q.ws.room);
+  if (RQ.length === 1 && Date.now() - RQ[0].at >= RANK_ALONE) { rankVsBot(RQ.shift()); rqPairAt = 0; return; }   // 아무도 안 오면 AI 와
+  if (RQ.length < 2) { rqPairAt = 0; if (RQ.length) rqSend(); return; }
+  if (!rqPairAt) rqPairAt = Date.now();
+  if (RQ.length >= RANK_MAX || Date.now() - rqPairAt >= RANK_GATHER) {
+    const grp = RQ.splice(0, RANK_MAX); rqPairAt = RQ.length >= 2 ? Date.now() : 0;
+    const code = newCode(), nr = { code, slots: Array(MAX).fill(null), mapId: RANDOM_MAP, mode: 'ffa', game: null, ranked: true, rankAt: Date.now() + RANK_PICK };   // 맵은 랜덤
+    rooms.set(code, nr);
+    grp.forEach(q => { send(q.ws, { type: 'rq', n: 0, found: true }); join(q.ws, nr, q.name, q.icon); });
+    nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
+  }
+  rqSend();
+}
+setInterval(rqTick, 1000).unref();
+function rankStart(r) {
+  if (r.dead || !rooms.has(r.code) || r.game || !r.ranked) return;
+  if (count(r) < 2) { r.ranked = false; r.rankAt = 0; toRoom(r, { type: 'error', msg: '상대가 나가서 랭크전이 취소됐어요' }); toRoom(r, roomMsg(r)); return; }
+  newGame(r); toRoom(r, snapshot(r)); pushList();
+}
+
 // ===== 계정 메시지: 접속하면 auth(토큰) → 없거나 틀리면 게스트 계정을 새로 만들어 토큰을 줘요 =====
 async function accountMsg(ws, m) {
   const err = (op, msg) => send(ws, { type: 'accerr', op, msg });
@@ -1545,14 +1654,14 @@ async function accountMsg(ws, m) {
     let a = await ACC.byToken(m.token), token = null;
     if (!a) { const g = await ACC.createGuest(); a = g.acc; token = g.token; }
     ws.acc = a; ws.token = token || m.token;
-    return send(ws, { type: 'account', acc: ACC.pub(a), token });
+    return send(ws, { type: 'account', acc: ACC.pub(a), token, rank: await ACC.rankOf(a) });
   }
   if (!ws.acc) return err(m.type, '계정 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요');
   if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, m.icon);
   if (m.type === 'logout') { await ACC.logout(ws.token); const g = await ACC.createGuest(); ws.acc = g.acc; ws.token = g.token; return send(ws, { type: 'account', acc: ACC.pub(g.acc), token: g.token, op: 'logout' }); }
   if (!ACC.allowTry(ws.ip)) return err(m.type, '너무 여러 번 시도했어요. 1분 뒤에 다시 해 주세요');
   if (m.type === 'link') { const r = await ACC.link(ws.acc, m.user, m.pass); return r.err ? err('link', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'link' }); }
-  if (m.type === 'login') { const r = await ACC.login(m.user, m.pass); if (r.err) return err('login', r.err); ws.acc = r.acc; ws.token = r.token; return send(ws, { type: 'account', acc: ACC.pub(r.acc), token: r.token, op: 'login' }); }
+  if (m.type === 'login') { const r = await ACC.login(m.user, m.pass); if (r.err) return err('login', r.err); ws.acc = r.acc; ws.token = r.token; return send(ws, { type: 'account', acc: ACC.pub(r.acc), token: r.token, op: 'login', rank: await ACC.rankOf(r.acc) }); }
   if (m.type === 'chpass') { const r = await ACC.changePass(ws.acc, m.old, m.pass); return r.err ? err('chpass', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'chpass' }); }
 }
 ['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { try { ACC.store.flushNow(); } catch (e) {} process.exit(0); }));   // 서버가 꺼질 때 저장을 마무리해요
@@ -1567,6 +1676,14 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     ws.isAlive = true;
     if (m.type === 'ping') return send(ws, { type: 'pong' });   // 클라이언트 연결 점검 (iPad 등 절전에서 돌아왔을 때 소켓이 살아 있는지 확인해요)
+    if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
+      if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
+      RQ = RQ.filter(q => q.ws !== ws && !(q.acc === ws.acc.id));   // 같은 계정이 두 번 들어가지 않게
+      RQ.push({ ws, acc: ws.acc.id, name: String(m.name || ws.acc.nick || '').trim().slice(0, 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });
+      return rqTick();
+    }
+    if (m.type === 'rqleave') { RQ = RQ.filter(q => q.ws !== ws); send(ws, { type: 'rq', n: 0, cancel: true }); return rqSend(); }
+    if (ws.room && ws.room.ranked && ['mode', 'map', 'bot', 'start', 'team'].includes(m.type)) return;   // 랭크전 방: 모드 · 맵 · AI · 팀은 바꿀 수 없고, 시간이 되면 자동으로 시작해요
     if (['auth', 'link', 'login', 'logout', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
     const r0 = ws.room;
     if (r0 && r0.tour) {   // 토너먼트 진행 중: 대기실 조작은 막고, 게임 조작은 내가 뛰는 경기방으로 보내요
@@ -1598,6 +1715,7 @@ wss.on('connection', (ws, req) => {
       const t = rooms.get(String(m.code || '').toUpperCase());
       if (!t) return send(ws, { type: 'error', msg: '방을 찾을 수 없어요' });
       if (t.solo) return send(ws, { type: 'error', msg: '솔로 방에는 참가할 수 없어요' });
+      if (t.ranked) return send(ws, { type: 'error', msg: '랭크전 방에는 코드로 들어갈 수 없어요' });
       if (t.game || t.tour || t.bo || t.sq) return send(ws, { type: 'error', msg: '이미 게임이 진행 중이에요' });
       if (TWO_MODES.includes(t.mode) && count(t) >= 2) return send(ws, { type: 'error', msg: '2명 전용 모드라 더 들어갈 수 없어요' });
       if (!t.slots.includes(null)) return send(ws, { type: 'error', msg: '방이 가득 찼어요' });
