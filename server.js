@@ -1652,6 +1652,27 @@ function rankStart(r) {
   newGame(r); toRoom(r, snapshot(r)); pushList();
 }
 
+// ===== 다시 접속: 연결이 끊겨 맡아 둔 자리(또는 죽은 연결이 아직 쥐고 있는 자리)를 새 연결로 넘겨줘요 =====
+const GRACE_MS = 45000;
+function resumeSeat(ws, a) {
+  if (ws.room) return;
+  for (const r of rooms.values()) {
+    if (r.dead || r.tour || r.parent) continue;
+    const i = r.slots.findIndex(s => s && !s.bot && s.acc === a.id && s.ws !== ws);
+    if (i < 0) continue;
+    const s = r.slots[i], old = s.ws;
+    const stale = s.gone || !old || old.readyState !== 1 || Date.now() - (old.lastRx || 0) > 7000;   // 멀쩡히 살아 있는 다른 창이면 뺏지 않아요
+    if (!stale) continue;
+    clearTimeout(s.goneT); s.gone = 0; s.ws = ws; ws.room = r; ws.slot = i;
+    if (old && old !== ws) { old.room = null; try { old.terminate(); } catch (e) {} }
+    send(ws, { type: 'joined', code: r.code, you: i });
+    if (r.game) send(ws, snapshot(r)); else send(ws, roomMsg(r));   // 게임 중이면 대기실 화면을 거치지 않아요 (거치면 전체화면이 풀려요)
+    send(ws, { type: 'resumed', game: !!r.game });
+    if (r.game) toRoom(r, { type: 'note', msg: `${s.name} 님이 다시 연결됐어요` });
+    return;
+  }
+}
+
 // ===== 계정 메시지: 접속하면 auth(토큰) → 없거나 틀리면 게스트 계정을 새로 만들어 토큰을 줘요 =====
 async function accountMsg(ws, m) {
   const err = (op, msg) => send(ws, { type: 'accerr', op, msg });
@@ -1659,7 +1680,8 @@ async function accountMsg(ws, m) {
     let a = await ACC.byToken(m.token), token = null;
     if (!a) { const g = await ACC.createGuest(); a = g.acc; token = g.token; }
     ws.acc = a; ws.token = token || m.token;
-    return send(ws, { type: 'account', acc: ACC.pub(a), token, rank: await ACC.rankOf(a) });
+    send(ws, { type: 'account', acc: ACC.pub(a), token, rank: await ACC.rankOf(a) });
+    return resumeSeat(ws, a);
   }
   if (!ws.acc) return err(m.type, '계정 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요');
   if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, m.icon);
@@ -1679,7 +1701,7 @@ wss.on('connection', (ws, req) => {
 
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
-    ws.isAlive = true;
+    ws.isAlive = true; ws.lastRx = Date.now();
     if (m.type === 'ping') return send(ws, { type: 'pong' });   // 클라이언트 연결 점검 (iPad 등 절전에서 돌아왔을 때 소켓이 살아 있는지 확인해요)
     if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
       if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
@@ -1796,7 +1818,16 @@ wss.on('connection', (ws, req) => {
     }
   });
 
-  ws.on('close', () => leave(ws));
+  ws.on('close', () => {   // 잠깐 끊긴 거면 자리를 GRACE_MS 동안 맡아 둬요 (같은 계정으로 다시 접속하면 그대로 이어서 해요)
+    const r = ws.room, sl = r && r.slots[ws.slot];
+    if (r && sl && sl.ws === ws && !sl.bot && sl.acc && !r.tour && !r.parent && rooms.has(r.code)) {
+      sl.gone = Date.now(); clearTimeout(sl.goneT);
+      sl.goneT = setTimeout(() => { if (r.slots[ws.slot] === sl && sl.ws === ws) { sl.gone = 0; leave(ws); } }, GRACE_MS);
+      if (r.game) toRoom(r, { type: 'note', msg: `${sl.name} 님의 연결이 끊겼어요 · 잠시 기다려요` });
+      return;
+    }
+    leave(ws);
+  });
 });
 
 server.listen(process.env.PORT || 3000, () => console.log('fortress server up'));

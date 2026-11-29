@@ -884,6 +884,12 @@
   #setp[hidden]{display:none}
   .tierbtn{flex:none;height:28px;padding:0 11px;border-radius:14px;border:1.5px solid #ffd23a;background:#0a0d1ee6;color:#ffe48a;font:800 13px 'Noto Sans KR',system-ui,sans-serif;box-shadow:0 0 10px rgba(255,210,58,.3);cursor:pointer;white-space:nowrap}
   .tierbtn:hover{background:#1a1a2e}
+  #reco{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.62);backdrop-filter:blur(2px);font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff}
+  #reco[hidden]{display:none}
+  #reco .rb{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:20px;background:#070c22;border:2px solid #ffb15c;box-shadow:0 16px 50px #000b}
+  #reco .sp{width:38px;height:38px;border-radius:50%;border:4px solid #2a3360;border-top-color:#ffb15c;animation:mspin .8s linear infinite}
+  #reco b{font-size:18px}#reco span{font:600 14px 'Chakra Petch','Noto Sans KR',sans-serif;color:#ffd9a8}#reco small{font-size:12px;color:#8fa0d0}
+  #reco button{margin-top:6px;height:34px;padding:0 20px;border-radius:12px;border:1px solid #3a4570;background:#0d1433;color:#cfd9ff;font:700 13px 'Noto Sans KR',sans-serif;cursor:pointer}
   #jbox span{white-space:nowrap}
   #pvTier{cursor:pointer}
   #tierp{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.72);font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
@@ -1236,6 +1242,7 @@
 <script src="augments.js"></script>
 <div id="rqov" hidden role="dialog" aria-modal="true" aria-labelledby="rqh"><div class="rqb"><h4 id="rqh">🏆 랭크전</h4><div class="rqspin" aria-hidden="true"></div><div id="rqn">상대를 찾는 중…</div><p id="rqs"></p><div id="rqme"></div><button id="rqx" type="button">취소</button></div></div>
 <div id="rpov" hidden></div>
+<div id="reco" hidden role="alert"><div class="rb"><div class="sp"></div><b>연결이 잠깐 끊겼어요</b><span id="recot">다시 연결하는 중...</span><small>자리는 그대로 맡아 두고 있어요</small><button id="recox">나가기</button></div></div>
 <div id="tierp" hidden role="dialog" aria-modal="true" aria-labelledby="tiert">
   <div class="tp2">
     <button class="x" id="tierx" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
@@ -1395,7 +1402,7 @@ function probe() {   // 지금 연결이 살아 있는지 확인: 응답이 없�
   if (ws.readyState > 1) { try { ws.onclose && ws.onclose(); } catch (e) {} return; }
   if (ws.readyState !== 1) return;
   const s = ws, t0 = Date.now(); try { s.send('{"type":"ping"}'); } catch (e) {}
-  setTimeout(() => { if (ws === s && lastRx < t0) { try { s.close(); } catch (e) {} if (ws === s && s.onclose) s.onclose(); } }, 4000);   // 4초 안에 아무 응답도 없으면 죽은 연결이에요
+  setTimeout(() => { if (ws === s && lastRx < t0) { try { s.close(); } catch (e) {} if (ws === s && s.onclose) s.onclose(); } }, 6000);   // 6초 안에 아무 응답도 없으면 죽은 연결이에요
 }
 setInterval(() => { if (document.visibilityState === 'visible' && ws && ws.readyState === 1) { if (Date.now() - lastRx > 12000) probe(); else try { ws.send('{"type":"ping"}'); } catch (e) {} } }, 8000);   // 주기적인 점검 겸 유휴 종료 방지
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastT = 0; probe(); } });
@@ -1414,16 +1421,38 @@ function connect() {
   s.onopen = () => {
     if (ws !== s) return;
     setConn(2, '서버에 연결됨'); $('msg').textContent = '';
+    if (lostAt) { anim = null; clearTimeout(recoWait); recoWait = setTimeout(() => { if (lostAt) recoGiveUp(); }, 5000); }   // 다시 붙었는데 서버가 자리를 못 찾으면(너무 늦었거나 서버가 다시 켜졌으면) 처음 화면으로
     sendMsg({ type: 'auth', token: ls.get('acc@' + u) });   // 계정: 저장된 토큰으로 로그인 (없으면 서버가 게스트 계정을 만들어 줘요)
     if (pending) { const p = pending; pending = null; sendMsg(p); }
   };
   s.onmessage = e => { if (ws !== s) return; lastRx = Date.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { onMsg(m); } catch (er) { console.error('onMsg', m && m.type, er); } };   // 메시지 하나를 처리하다 에러가 나도 다음 메시지는 계속 받아요
   s.onclose = () => {
     if (ws !== s) return;
-    ws = null; show('menu'); me = -1; st = null; anim = null; if (rqOn) rqShow(false);
+    ws = null;
+    if (st && me >= 0 && (lostAt || account)) {   // 방이나 게임 안이면: 화면은 그대로 두고 금방 다시 붙어요 (서버가 45초 동안 자리를 맡아 둬요)
+      if (!lostAt) { lostAt = Date.now(); recoTry = 0; }
+      if (Date.now() - lostAt < RECO_MS) { recoShow(true); setConn(1, '연결이 끊겼어요. 다시 연결하는 중...'); retry = setTimeout(connect, [400, 900, 1500, 2500][Math.min(3, recoTry++)]); return; }
+      recoGiveUp(); return;
+    }
+    show('menu'); me = -1; st = null; anim = null; if (rqOn) rqShow(false);
     setConn(0, '연결이 끊겼어요. 다시 연결하는 중...');
     retry = setTimeout(connect, 2500);
   };
+}
+// ---------- 끊겼다 다시 붙기 ----------
+const RECO_MS = 42000;
+setTimeout(() => { const b = $('recox'); if (b) b.onclick = () => { if (ws) { try { ws.send('{"type":"leave"}'); } catch (e) {} } recoGiveUp(); $('msg').textContent = ''; }; }, 0);
+let lostAt = 0, recoTry = 0, recoWait = null, recoTick = null;
+function recoShow(on) {
+  const o = $('reco'); o.hidden = !on; clearInterval(recoTick);
+  if (on) { const f = () => { const left = Math.max(0, Math.ceil((RECO_MS - (Date.now() - lostAt)) / 1000)); $('recot').textContent = `다시 연결하는 중... (${left}초)`; }; f(); recoTick = setInterval(f, 500); }
+}
+function recoDone() { lostAt = 0; clearTimeout(recoWait); recoShow(false); setConn(2, '서버에 연결됨'); showBanner('다시 연결됐어요', '이어서 해요'); }
+function recoGiveUp() {
+  lostAt = 0; clearTimeout(recoWait); recoShow(false);
+  show('menu'); me = -1; st = null; anim = null; if (rqOn) rqShow(false);
+  $('msg').textContent = '연결이 오래 끊겨서 방에서 나왔어요';
+  if (!ws) { setConn(0, '연결이 끊겼어요. 다시 연결하는 중...'); clearTimeout(retry); retry = setTimeout(connect, 1500); }
 }
 function act(m) {
   if (toWs($('url').value) !== wsUrl || !ws || ws.readyState > 1) { pending = m; connect(); $('msg').textContent = '서버에 연결하는 중이에요...'; return; }
@@ -1450,6 +1479,8 @@ function onMsg(m) {
   if (m.type === 'rq') return onRq(m);   // 랭크전 대기열
   if (m.type === 'rooms') { rooms = m.rooms; renderRooms(); }
   else if (m.type === 'joined') me = m.you;
+  else if (m.type === 'resumed') { recoDone(); }
+  else if (m.type === 'note') { if (st && st.players) showBanner(m.msg); else { $('rmsg').textContent = m.msg; } }
   else if (m.type === 'error') { $('msg').textContent = m.msg; $('rmsg').textContent = m.msg; }
   else if (m.type === 'state' && m.gid !== curGid) { anim = null; closeAug(); hideRank(); apply(m); }   // 다른 게임(토너먼트의 다음 경기 · 관전할 경기)으로 바뀌었어요: 이전 연출은 버려요
   else if (m.type === 'room' || m.type === 'state') { if (anim) anim.pending = m; else apply(m); }
