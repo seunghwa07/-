@@ -3,8 +3,10 @@ const http = require('http');
 const { WebSocketServer } = require('ws');
 const FMAP = require('./maps.js');
 const FAUG = require('./augments.js');
+const ACC = require('./accounts.js');
 
 const app = express();
+app.use((req, res, next) => (/^\/(\.data|data)(\/|$)|accounts\.json/i.test(req.path) ? res.status(404).end() : next()));   // 계정 저장 파일은 절대 밖으로 내보내지 않아요
 app.use(express.static(__dirname));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -370,6 +372,11 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
 }
 function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정리 → (BO5 는 스코어 반영) → 5초 뒤 대기실 / 다음 경기 / 다음 세트
   clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
+  if (!g.recorded) { g.recorded = true; r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 (티어 점수 계산을 여기에 붙일 거예요)
+    if (!sl || sl.bot || !sl.acc || !g.players[i] || !g.players[i].on) return;
+    const win = g.mode === 'team' ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
+    ACC.record(sl.acc, { win }).then(a => { if (a && sl.ws && sl.ws.acc && sl.ws.acc.id === a.id) { sl.ws.acc = a; send(sl.ws, { type: 'account', acc: ACC.pub(a) }); } }).catch(e => console.error('record', e.message));
+  }); }
   if (isBoMode(g.mode) && r.bo && !r.parent) {
     if (g.winner >= 0) r.bo.score[g.winner]++;
     g.players.forEach((p, i) => { if (p.on && r.slots[i] && !r.bo.used[i].includes(p.tank)) r.bo.used[i].push(p.tank); });   // 이번 세트에 쓴 탱크는 다음 세트부터 못 써요
@@ -1300,7 +1307,7 @@ function fireKind(r, shooter, angle, power, kind) {
 function join(ws, r, name, icon) {
   const i = r.slots.indexOf(null);
   const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
-  r.slots[i] = { ws, name, icon, team: t0 <= t1 ? 0 : 1, tank: 'basic' };   // 인원이 적은 팀에 자동 배정
+  r.slots[i] = { ws, name, icon, team: t0 <= t1 ? 0 : 1, tank: 'basic', acc: ws.acc ? ws.acc.id : null };   // 인원이 적은 팀에 자동 배정 · acc: 이 자리의 계정 (티어 점수 기록용)
   ws.room = r; ws.slot = i;
   send(ws, { type: 'joined', code: r.code, you: i });
   toRoom(r, roomMsg(r));
@@ -1531,7 +1538,27 @@ function addBot(r, level) {   // 빈 자리에 AI 를 앉혀요 (난이도를 �
 // 연결 점검: 잠든 기기·끊긴 와이파이처럼 조용히 죽은 소켓을 찾아 정리해요 (그대로 두면 그 사람 차례에서 모두가 멈춰 있어요). 프록시의 유휴 연결 종료도 막아줘요.
 const HEARTBEAT_MS = 20000;
 setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);
-wss.on('connection', ws => {
+// ===== 계정 메시지: 접속하면 auth(토큰) → 없거나 틀리면 게스트 계정을 새로 만들어 토큰을 줘요 =====
+async function accountMsg(ws, m) {
+  const err = (op, msg) => send(ws, { type: 'accerr', op, msg });
+  if (m.type === 'auth') {
+    let a = await ACC.byToken(m.token), token = null;
+    if (!a) { const g = await ACC.createGuest(); a = g.acc; token = g.token; }
+    ws.acc = a; ws.token = token || m.token;
+    return send(ws, { type: 'account', acc: ACC.pub(a), token });
+  }
+  if (!ws.acc) return err(m.type, '계정 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요');
+  if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, m.icon);
+  if (m.type === 'logout') { await ACC.logout(ws.token); const g = await ACC.createGuest(); ws.acc = g.acc; ws.token = g.token; return send(ws, { type: 'account', acc: ACC.pub(g.acc), token: g.token, op: 'logout' }); }
+  if (!ACC.allowTry(ws.ip)) return err(m.type, '너무 여러 번 시도했어요. 1분 뒤에 다시 해 주세요');
+  if (m.type === 'link') { const r = await ACC.link(ws.acc, m.user, m.pass); return r.err ? err('link', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'link' }); }
+  if (m.type === 'login') { const r = await ACC.login(m.user, m.pass); if (r.err) return err('login', r.err); ws.acc = r.acc; ws.token = r.token; return send(ws, { type: 'account', acc: ACC.pub(r.acc), token: r.token, op: 'login' }); }
+  if (m.type === 'chpass') { const r = await ACC.changePass(ws.acc, m.old, m.pass); return r.err ? err('chpass', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'chpass' }); }
+}
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { try { ACC.store.flushNow(); } catch (e) {} process.exit(0); }));   // 서버가 꺼질 때 저장을 마무리해요
+
+wss.on('connection', (ws, req) => {
+  ws.ip = String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim() || (req && req.socket && req.socket.remoteAddress) || '?';
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   ws.room = null;
   send(ws, listMsg());
@@ -1540,6 +1567,7 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     ws.isAlive = true;
     if (m.type === 'ping') return send(ws, { type: 'pong' });   // 클라이언트 연결 점검 (iPad 등 절전에서 돌아왔을 때 소켓이 살아 있는지 확인해요)
+    if (['auth', 'link', 'login', 'logout', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
     const r0 = ws.room;
     if (r0 && r0.tour) {   // 토너먼트 진행 중: 대기실 조작은 막고, 게임 조작은 내가 뛰는 경기방으로 보내요
       if (['start', 'mode', 'map', 'tank', 'team', 'bot'].includes(m.type)) return;

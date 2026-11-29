@@ -727,6 +727,14 @@
   #setp .x{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #3a4770;background:#0d1433;color:#cfd9f5;font-size:15px;cursor:pointer}
   #setp section{padding:12px;border-radius:16px;background:#0d1433;border:1px solid #2a3556}
   #setp section+section{margin-top:10px}
+  #setp .abtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  #setp .abtns button{flex:1 1 120px;min-height:44px;border-radius:12px;border:1px solid #3a4770;background:#0a1028;color:#cfd9ff;font:700 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+  #setp .abtns .ok2{background:#8fa8ff;color:#06081a;border-color:#8fa8ff}
+  #setp form{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  #setp form label{font-size:13px;color:#a9b4dc;margin-top:4px;align-self:flex-start;text-align:left}
+  #setp form[hidden],#setp .abtns[hidden],#setp form [hidden]{display:none}
+  #setp form input{height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid #3a4770;background:#060b20;color:#fff;font:16px 'Noto Sans KR',sans-serif}
+  #accm{margin:6px 2px 0;min-height:1em}#accm.bad{color:#ff8a8c}#accm.good{color:#5df0b4}
   #setp section.off .sl,#setp section.off .vol{opacity:.4}
   #setp .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
   #setp .row b{font-size:16px}
@@ -1038,6 +1046,19 @@
   <div class="sp">
     <button class="x" id="setx" aria-label="닫기">✕</button>
     <h4 id="sett">⚙️ 설정</h4>
+    <section id="accsec">
+      <h5>👤 계정</h5>
+      <div class="row"><div><b id="acct">연결 전</b><small id="accs">서버에 연결하면 계정이 자동으로 만들어져요</small></div></div>
+      <div class="abtns" id="accb"></div>
+      <form id="accf" hidden autocomplete="on">
+        <label for="au">아이디</label><input id="au" name="username" autocomplete="username" maxlength="16" autocapitalize="none" spellcheck="false" placeholder="영어 소문자 · 숫자 · _ 3~16자">
+        <label for="ap" id="apl">비밀번호</label><input id="ap" type="password" maxlength="64" placeholder="6자 이상">
+        <label for="ap2" id="ap2l">비밀번호 확인</label><input id="ap2" type="password" maxlength="64">
+        <p class="note" id="accw"></p>
+        <div class="abtns"><button type="button" id="accx">취소</button><button type="submit" id="accgo" class="ok2">확인</button></div>
+      </form>
+      <p class="note" id="accm" role="status"></p>
+    </section>
     <section>
       <h5>🔊 사운드</h5>
       <div class="row"><div><b>효과음</b><small>포탄 발사 · 폭발 · 승리 팡파레 · M 키로도 켜고 꺼요</small></div><button id="fxon" class="tg" role="switch" aria-checked="true"><i></i><b>켜짐</b></button></div>
@@ -1104,6 +1125,7 @@ function show(v) {
   fitLobby();
   if (was && v !== 'game') exitFS();
 }
+let account = null;   // 지금 로그인된 계정 (서버가 보내 줘요)
 const sendMsg = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 
 // ---------- 테마 / 입력 초기값 ----------
@@ -1148,6 +1170,7 @@ paintProfile();
 const profile = () => {
   const name = $('name').value.trim() || '여행자';
   ls.set('nick', name); ls.set('icon', $('icon').value);
+  if (account && (account.nick !== name || account.icon !== $('icon').value)) { account.nick = name; account.icon = $('icon').value; sendMsg({ type: 'prof', nick: name, icon: $('icon').value }); }   // 계정에도 닉네임 · 아이콘을 저장해요
   return { name, icon: $('icon').value };
 };
 
@@ -1187,6 +1210,7 @@ function connect() {
   s.onopen = () => {
     if (ws !== s) return;
     setConn(2, '서버에 연결됨'); $('msg').textContent = '';
+    sendMsg({ type: 'auth', token: ls.get('acc@' + u) });   // 계정: 저장된 토큰으로 로그인 (없으면 서버가 게스트 계정을 만들어 줘요)
     if (pending) { const p = pending; pending = null; sendMsg(p); }
   };
   s.onmessage = e => { if (ws !== s) return; lastRx = Date.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { onMsg(m); } catch (er) { console.error('onMsg', m && m.type, er); } };   // 메시지 하나를 처리하다 에러가 나도 다음 메시지는 계속 받아요
@@ -1204,7 +1228,19 @@ function act(m) {
 }
 $('url').onchange = connect;
 
+function onAccount(m) {
+  if (m.type === 'accerr') { accMsg(m.msg, true); return; }
+  if (m.token) ls.set('acc@' + wsUrl, m.token);
+  account = m.acc;
+  if (m.op === 'login' && account.nick) { $('name').value = account.nick; if (account.icon) $('icon').value = account.icon; ls.set('nick', account.nick); ls.set('icon', $('icon').value); paintProfile(); }
+  else if (!account.nick) profile();   // 새 계정: 지금 닉네임 · 아이콘을 계정에 저장
+  else if (account.nick !== ($('name').value.trim() || '여행자')) profile();
+  accForm(null);
+  accMsg({ link: '아이디를 연결했어요. 이제 다른 기기에서도 로그인할 수 있어요', login: '로그인했어요', logout: '로그아웃했어요 · 새 게스트 계정으로 바뀌었어요', chpass: '비밀번호를 바꿨어요' }[m.op] || '', false);
+  paintAcc();
+}
 function onMsg(m) {
+  if (m.type === 'account' || m.type === 'accerr') return onAccount(m);
   if (m.type === 'rooms') { rooms = m.rooms; renderRooms(); }
   else if (m.type === 'joined') me = m.you;
   else if (m.type === 'error') { $('msg').textContent = m.msg; $('rmsg').textContent = m.msg; }
@@ -1274,7 +1310,7 @@ function onMsg(m) {
   else if (m.type === 'swap') openSwap(m);   // 내 탱크가 파괴됐어요: 다음 탱크 고르기
   else if (m.type === 'swapwait') { const nm = (m.who || []).map(i => st && st.players && st.players[i] ? st.players[i].name : '').filter(Boolean).join(', '); showBanner('💥 탱크 파괴!', `${nm}님이 다음 탱크를 고르는 중…`); }
   else if (m.type === 'swappicked') { if (boP && boP.stage === 'swap') { (boP.picked = boP.picked || []).push(m.i); paintSq(); } }
-  else if (m.type === 'swapdone') { closeBoPick(); const nm = i => st && st.players && st.players[i] ? st.players[i].name : 'P' + (i + 1); showBanner('🎴 탱크 교체!', Object.entries(m.picks).map(([i, k]) => `${+i === me ? '나' : nm(+i)} → ${TN[k] || k}`).join(' · ')); }   // 카오스 서든데스: 모두에게 무작위 증강
+  else if (m.type === 'swapdone') { closeBoPick(); Object.keys(m.picks).forEach(i => revive(+i)); const nm = i => st && st.players && st.players[i] ? st.players[i].name : 'P' + (i + 1); showBanner('🎴 탱크 교체!', Object.entries(m.picks).map(([i, k]) => `${+i === me ? '나' : nm(+i)} → ${TN[k] || k}`).join(' · ')); }   // 카오스 서든데스: 모두에게 무작위 증강
   else if (m.type === 'charged') {   // 레일건 충전: 포구에 전기가 모이는 연출 (턴은 서버가 곧 넘겨요)
     const p = (st && st.players && st.players[m.by]);
     if (p) { SFX.charge(p.x, m.charge); (FX.charges = FX.charges || []).push({ i: m.by, lv: m.charge, t: 0 }); FX.floats.push({ x: p.x, y: p.y - 130, t: 0, txt: `⚡ 충전 ${m.charge}/${RAIL_MAX}`, big: m.charge >= RAIL_MAX }); }
@@ -1525,6 +1561,7 @@ function orderView(m) {
     players: m.players.map((p, i) => i === vp ? { ...p, x: o.x, y: T[o.x], far: false } : { ...p, far: true }) };
 }
 function apply(m) {
+  if (m && m.players) m.players.forEach((q, k) => { if (q && q.on && q.hp > 0 && dying.has(k)) revive(k); });   // 체력이 다시 생긴 탱크는 '파괴됨' 표시를 지워요 (드래프트 탱크 교체 등)
   m = orderView(m);
   { const ov = m.phase === 'order' && !!m.om; if (inOV && !ov) cam.snap = true; inOV = ov; }   // 개인 맵 → 진짜 맵으로 돌아올 땐 카메라·탱크 위치를 바로 옮겨요
   st = m;
@@ -1872,7 +1909,7 @@ function kbStep() {
 setInterval(kbStep, 40);
 const KB = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyC', 'KeyM', 'KeyE'];
 addEventListener('keydown', e => {
-  if ($('game').hidden || !KB.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('game').hidden || !KB.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;   // 설정창 등에서 글자를 입력할 때는 게임 조작을 하지 않아요
   e.preventDefault();
   if (e.code === 'Space') { if (!e.repeat) $('fire').onclick(); return; }
   if (e.code === 'KeyM') { if (!e.repeat && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) SFX.setMuted(!SFX.muted); return; }   // 효과음 켜기/끄기
@@ -4314,6 +4351,51 @@ const SFX = (() => {
   return { get volume() { return vol; }, setVolume, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, get muted() { return muted; }, setMuted };
 })();
 
+// ----- 설정창: 계정 (게스트 → 아이디 연결 · 다른 기기 로그인 · 비밀번호 변경 · 로그아웃) -----
+let accMode = null;
+function accMsg(t, bad) { const e = $('accm'); if (!e) return; e.textContent = t || ''; e.className = 'note' + (t ? (bad ? ' bad' : ' good') : ''); }
+function paintAcc() {
+  if (!$('acct')) return;
+  const on = ws && ws.readyState === 1;
+  if (!account) { $('acct').textContent = on ? '계정 불러오는 중…' : '연결 전'; $('accs').textContent = '서버에 연결하면 계정이 자동으로 만들어져요'; $('accb').innerHTML = ''; return; }
+  const g = account.stats || { games: 0, wins: 0 };
+  if (account.guest) {
+    $('acct').textContent = '🎟️ 게스트 계정';
+    $('accs').textContent = `이 기기에서만 이어서 할 수 있어요 · ${g.games}판 ${g.wins}승 · 아이디를 연결하면 기록을 지킬 수 있어요`;
+    $('accb').innerHTML = '<button type="button" data-m="link">아이디 연결</button><button type="button" data-m="login">다른 계정으로 로그인</button>';
+  } else {
+    $('acct').textContent = '✅ ' + account.user;
+    $('accs').textContent = `아이디로 연결됨 · 다른 기기에서도 로그인할 수 있어요 · ${g.games}판 ${g.wins}승`;
+    $('accb').innerHTML = '<button type="button" data-m="chpass">비밀번호 변경</button><button type="button" data-m="logout">로그아웃</button>';
+  }
+  $('accb').querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.m === 'logout') { sendMsg({ type: 'logout' }); accMsg('', false); } else accForm(b.dataset.m); }; });
+}
+function accForm(mode) {
+  accMode = mode; const f = $('accf'); if (!f) return;
+  f.hidden = !mode; $('accb').hidden = !!mode; if (!mode) return;
+  accMsg('', false); $('au').value = mode === 'chpass' ? (account && account.user) || '' : ''; $('ap').value = ''; $('ap2').value = '';
+  $('au').disabled = mode === 'chpass';
+  $('apl').textContent = mode === 'chpass' ? '지금 비밀번호' : '비밀번호';
+  $('ap2l').textContent = mode === 'chpass' ? '새 비밀번호' : '비밀번호 확인';
+  $('ap').autocomplete = mode === 'login' || mode === 'chpass' ? 'current-password' : 'new-password'; $('ap2').autocomplete = 'new-password';
+  $('ap2').hidden = $('ap2l').hidden = mode === 'login';
+  $('accgo').textContent = { link: '연결하기', login: '로그인', chpass: '바꾸기' }[mode];
+  const g = account && account.stats; $('accw').textContent = mode === 'login' && account && account.guest && g && g.games ? '⚠️ 지금 게스트 계정의 기록은 이 기기에서 볼 수 없게 돼요. 지키려면 먼저 아이디를 연결하세요.' : mode === 'link' ? '비밀번호는 서버에 원문 그대로 저장되지 않아요.' : '';
+  (mode === 'chpass' ? $('ap') : $('au')).focus();
+}
+$('accx').onclick = () => accForm(null);
+$('accf').onsubmit = e => {
+  e.preventDefault();
+  if (!ws || ws.readyState !== 1) return accMsg('서버에 연결되어 있지 않아요', true);
+  const u = $('au').value.trim().toLowerCase(), p1 = $('ap').value, p2 = $('ap2').value;
+  if (accMode !== 'chpass' && !/^[a-z0-9_]{3,16}$/.test(u)) return accMsg('아이디는 영어 소문자 · 숫자 · _ 로 3~16자예요', true);
+  if (accMode === 'link' && p1 !== p2) return accMsg('비밀번호 확인이 맞지 않아요', true);
+  if ((accMode === 'chpass' ? p2 : p1).length < 6) return accMsg('비밀번호는 6자 이상이에요', true);
+  accMsg('처리하는 중…', false);
+  if (accMode === 'link') sendMsg({ type: 'link', user: u, pass: p1 });
+  else if (accMode === 'login') sendMsg({ type: 'login', user: u, pass: p1 });
+  else if (accMode === 'chpass') sendMsg({ type: 'chpass', old: p1, pass: p2 });
+};
 // ----- 설정창: 효과음 켜기/끄기 · 크기 (홈 화면과 게임 화면의 ⚙️ 버튼, M 키는 켜기/끄기만) -----
 function paintSet() {
   const dg = $('adiag'); if (dg) dg.textContent = '오디오 상태: ' + (!actx ? '아직 안 켜짐 (화면을 한 번 눌러 주세요)' : ({ running: '재생 중', suspended: '멈춤 (화면을 눌러 주세요)', interrupted: '중단됨', closed: '닫힘' }[actx.state] || actx.state) + ' · ' + actx.sampleRate + 'Hz' + (actx.baseLatency ? ' · 지연 ' + Math.round(actx.baseLatency * 1000) + 'ms' : ''));   // 소리 문제를 알려 줄 때 이 줄을 보면 원인을 찾기 쉬워요
@@ -4325,7 +4407,7 @@ function paintSet() {
   if (typeof BGM !== 'undefined') { const bo = !BGM.muted, bv = Math.round(BGM.volume * 100), bt = $('bgon'), br = $('bgvol'); bt.setAttribute('aria-checked', bo ? 'true' : 'false'); bt.querySelector('b').textContent = bo ? '켜짐' : '꺼짐'; br.value = bv; br.disabled = !bo; br.style.setProperty('--p', bv + '%'); $('bgv').textContent = bv + '%'; $('bgmsec').classList.toggle('off', !bo); }
   document.querySelectorAll('.setbtn').forEach(b => { b.classList.toggle('mute', !on); b.title = '설정' + (on ? '' : ' (효과음 꺼짐)'); });
 }
-const openSet = () => { $('setp').hidden = false; paintSet(); $('fxon').focus(); clearInterval(openSet.t); openSet.t = setInterval(() => { if ($('setp').hidden) clearInterval(openSet.t); else paintSet(); }, 1000); };
+const openSet = () => { $('setp').hidden = false; paintSet(); paintAcc(); accForm(null); $('fxon').focus(); clearInterval(openSet.t); openSet.t = setInterval(() => { if ($('setp').hidden) clearInterval(openSet.t); else paintSet(); }, 1000); };
 const closeSet = () => { $('setp').hidden = true; };
 document.querySelectorAll('.setbtn').forEach(b => { b.onclick = openSet; });
 $('setp').onclick = e => { if (e.target === $('setp')) closeSet(); };   // 바깥을 누르면 닫혀요
@@ -4564,6 +4646,11 @@ function showDefeat(sub, brief) {   // brief: 게임이 계속돼요 → 잠깐 
     defT.push(setTimeout(() => { d.classList.add('out'); cv.classList.remove('dead'); }, 2500));
     defT.push(setTimeout(() => { d.hidden = true; d.classList.remove('out'); }, 3300));
   }
+}
+function revive(i) {   // 드래프트: 파괴된 뒤 다음 탱크로 다시 나왔어요 → '파괴됨' 표시를 지워야 새 탱크가 화면에 그려져요
+  if (!dying.has(i)) return;
+  dying.delete(i);
+  if (i === me) hideDefeat();   // 회색 화면 · 패배 표시도 거둬요
 }
 function killTank(i, next) {
   if (!st || !st.players || !st.players[i] || dying.has(i)) return;
