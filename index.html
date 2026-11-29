@@ -86,6 +86,21 @@
   #pvIcon{flex:none;width:62px;height:62px;border-radius:20px;border:3px solid #0d1433;background:#101a40;font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #5dffb0}
   #pvName{display:block;font-size:24px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
   #pvBn{font-size:12px;color:#a9b8de}
+  /* 프로필 카드 티어: 테두리 · 빛 · 엠블럼이 티어색으로 (APEX 는 무지개가 흘러요) */
+  .pc.tiered{border:2px solid var(--tc);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 45%,transparent),inset 0 0 30px color-mix(in srgb,var(--tc) 14%,transparent)}
+  .pc.tiered .blob{background:var(--tc)!important;opacity:.32}
+  .pc.tiered #pvIcon{box-shadow:0 0 0 2px var(--tc),0 0 14px var(--tc)}
+  .pc.tiered .ptag .me{margin-left:0}
+  #pvTier{position:absolute;right:12px;top:8px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 6px;border-radius:14px;background:rgba(4,6,18,.62);border:1px solid var(--tc);backdrop-filter:blur(4px)}
+  #pvTier[hidden]{display:none}
+  #pvTier .tt{display:flex;flex-direction:column;line-height:1.15}
+  #pvTier .tt b{font-size:15px;font-weight:900;color:var(--tc);white-space:nowrap}
+  #pvTier .tt span{font:700 12px 'Chakra Petch','Noto Sans KR',sans-serif;color:#cfd9ff;white-space:nowrap}
+  #pvTier svg{filter:drop-shadow(0 0 6px var(--tc))}
+  .pc.apex,.apexring{animation:apexring 4s linear infinite}
+  @keyframes apexring{0%,100%{--tc:#7df3ff}33%{--tc:#ff5af0}66%{--tc:#ffd23a}}
+  @property --tc{syntax:'<color>';inherits:true;initial-value:#8fa8ff}
+  .tring{outline:2px solid var(--tc);outline-offset:3px;box-shadow:0 0 18px color-mix(in srgb,var(--tc) 40%,transparent)}
   /* 꾸미기: 대기실의 '내 탱크' · '맵' 패널처럼 눌러서 고르는 버튼 */
   #home .nick{display:flex;gap:8px}
   #home .nick input{height:46px;padding:0 14px;font-size:17px;border-radius:12px}
@@ -109,7 +124,11 @@
   @keyframes rqspin{to{transform:rotate(360deg)}}
   #rqn{font-size:20px;font-weight:900}#rqs{font-size:14px;color:#a9b4dc;margin:0}#rqme{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfd9ff}
   #rqx{width:100%;height:48px;border-radius:14px;border:1px solid #3a4770;background:#0d1433;color:#cfd9ff;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
-  .tchip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;border:1px solid var(--tc);background:rgba(4,6,18,.6);font-size:13px;color:var(--tc);white-space:nowrap}.tchip b{font-weight:800}
+  .tchip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;border:1px solid var(--tc);background:rgba(4,6,18,.6);font-size:13px;color:var(--tc);white-space:nowrap}.tchip b{font-weight:800}.tchip i{font-style:normal;font-size:11px;font-weight:700;opacity:.75}.tchip.plc{border-style:dashed}
+  .rkvs{box-sizing:border-box;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:radial-gradient(circle at 18% 60%,color-mix(in srgb,var(--ta) 26%,transparent),transparent 60%),radial-gradient(circle at 82% 60%,color-mix(in srgb,var(--tb) 26%,transparent),transparent 60%),#0d1433;border:1px solid #2a3556;border-top:5px solid #ffd23a}
+  .rkvs .rkt{font-size:15px;font-weight:900;color:#ffd23a}.rkvs .rkrow{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+  .rkvs .rkside{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.rkvs .rkside b{font-size:16px;font-weight:900;white-space:nowrap}.rkvs .rkside span{font-size:12px;color:#a9b8de}
+  .rkvs .rkv{font-size:26px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 0 14px rgba(255,210,58,.7)}.rkvs .rkleft{font-size:13px;color:#cfd9f5}
   #setp .tbox{display:flex;align-items:center;gap:12px;margin:4px 0 6px;padding:10px 12px;border-radius:14px;background:#081030;border:1px solid var(--tc)}
   #setp .tinfo{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
   #setp .tname{font-size:18px;font-weight:900;color:var(--tc)}#setp .tname span{font:700 14px 'Chakra Petch',sans-serif;color:#fff}
@@ -942,6 +961,7 @@
       <div class="pc">
         <div id="pvBanner"></div>
         <div class="ptag"><span class="cp pp">P1</span><span class="me">나</span></div>
+        <div id="pvTier" hidden></div>
         <div class="blob"></div>
         <canvas class="tkc" data-k="basic" data-c="#3d8bff" width="304" height="208" style="width:150px;height:103px"></canvas>
         <div class="pvrow"><div id="pvIcon"></div><div><b id="pvName"></b><span id="pvBn"></span></div></div>
@@ -1213,6 +1233,7 @@ function paintProfile() {
   $('pvBanner').style.background = b[2]; $('pvBn').textContent = b[1] + ' 배너';
   [...$('avs').children].forEach(x => x.classList.toggle('on', x.textContent === $('icon').value));
   [...$('bns').children].forEach(x => x.classList.toggle('on', x.dataset.id === bannerId));
+  if (account) paintProfileTier();   // 계정이 있으면 프로필 카드를 티어색으로
 }
 ICONS.forEach(([e, n]) => { const b = el('button', e, $('avs')); b.title = n; b.onclick = () => { $('icon').value = e; ls.set('icon', e); paintProfile(); }; });
 BANNERS.forEach(([id, n, css]) => { const b = el('button', n, $('bns'), `background:${css}`); b.dataset.id = id; b.onclick = () => { bannerId = id; ls.set('banner', id); paintProfile(); }; });
@@ -1481,14 +1502,14 @@ $('copy').onclick = () => {
 function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카드) 참가자 한 칸
   const n = st.names[i], k = st.tanks[i] || 'basic', acc = TANKC[k] || '#fff6b0', tn = TN[k] || '기본탄', ico = esc(st.icons[i] || ''), host = i === st.host, mine = i === me;
   const bl = st.bots && st.bots[i], ctl = bl && me === st.host && !st.ranked;   // 랭크전 AI 는 바꿀 수 없어요   // bl: AI 의 난이도 (사람이면 null) / ctl: 방장은 AI 설정을 바꿀 수 있어요
-  const nm = `${ico ? ico + ' ' : ''}${esc(n)}`;
-  if (!team) return `<div style="position:relative;overflow:hidden;box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid ${col};padding:16px 20px;display:flex;flex-direction:column">
+  const nm = `${ico ? ico + ' ' : ''}${esc(n)}`, tr = st.rps && st.rps[i] != null ? tierOfRp(st.rps[i]) : null, ring = tr ? ` class="tring${tr.i === 7 ? ' apexring' : ''}"` : '', rcol = tr ? `--tc:${tr.col};` : '';   // 이름 테두리: 티어색 (APEX 는 무지개)
+  if (!team) return `<div${ring} style="${rcol}position:relative;overflow:hidden;box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid ${col};padding:16px 20px;display:flex;flex-direction:column">
     <div style="position:absolute;right:-50px;top:-70px;width:260px;height:260px;border-radius:50%;background:${col};opacity:.2;filter:blur(46px)"></div>
     <div style="position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px">
       <span class="cp" style="font-weight:700;font-size:15px;color:${col};padding:3px 10px;border-radius:8px;border:1px solid ${col}">P${i + 1}</span>
       ${host ? `<span style="display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:#ffd23a">${CROWN(16)}방장</span>` : ''}
       ${bl ? `<span style="font-size:13px;font-weight:900;color:#04061a;background:${LV[bl][1]};padding:3px 10px;border-radius:999px;white-space:nowrap">🤖 AI · ${LV[bl][0]}</span>` : ''}
-      ${st.rps && st.rps[i] != null ? tierChip(st.rps[i]) : ''}
+      ${st.rps && st.rps[i] != null ? tierChip(st.rps[i], false, st.pls && st.pls[i]) : ''}
       ${mine ? `<span style="margin-left:auto;font-size:14px;font-weight:900;color:#04061a;background:${col};padding:3px 12px;border-radius:999px">나</span>` : ''}
       ${ctl ? `<span style="margin-left:auto;display:flex;gap:6px;flex:none"><button class="bt" data-bl="${i}" title="난이도 바꾸기">난이도 ▸ ${LV[({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'impossible', impossible: 'easy' })[bl]][0]}</button><button class="bt x" data-bd="${i}" title="AI 내보내기" aria-label="AI 내보내기">✕</button></span>` : ''}
     </div>
@@ -1498,7 +1519,7 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
       ${ctl ? `<button data-bt="${i}" title="눌러서 탱크 바꾸기" style="cursor:pointer">${tankChip(tn + ' ▸', acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}</button>` : tankChip(tn, acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}
     </div></div>`;
   const t = st.teams[i], can = mine || me === st.host, dense = team === 2;
-  return `<div style="position:relative;overflow:hidden;box-sizing:border-box;border-radius:18px;background:#0d1433;border:1px solid #2a3556;border-left:6px solid ${col};padding:${dense ? '8px 14px' : '14px 16px'};display:flex;align-items:center;gap:14px">
+  return `<div${ring} style="${rcol}position:relative;overflow:hidden;box-sizing:border-box;border-radius:18px;background:#0d1433;border:1px solid #2a3556;border-left:6px solid ${col};padding:${dense ? '8px 14px' : '14px 16px'};display:flex;align-items:center;gap:14px">
     <div style="position:absolute;left:-40px;top:-50px;width:220px;height:220px;border-radius:50%;background:${col};opacity:.16;filter:blur(40px)"></div>
     ${tankSvg(dense ? 100 : 140, 0, col, k, 'position:relative;flex-shrink:0')}
     <div style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:${dense ? 4 : 8}px">
@@ -1507,12 +1528,24 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
         ${mine ? `<span style="font-size:13px;font-weight:900;color:#04061a;background:${col};padding:2px 10px;border-radius:999px;flex:none">나</span>` : ''}
         ${host ? `<span style="color:#ffd23a;display:flex;flex:none">${CROWN(18)}</span>` : ''}
       </div>
-      ${tankChip(tn, acc, 'font-size:14px;font-weight:700;color:#cfd9f5')}
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${tankChip(tn, acc, 'font-size:14px;font-weight:700;color:#cfd9f5')}${st.rps && st.rps[i] != null ? tierChip(st.rps[i], true, st.pls && st.pls[i]) : ''}</div>
       <button data-sw="${i}" ${can ? '' : 'class="ro"'} style="align-self:flex-start;height:34px;padding:0 14px;display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid ${TEAMC[1 - t]};color:#eaf0ff;font-size:13px;font-weight:700;${can ? '' : 'opacity:.5'}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"></path></svg>${TEAMN[1 - t]}으로</button>
     </div></div>`;
 }
-function emptyCard(team, dense) {
+function emptyCard(team, dense, slot) {
+  if (!team && st.ranked) {   // 랭크전: 빈자리 대신 '나 VS 상대' 판 하나 + 나머지는 흐리게
+    const mi = me, oi = st.names.findIndex((n, k) => n && k !== me), a = st.rps && st.rps[mi], b = oi >= 0 && st.rps ? st.rps[oi] : null;
+    if (slot === st.names.findIndex(n => !n) && a != null) {
+      const ta = tierOfRp(a), tb = b != null ? tierOfRp(b) : null, left = Math.max(0, Math.ceil(((st.rankAt || 0) - Date.now()) / 1000));
+      return `<div class="rkvs" style="--ta:${ta.col};--tb:${tb ? tb.col : '#5a6aa0'}"><div class="rkt">🏆 랭크전 1:1</div><div class="rkrow">
+        <div class="rkside">${emblemSvg(ta.key, ta.div, 62, { mini: true })}<b style="color:${ta.col}">${(st.pls && st.pls[mi] < 5) ? '배치 ' + st.pls[mi] + '/5' : ta.label}</b><span>${a | 0} RP</span></div>
+        <div class="rkv">VS</div>
+        <div class="rkside">${tb ? `${emblemSvg(tb.key, tb.div, 62, { mini: true })}<b style="color:${tb.col}">${tb.label}</b><span>${b | 0} RP</span>` : '<b>?</b>'}</div>
+      </div><div class="rkleft">${left ? left + '초 뒤 시작' : '곧 시작해요'}</div></div>`;
+    }
+    return `<div style="box-sizing:border-box;border-radius:20px;background:#0a1029;border:1px solid #1d2647;opacity:.45"></div>`;
+  }
   return team ? `<div style="box-sizing:border-box;border-radius:18px;background:#0d1433;border:1px solid #2a3556;padding:${dense ? '8px' : '14px'} 16px;display:flex"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:2px dashed #34406a;color:#a9b8de"><span style="font-size:18px;font-weight:700;color:#cfd9f5">자리 비어 있음</span><span style="font-size:13px">방 코드 <b class="cp" style="letter-spacing:.14em;color:#9fe6ff">${esc(st.code)}</b></span></div></div>`
     : st.solo ? `<div style="box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid #2a3556;padding:16px 20px;display:flex;flex-direction:column"><button class="addai" data-badd="1"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="font-size:20px;font-weight:700">AI 추가</span><span style="font-size:14px">눌러서 상대를 한 명 더 불러요</span></button></div>`
     : `<div style="box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid #2a3556;padding:16px 20px;display:flex;flex-direction:column"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:14px;border:2px dashed #34406a;color:#a9b8de">
@@ -1533,12 +1566,12 @@ function renderRoom() {
   // 참가자 / 팀 구성
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   $('vs').hidden = !team;
   const box = $('cards'), tc = [0, 1].map(k => filled.filter(i => st.teams[i] === k));
   if (!team) {
     box.style.cssText = 'flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px';
-    box.innerHTML = st.names.map((n, i) => n ? slotCard(i, COLORS[i], 0) : emptyCard(0)).join('');
+    box.innerHTML = st.names.map((n, i) => n ? slotCard(i, COLORS[i], 0) : emptyCard(0, false, i)).join('');
   } else {
     const rows = Math.max(2, tc[0].length, tc[1].length), dense = rows > 2 ? 2 : 1;
     box.style.cssText = 'flex:1;min-height:0;display:flex;align-items:stretch;gap:0';
@@ -3008,6 +3041,13 @@ function drawTag(p, i, active) {
   ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const label = `${st.mode === 'team' ? TEAMN[p.team][0] + ' ' : ''}${p.icon || ''} ${i === me ? '나' : p.name}`, w = Math.max(44, ctx.measureText(label).width + 16);
   rrect(x - w / 2, y - 17, w, 15, 7.5); ctx.fillStyle = 'rgba(4,6,16,.8)'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(col, .95); ctx.stroke();
+  if (st.rps && st.rps[i] != null) {   // 이름 테두리: 바깥에 티어색 한 줄 더 (골드부터 빛나고, APEX 는 무지개가 돌아요)
+    const t = tierOfRp(st.rps[i]); ctx.save();
+    rrect(x - w / 2 - 2.6, y - 19.6, w + 5.2, 20.2, 10.1);
+    ctx.lineWidth = t.i >= 2 ? 1.8 : 1.3; ctx.strokeStyle = t.i === 7 ? `hsl(${(now / 12) % 360},100%,72%)` : t.col;
+    if (t.i >= 2) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = t.i >= 5 ? 9 : 5; }
+    ctx.stroke(); ctx.restore();
+  }
   ctx.fillStyle = '#fff'; ctx.fillText(label, x, y - 9);
   if (st.ranked && st.rps && st.rps[i] != null) { const t = tierOfRp(st.rps[i]), im = emblemImg(t.key, t.div); if (im.complete && im.naturalWidth) ctx.drawImage(im, x - w / 2 - 19, y - 20, 20, 20); }   // 랭크전: 이름 앞에 티어 배지
   ctx.textBaseline = 'alphabetic';
@@ -4482,9 +4522,19 @@ function emblemImg(key, div) {   // 캔버스(이름표)에 그릴 작은 배지
   if (!embImgs[k]) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emblemSvg(key, div, 64, { mini: true }).replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ')); embImgs[k] = im; }
   return embImgs[k];
 }
-function tierChip(rp, small) {   // 대기실 카드 · 설정창에 쓰는 '엠블럼 + 티어 이름'
-  const t = tierOfRp(rp);
-  return `<span class="tchip" style="--tc:${t.col}">${emblemSvg(t.key, t.div, small ? 18 : 22, { mini: true })}<b>${t.label}</b></span>`;
+function tierChip(rp, small, pl) {   // 대기실 카드 · 설정창에 쓰는 '엠블럼 + 티어 이름' (pl: 배치고사 판수, 5 미만이면 '배치 n/5')
+  const t = tierOfRp(rp), plc = pl != null && pl < 5;
+  return `<span class="tchip${plc ? ' plc' : ''}" style="--tc:${t.col}" title="${rp | 0} RP">${emblemSvg(t.key, t.div, small ? 18 : 22, { mini: true })}<b>${plc ? '배치 ' + pl + '/5' : t.label}</b>${small ? '' : `<i>${rp | 0}</i>`}</span>`;
+}
+
+// ----- 홈 프로필 카드: 티어 -----
+function paintProfileTier() {
+  const pc = $('pvBanner') && $('pvBanner').parentElement, box = $('pvTier'); if (!pc || !box) return;
+  if (!account) { pc.classList.remove('tiered', 'apex'); box.hidden = true; return; }
+  const t = tierOfRp(account.rp), placing = (account.placed | 0) < 5;
+  pc.classList.add('tiered'); pc.classList.toggle('apex', t.i === 7); pc.style.setProperty('--tc', t.col);
+  box.innerHTML = `${emblemSvg(t.key, t.div, 40, { mini: true })}<div class="tt"><b>${placing ? '배치고사 ' + (account.placed | 0) + '/5' : t.label + (t.i === 7 && myRank ? ' #' + myRank : '')}</b><span>${account.rp | 0} RP</span></div>`;
+  box.hidden = false;
 }
 
 // ----- 설정창 계정 칸: 지금 티어 -----
@@ -4571,7 +4621,7 @@ let accMode = null;
 function accMsg(t, bad) { const e = $('accm'); if (!e) return; e.textContent = t || ''; e.className = 'note' + (t ? (bad ? ' bad' : ' good') : ''); }
 function paintAcc() {
   if (!$('acct')) return;
-  paintTier();
+  paintTier(); paintProfileTier();
   const on = ws && ws.readyState === 1;
   if (!account) { $('acct').textContent = on ? '계정 불러오는 중…' : '연결 전'; $('accs').textContent = '서버에 연결하면 계정이 자동으로 만들어져요'; $('accb').innerHTML = ''; return; }
   const g = account.stats || { games: 0, wins: 0 };

@@ -187,7 +187,9 @@ const rndWind = () => Math.round(Math.random() * 20 - 10);
 const count = r => r.slots.filter(Boolean).length;
 const host = r => r.slots.findIndex(Boolean);
 const toRoom = (r, m) => { r.slots.forEach(s => s && send(s.ws, m)); if (r.watch) r.watch.forEach(w => send(w, m)); };   // 토너먼트 경기방은 관전자(watch)에게도 보내요
-const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(s => (s && !s.bot && s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null)), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament' });   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
+const slotRp = s => (!s ? null : s.bot ? (s.rankRp != null ? s.rankRp : null) : s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null);   // 티어 표시용 점수 (랭크전 AI 는 내 티어에 맞춘 점수)
+const slotPl = s => (!s ? null : s.bot ? (s.rankRp != null ? 5 : null) : s.ws && s.ws.acc ? Math.min(5, s.ws.acc.placed | 0) : null);   // 배치고사 진행 (5 = 끝)
+const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament' });   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
 const listMsg = () => ({
   type: 'rooms',
   rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked).map(r => ({
@@ -331,7 +333,7 @@ function snapshot(r) {
     phase: g.phase, target: g.target, om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     teams: g.players.map(p => p.team),
-    ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(s => (s && !s.bot && s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null)),   // 랭크전: 이름표에 티어 엠블럼
+    ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
     players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
@@ -1623,7 +1625,10 @@ function rankVsBot(q) {   // 혼자 오래 기다렸어요: AI 와 1:1 랭크전
   nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);
   send(q.ws, { type: 'rq', n: 0, found: true });
   join(q.ws, nr, q.name, q.icon);
-  addBot(nr, rankBotLevel(q.ws.acc)); toRoom(nr, roomMsg(nr));
+  addBot(nr, rankBotLevel(q.ws.acc));
+  const myRp = q.ws.acc ? q.ws.acc.rp | 0 : 0, bs = nr.slots.find(s => s && s.bot);   // 상대 AI 에게 내 티어 근처 점수를 보여줘요
+  if (bs) bs.rankRp = Math.max(0, Math.min(myRp >= 2100 ? 9999 : 2099, myRp + Math.round((Math.random() * 2 - 1) * 60)));
+  toRoom(nr, roomMsg(nr));
   nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
 }
 function rqTick() {
@@ -1683,7 +1688,7 @@ wss.on('connection', (ws, req) => {
     }
     if (m.type === 'rqleave') { RQ = RQ.filter(q => q.ws !== ws); send(ws, { type: 'rq', n: 0, cancel: true }); return rqSend(); }
     if (ws.room && ws.room.ranked && ['mode', 'map', 'bot', 'start', 'team'].includes(m.type)) return;   // 랭크전 방: 모드 · 맵 · AI · 팀은 바꿀 수 없고, 시간이 되면 자동으로 시작해요
-    if (['auth', 'link', 'login', 'logout', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
+    if (['auth', 'link', 'login', 'logout', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).then(() => { const r = ws.room; if (r && !r.game && rooms.has(r.code)) toRoom(r, roomMsg(r)); }).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
     const r0 = ws.room;
     if (r0 && r0.tour) {   // 토너먼트 진행 중: 대기실 조작은 막고, 게임 조작은 내가 뛰는 경기방으로 보내요
       if (['start', 'mode', 'map', 'tank', 'team', 'bot'].includes(m.type)) return;
