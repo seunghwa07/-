@@ -882,6 +882,35 @@
   .setbtn:active{transform:scale(.92)}
   #setp{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.66);font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
   #setp[hidden]{display:none}
+  .tierbtn{flex:none;height:28px;padding:0 11px;border-radius:14px;border:1.5px solid #ffd23a;background:#0a0d1ee6;color:#ffe48a;font:800 13px 'Noto Sans KR',system-ui,sans-serif;box-shadow:0 0 10px rgba(255,210,58,.3);cursor:pointer;white-space:nowrap}
+  .tierbtn:hover{background:#1a1a2e}
+  #jbox span{white-space:nowrap}
+  #pvTier{cursor:pointer}
+  #tierp{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.72);font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+  #tierp[hidden]{display:none}
+  #tierp .tp2{position:relative;box-sizing:border-box;width:1120px;max-height:calc(94 * var(--vh,1vh));overflow:auto;padding:18px 20px 18px;border-radius:22px;background:radial-gradient(520px 240px at 50% 0%,rgba(255,210,58,.12),rgba(255,210,58,0) 70%),#050a18;border:2px solid #ffd23a;box-shadow:0 20px 60px #000c,0 0 30px rgba(255,210,58,.2)}
+  #tierp h4{margin:0 34px 12px;text-align:center;font-size:22px;color:#ffe48a}
+  #tierp .x{position:absolute;right:12px;top:12px;width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #3a4570;background:#0b1230;color:#cfd9ff;cursor:pointer}#tierp .x:hover{background:#16204a;color:#fff}
+  #tierp .ok{display:block;margin:12px auto 0;height:42px;padding:0 44px;border-radius:14px;border:0;background:linear-gradient(180deg,#ffe48a,#ffb81f);color:#2a1700;font:900 17px 'Noto Sans KR',sans-serif;cursor:pointer}
+  #tierbody{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:20px;align-items:start}
+  #tierbody .col>h5:first-child{margin-top:0}#tierbody .col>.me+h5{margin-top:12px}
+  #tierp h5{margin:16px 0 8px;font-size:15px;color:#ffe48a;display:flex;align-items:center;gap:8px}#tierp h5::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#ffd23a66,transparent)}
+  #tierp .me{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:#081030;border:1.5px solid var(--tc);box-shadow:0 0 18px color-mix(in srgb,var(--tc) 25%,transparent)}
+  #tierp .me .mi{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}#tierp .me b{font-size:20px;color:var(--tc)}#tierp .me span{font:600 14px 'Chakra Petch','Noto Sans KR',sans-serif;color:#cfd9ff}
+  #tierp .me .bar{height:8px;border-radius:4px;background:#1a2250;overflow:hidden}#tierp .me .bar i{display:block;height:100%;background:var(--tc)}
+  #tierp .lad{display:flex;flex-direction:column;gap:4px}
+  #tierp .row{display:grid;grid-template-columns:40px 1fr auto auto;align-items:center;gap:10px;padding:3px 12px 3px 8px;border-radius:12px;background:#0a1029;border:1px solid #1d2647}
+  #tierp .row.cur{border-color:var(--tc);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 22%,#0a1029),#0a1029 70%);box-shadow:0 0 14px color-mix(in srgb,var(--tc) 30%,transparent)}
+  #tierp .row .nm{font-size:17px;font-weight:900;color:var(--tc);display:flex;align-items:center;gap:8px}#tierp .row .nm em{font-style:normal;font-size:11px;font-weight:800;color:#06102a;background:var(--tc);border-radius:6px;padding:1px 6px}
+  #tierp .row .rg{font:700 14px 'Chakra Petch',sans-serif;color:#cfd9ff;text-align:right}
+  #tierp .row .ai{font-size:12px;color:#8fa0d0;min-width:76px;text-align:right}
+  #tierp .divs{display:flex;align-items:center;justify-content:center;gap:34px;padding:10px;border-radius:14px;background:#0a1029;border:1px solid #1d2647}
+  #tierp .divs .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:#cfd9ff}#tierp .divs .d b{font:800 14px 'Chakra Petch',sans-serif;color:#fff}
+  #tierp .divs .ar{color:#ffd23a;font-size:20px;font-weight:900}
+  #tierp ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+  #tierp li{display:flex;gap:10px;padding:8px 12px;border-radius:12px;background:#0a1029;border:1px solid #1d2647;font-size:14px;line-height:1.5;color:#dbe3ff}
+  #tierp li>i{font-style:normal;flex:none;width:22px;text-align:center}#tierp li b{color:#fff}#tierp li .p{color:#5dffb0;font-weight:800}#tierp li .m{color:#ff8a8a;font-weight:800}
+  #tierp .apexrow{--tc:#9ff6ff}#tierp .apexrow .nm{background:linear-gradient(90deg,#7df3ff,#ff7ad9,#ffd23a);-webkit-background-clip:text;background-clip:text;color:transparent}
   #setp .sp{position:relative;box-sizing:border-box;width:min(440px,94vw);max-height:calc(92 * var(--vh,1vh));overflow:auto;padding:16px 18px 18px;border-radius:22px;background:radial-gradient(420px 220px at 50% 0%,rgba(143,168,255,.16),rgba(143,168,255,0) 70%),#050a18;border:2px solid #8fa8ff;box-shadow:0 0 30px rgba(143,168,255,.3);animation:tpin .3s ease both}
   #setp h4{margin:0 34px 12px;text-align:center;font-size:20px;color:#cfd9ff}
   #setp h5{margin:0 0 6px;font-size:13px;color:#a9b8de;font-weight:700}
@@ -1040,7 +1069,7 @@
     <div id="srv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01M7 16.5h.01"></path></svg>서버<input id="url" class="mono" placeholder="https://내서버.onrender.com" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     <div id="ttl">APEX FORTRESS</div>
     <button id="theme" class="chip" hidden>☀️ 라이트</button>
-    <div style="justify-self:end;display:flex;align-items:center;gap:8px"><button class="setbtn" id="seth" title="설정" aria-label="설정">⚙️</button><div id="jbox"><span>방 코드</span><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="join">참가</button></div></div>
+    <div style="justify-self:end;display:flex;align-items:center;gap:8px"><button class="tierbtn" id="tierh" title="티어 안내">🏅 티어</button><button class="setbtn" id="seth" title="설정" aria-label="설정">⚙️</button><div id="jbox"><span>방 코드</span><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="join">참가</button></div></div>
   </div>
 
   <!-- 본문 -->
@@ -1207,6 +1236,14 @@
 <script src="augments.js"></script>
 <div id="rqov" hidden role="dialog" aria-modal="true" aria-labelledby="rqh"><div class="rqb"><h4 id="rqh">🏆 랭크전</h4><div class="rqspin" aria-hidden="true"></div><div id="rqn">상대를 찾는 중…</div><p id="rqs"></p><div id="rqme"></div><button id="rqx" type="button">취소</button></div></div>
 <div id="rpov" hidden></div>
+<div id="tierp" hidden role="dialog" aria-modal="true" aria-labelledby="tiert">
+  <div class="tp2">
+    <button class="x" id="tierx" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <h4 id="tiert">🏅 티어 안내</h4>
+    <div id="tierbody"></div>
+    <button class="ok" id="tierok">확인</button>
+  </div>
+</div>
 <div id="setp" hidden role="dialog" aria-modal="true" aria-labelledby="sett">
   <div class="sp">
     <button class="x" id="setx" aria-label="닫기">✕</button>
@@ -4846,6 +4883,63 @@ function paintSet() {
 }
 const openSet = () => { $('setp').hidden = false; paintSet(); paintAcc(); accForm(null); $('fxon').focus(); clearInterval(openSet.t); openSet.t = setInterval(() => { if ($('setp').hidden) clearInterval(openSet.t); else paintSet(); }, 1000); };
 const closeSet = () => { $('setp').hidden = true; };
+// ===== 티어 안내 팝업 (홈 화면 '🏅 티어' 버튼 · 프로필 카드의 티어 배지) =====
+function paintTierInfo() {
+  const cur = account ? tierOfRp(account.rp) : null, placing = account && (account.placed | 0) < 5;
+  const AI = ['쉬움', '쉬움', '보통', '보통', '어려움', '엑스퍼트', '엑스퍼트', '엑스퍼트', '엑스퍼트'];
+  const rows = TIER_LIST.map((tl, i) => {
+    const apex = tl.key === 'apex', lo = i * 300, on = cur && cur.i === i && !placing;
+    return `<div class="row${on ? ' cur' : ''}${apex ? ' apexrow' : ''}" style="--tc:${tl.col}">${emblemSvg(tl.key, apex ? 0 : 1, 34, { mini: true })}
+      <div class="nm">${tl.name}${on ? '<em>나</em>' : ''}</div><div class="ai">랭크 AI · ${AI[i]}</div><div class="rg">${apex ? '2400 RP ~' : lo + ' ~ ' + (lo + 299)}</div></div>`;
+  }).reverse().join('');
+  let me = '';
+  if (account) {
+    const t = cur, pct = t.i === 8 ? 100 : Math.round((account.rp - t.lo));
+    me = `<div class="me" style="--tc:${placing ? '#8fa8ff' : t.col}">${emblemSvg(t.key, t.div, 58, { mini: true })}<div class="mi">
+      <b>${placing ? '배치고사 ' + (account.placed | 0) + '/5' : t.lh}${t.i === 8 && myRank ? ' #' + myRank : ''}</b>
+      <span>${account.rp | 0} RP${placing ? ' · 배치고사가 끝나면 티어가 정해져요' : t.i < 8 ? ' · 다음 단계까지 ' + (t.hi - account.rp) + ' RP' : ' · 최고 티어'}</span>
+      <div class="bar"><i style="width:${placing ? (account.placed | 0) * 20 : pct}%"></i></div></div></div>`;
+  }
+  const g = TIER_LIST[2];
+  $('tierbody').innerHTML = `<div class="col">${me}
+    <h5>티어 (9단계)</h5><div class="lad">${rows}</div></div>
+    <div class="col"><h5>단계 · V자 계급장</h5>
+    <div class="divs" style="--tc:${g.col}">
+      <div class="d">${emblemSvg('gold', 3, 66)}<b>III</b>0~99</div>
+      <div class="d">${emblemSvg('gold', 2, 66)}<b>II</b>100~199</div>
+      <div class="d">${emblemSvg('gold', 1, 66)}<b>I</b>200~299</div>
+    </div>
+    <ul style="margin-top:6px"><li><i>${chevIcon(2, '#ffd23a')}</i><span>티어마다 <b>III → II → I</b> 세 단계가 있고, 한 단계는 <b>100 RP</b>예요. 채워진 V가 많을수록 높은 단계예요. I에서 100 RP를 더 모으면 다음 티어로 올라가요.</span></li></ul>
+    <h5>점수 얻는 법</h5>
+    <ul>
+      <li><i>🏆</i><span><b>랭크전</b> · 내 티어에 맞춘 AI와 1:1 · 이기면 <span class="p">+25</span>, 지면 <span class="m">−20</span></span></li>
+      <li><i>🥇</i><span><b>토너먼트</b> · 최종 순위로 한 번에 · 우승 <span class="p">+36</span> · 준우승 <span class="p">+16</span> · 4강 <span class="m">−4</span> · 첫 판 탈락 <span class="m">−16</span></span></li>
+      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 임파서블 1 · 하루 <b>+80</b>까지, <b>다이아 I</b>까지만 올라가요</span></li>
+    </ul>
+    </div><div class="col"><h5>추가 점수</h5><ul>
+      <li><i>💥</i><span><b>파괴 보너스</b> · 한 대 부술 때마다 <span class="p">+2</span> (최대 +6)</span></li>
+      <li><i>🚪</i><span><b>중간에 나가면</b> 꼴찌 점수에 <span class="m">−10</span> 더</span></li>
+    </ul>
+    <h5>보호 규칙</h5>
+    <ul>
+      <li><i>🎯</i><span><b>배치고사 5판</b> · 얻는 점수 ×2, 잃는 점수 ×0.5 · 골드 I까지 빠르게 자리를 찾아요</span></li>
+      <li><i>🛡️</i><span><b>강등 보호</b> · 단계가 내려가기 전 <b>2판</b>, 티어가 내려가기 전 <b>3판</b>은 그 자리에서 버텨요</span></li>
+      <li><i>🔰</i><span><b>아이언</b>은 잃는 점수 절반, <b>스틸</b>은 ×0.75</span></li>
+    </ul>
+    <h5>APEX</h5>
+    <ul><li><i>👑</i><span><b>2400 RP</b>부터 APEX · 엠블럼에 <b>전체 순위</b>가 붙고, 이름 테두리가 무지개로 빛나요</span></li></ul></div>`;
+}
+function fitTier() {   // 가로 화면 그대로: 화면이 좁으면 통째로 줄이고, 높이가 모자라면 스크롤해요
+  const b = $('tierp').querySelector('.tp2'), k = Math.min(1, (innerWidth - 20) / 1120);
+  b.style.zoom = k; b.style.maxHeight = Math.floor(((window.visualViewport && visualViewport.height) || innerHeight) * .94 / k) + 'px';
+}
+addEventListener('resize', () => { if (!$('tierp').hidden) fitTier(); });
+const openTier = () => { paintTierInfo(); $('tierp').hidden = false; fitTier(); $('tierp').querySelector('.tp2').scrollTop = 0; try { SFX.card(1); } catch (e) {} };
+const closeTier = () => { $('tierp').hidden = true; };
+$('tierh').onclick = openTier; $('pvTier').onclick = e => { e.stopPropagation(); openTier(); };
+$('tierx').onclick = closeTier; $('tierok').onclick = closeTier;
+$('tierp').onclick = e => { if (e.target === $('tierp')) closeTier(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tierp').hidden) { e.stopPropagation(); closeTier(); } });
 document.querySelectorAll('.setbtn').forEach(b => { b.onclick = openSet; });
 $('setp').onclick = e => { if (e.target === $('setp')) closeSet(); };   // 바깥을 누르면 닫혀요
 $('setx').onclick = closeSet; $('setok').onclick = closeSet;
