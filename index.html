@@ -242,6 +242,22 @@
   #rpov .rptitle{font-size:56px;font-weight:900;letter-spacing:2px;line-height:1;text-shadow:0 0 24px var(--tc),0 4px 0 rgba(0,0,0,.4);animation:rptext .5s cubic-bezier(.2,.9,.3,1.3) 1.6s both}
   #rpov.big .rptitle{font-size:68px}#rpov:not(.promo) .rptitle{animation-delay:.2s}#rpov .rptitle.down{color:#a9b4dc;text-shadow:none;font-size:36px}
   #rpov .rpsub{font-size:20px;font-weight:700;color:var(--tc);animation:rptext .45s ease 1.8s both}#rpov:not(.promo) .rpsub{animation-delay:.3s}
+  /* ===== 감점 · 강등 연출 (붉은 번쩍 → −N 쾅 → 점수 카운트다운 / 강등이면 옛 엠블럼이 아래로 내려가고 위에서 새 엠블럼이 쿵) ===== */
+  #rpov .lsflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(closest-side,transparent 40%,rgba(255,40,50,.55));animation:lsfl .9s ease-out .5s both}
+  @keyframes lsfl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+  #rpov .rpbox.lsk{animation:lssh .5s linear}
+  @keyframes lssh{0%,100%{translate:0 0}15%{translate:-7px 3px}30%{translate:6px -4px}45%{translate:-5px -2px}60%{translate:4px 3px}80%{translate:-2px 1px}}
+  #rpov .rpstage.loss{overflow:visible}
+  #rpov .rpbox:has(.loss) .rppanel{position:relative;z-index:2}
+  #rpov .loss:not(.dm) .rpnew svg,#rpov .loss .lsold svg{animation:lshit .6s ease-out .5s both}
+  @keyframes lshit{0%{filter:none}20%{filter:brightness(2.2) saturate(0) drop-shadow(0 0 20px #f33)}100%{filter:saturate(.45) brightness(.85)}}
+  #rpov .loss .lsdelta{font:900 60px 'Chakra Petch',sans-serif;color:#ff6a6c;text-shadow:0 0 22px #f33,0 4px 0 #5a0d12;opacity:0;white-space:nowrap;pointer-events:none;z-index:3;animation:lsdl 1.7s ease-out .5s both}
+  @keyframes lsdl{0%{opacity:0;scale:3}14%{opacity:1;scale:1}60%{opacity:1;translate:0 0}100%{opacity:0;scale:1;translate:0 90px}}
+  #rpov .loss .lsold{animation:lsout .7s cubic-bezier(.6,0,.9,.6) 1.3s both}
+  @keyframes lsout{0%{translate:0 0;opacity:1;filter:saturate(.35) brightness(.8)}100%{translate:0 170px;scale:.85;opacity:0;filter:saturate(.2) brightness(.5)}}
+  #rpov .loss.dm .rpnew{animation:lsdrop .7s cubic-bezier(.5,0,.9,.5) 2.2s both}
+  @keyframes lsdrop{0%{translate:0 -200px;scale:1.25;opacity:0}35%{opacity:1}70%{translate:0 0;scale:1}82%{translate:0 -14px}100%{translate:0 0;scale:1;opacity:1}}
+  #rpov .rpbox:has(.loss.dm) .rptitle,#rpov .rpbox:has(.loss.dm) .rpsub{animation-delay:2.7s}
   #rpov .rppanel{width:100%;box-sizing:border-box;margin-top:6px;padding:14px 16px;border-radius:16px;background:rgba(10,13,36,.9);border:1px solid #2a3556;display:flex;flex-direction:column;gap:8px;animation:rptext .4s ease .1s both}
   #rpov .rprow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}#rpov .rprow.s{font-size:13px;color:#a9b4dc}
   #rpov .rprow b{font:700 26px 'Chakra Petch',sans-serif}#rpov .rprow b.g{color:#5df0b4}#rpov .rprow b.r{color:#ff6a6c}
@@ -4804,12 +4820,14 @@ function showRp(m) {
   rpT.forEach(clearTimeout); rpT = [];
   const ov = $('rpov'), tb = tierOfRp(m.before), ta = tierOfRp(m.after), up = m.delta >= 0, promo = m.promo, big = promo === 'tier' || promo === 'apex';
   const p0 = ta.i === 8 ? 100 : Math.max(0, Math.min(100, (Math.max(m.before, ta.lo) - ta.lo))), p1 = ta.i === 8 ? 100 : Math.max(0, Math.min(100, m.after - ta.lo));
-  const fromP = promo ? 0 : p0;
+  const lossFx = !promo && (m.delta < 0 || m.demo || /강등 보호/.test(m.note || '')), lsDemo = lossFx && m.demo;   // 감점 연출 · 강등 연출
+  const pOld = tb.i === 8 ? 100 : Math.max(0, Math.min(100, m.before - tb.lo));   // 강등 전 티어에서의 막대 위치
+  const fromP = promo ? 0 : lsDemo ? pOld : p0;
   const title = promo === 'apex' ? 'APEX 진입!' : promo === 'tier' ? '티어 승급!' : promo === 'div' ? '승급!' : m.demo ? '강등' : m.justPlaced ? '배치 완료!' : '';
   const sparks = promo ? Array.from({ length: big ? 36 : 24 }, (_, k) => `<i style="transform:rotate(${Math.round(k * 360 / (big ? 24 : 14) + Math.random() * 10)}deg)"><b style="background:${k % 3 === 2 ? '#ffd27a' : k % 3 ? '#c4cfdf' : ta.col};animation-name:${k % 2 ? 'rpsk2' : 'rpsk1'}"></b></i>`).join('') : '';   // 쇳조각 · 불똥
   ov.className = promo ? 'promo' + (big ? ' big' : '') : '';
   ov.style.setProperty('--tc', ta.col);
-  ov.innerHTML = `<div class="rpbox" role="dialog" aria-label="티어 점수 결과">
+  ov.innerHTML = `${lossFx ? '<div class="lsflash"></div>' : ''}<div class="rpbox" role="dialog" aria-label="티어 점수 결과">
     ${promo ? `<div class="mhud"><i></i>HOLOGRAM SCAN // TIER UPGRADE<i></i></div><div class="rpstage mech holo">
         <div class="mg a"><div>${gearSvg(64, 12)}</div></div><div class="mg b"><div>${gearSvg(48, 10)}</div></div><div class="mg c"><div>${gearSvg(34, 8)}</div></div>
         <div class="hcode l">${holoCode()}</div><div class="hcode r">${holoCode()}</div>
@@ -4826,13 +4844,14 @@ function showRp(m) {
         <div class="hwave"></div><div class="hwave"></div><div class="hwave"></div>
         <div class="hmote">${holoMotes(big)}</div>
         <div class="rpflash"></div><div class="rpring"></div><div class="rpsparks">${sparks}</div></div>`
+      : lossFx ? `<div class="rpstage still loss${lsDemo ? ' dm' : ''}">${lsDemo ? `<div class="lsold">${emblemSvg(tb.key, tb.div, 170)}</div>` : ''}<div class="rpnew">${emblemSvg(ta.key, ta.div, 170, { spin: true, rank: m.rank })}</div><div class="lsdelta">${m.delta < 0 ? '−' + Math.abs(m.delta) + ' RP' : '🛡️'}</div></div>`
       : `<div class="rpstage still"><div class="rpnew">${emblemSvg(ta.key, ta.div, 170, { spin: true, rank: m.rank })}</div></div>`}
     ${title ? `<div class="rptitle${m.demo ? ' down' : ''}">${title}</div>` : ''}
     <div class="rpsub">${promo || m.demo ? `${tb.lh} → ${ta.lh}` : ta.lh}${ta.i === 8 && m.rank ? ` · 전체 ${m.rank}위` : ''}</div>
     <div class="rppanel">
-      <div class="rprow"><span>${esc(rpInfoLine(m))}</span><b class="${up ? 'g' : 'r'}">${up ? '+' : ''}${m.delta} RP</b></div>
+      <div class="rprow"><span>${esc(rpInfoLine(m))}</span><b class="${up ? 'g' : 'r'}"${lossFx ? ' id="lsdv"' : ''}>${lossFx ? '0 RP' : (up ? '+' : '') + m.delta + ' RP'}</b></div>
       <div class="rpbar"><i style="width:${fromP}%"></i><u style="left:${Math.min(fromP, p1)}%;width:0"></u></div>
-      <div class="rprow s"><span>${m.before} → ${m.after} RP</span><span>${m.placing > 0 ? `배치고사 ${5 - m.placing}/5` : m.note ? esc(m.note) : ta.i < 8 ? `다음 단계까지 ${ta.hi - m.after}` : ''}</span></div>
+      <div class="rprow s"><span>${lossFx ? `<span id="lsn">${m.before}</span>` : m.before} → ${m.after} RP</span><span>${m.placing > 0 ? `배치고사 ${5 - m.placing}/5` : m.note ? esc(m.note) : ta.i < 8 ? `다음 단계까지 ${ta.hi - m.after}` : ''}</span></div>
       ${m.placing > 0 && m.note ? `<div class="rprow s"><span>${esc(m.note)}</span></div>` : ''}
     </div>
     <button type="button" id="rpok">확인</button></div>`;
@@ -4840,11 +4859,28 @@ function showRp(m) {
   const bar = ov.querySelector('.rpbar i'), gain = ov.querySelector('.rpbar u');
   rpT.push(setTimeout(() => {   // 막대: 얻은 만큼 초록 · 잃은 만큼 빨강으로 늘어나요
     if (up) { gain.style.left = fromP + '%'; gain.style.width = Math.max(0, p1 - fromP) + '%'; }
-    else { bar.style.width = p1 + '%'; gain.style.left = p1 + '%'; gain.style.width = Math.max(0, p0 - p1) + '%'; gain.classList.add('r'); }
-  }, promo ? 3200 : 400));
+    else if (!lsDemo) { bar.style.width = p1 + '%'; gain.style.left = p1 + '%'; gain.style.width = Math.max(0, p0 - p1) + '%'; gain.classList.add('r'); }
+  }, promo ? 3200 : lossFx ? 900 : 400));
+  if (lsDemo) rpT.push(   // 강등: 옛 단계 막대가 0 까지 줄고 → 새 단계 막대가 가득 찬 데서 시작해 내려가요
+    setTimeout(() => { bar.style.width = '0%'; gain.style.left = '0%'; gain.style.width = pOld + '%'; gain.classList.add('r'); }, 900),
+    setTimeout(() => { bar.style.transition = gain.style.transition = 'none'; bar.style.width = '100%'; gain.style.width = '0'; void bar.offsetWidth; bar.style.transition = gain.style.transition = ''; }, 1900),
+    setTimeout(() => { bar.style.width = p1 + '%'; }, 2250));
+  if (lossFx) {   // 점수 숫자가 줄어들고 · 화면이 흔들려요 (강등이면 새 엠블럼이 떨어질 때 한 번 더)
+    const lsBox = ov.querySelector('.rpbox'), shake = () => { lsBox.classList.remove('lsk'); void lsBox.offsetWidth; lsBox.classList.add('lsk'); };
+    rpT.push(setTimeout(() => {
+      const n = $('lsn'), dv = $('lsdv'), t0 = performance.now(), run = () => {
+        const k = Math.min(1, (performance.now() - t0) / 900);
+        if (n) n.textContent = Math.round(m.before + (m.after - m.before) * k);
+        if (dv) dv.textContent = (m.delta < 0 ? Math.round(m.delta * k) : 0) + ' RP';
+        if (k < 1 && !ov.hidden) requestAnimationFrame(run);
+      }; run();
+    }, 900), setTimeout(shake, 500));
+    try { rpT.push(setTimeout(() => SFX.stamp(), 500)); } catch (e) {}
+    if (lsDemo) { rpT.push(setTimeout(shake, 2690)); try { rpT.push(setTimeout(() => SFX.stamp(), 2690)); } catch (e) {} }
+  }
   try { if (promo) { SFX.promoMech(big); rpT.push(setTimeout(() => SFX.stamp(), 3050), setTimeout(() => SFX.win(), 3200)); } } catch (e) {}
   $('rpok').onclick = () => { ov.hidden = true; rpT.forEach(clearTimeout); };
-  rpT.push(setTimeout(() => { ov.hidden = true; }, promo ? 9000 : 6500));
+  rpT.push(setTimeout(() => { ov.hidden = true; }, promo ? 9000 : lsDemo ? 8000 : 6500));
 }
 function onRp(m) {
   account = m.acc; myRank = m.rank || 0; paintAcc();
