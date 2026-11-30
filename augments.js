@@ -200,6 +200,12 @@
     { id: 'moresplit', tank: 'splitter', rarity: 'rare', icon: '🫧', name: '다중 분열', desc: '작은 탄 ×1.5 (분열 6 → 9발 · 파열 10 → 15발)', mods: { shells: 1.5 } },
     { id: 'megasplit', tank: 'splitter', rarity: 'epic', icon: '🎇', name: '연쇄 분열', desc: '작은 탄 ×1.5 (분열 6 → 9 · 파열 10 → 15) · 분열탄 피해 ×1.2', mods: { shells: 1.5, kindDmg: { splitter: 1.2 } } },
     { id: 'armageddon', tank: 'splitter', rarity: 'legendary', icon: '☄️', name: '아마겟돈', desc: '작은 탄 ×2 (분열 6 → 12 · 파열 10 → 20) · 분열탄 피해 ×1.35', mods: { shells: 2, kindDmg: { splitter: 1.35 } } },
+    // ----- 피닉스 (부활 전엔 기본탄 · 부활하면 화염탄=소이탄 · 최대 체력이 늘면 부활 체력(절반)도 같이 늘어요) -----
+    { id: 'talon',     tank: 'phoenix', rarity: 'common', icon: '🪶', name: '맹금의 발톱',   desc: '기본탄 피해 ×1.3 (부활 전에 쏘는 포탄)',                       mods: { kindDmg: { basic: 1.3 } } },
+    { id: 'ashes',     tank: 'phoenix', rarity: 'common', icon: '🌫️', name: '타고 남은 재',   desc: '화염탄 피해 ×1.25 · 불길 지속 시간 ×1.3 (부활 뒤)',            mods: { kindDmg: { incendiary: 1.25 }, fireMs: 1.3 } },
+    { id: 'emberheart', tank: 'phoenix', rarity: 'rare', icon: '❤️‍🔥', name: '불씨의 심장',   desc: '최대 체력 +30 (부활할 때 체력도 그만큼 늘어나요)',              mods: { hp: 30 } },
+    { id: 'flamewing', tank: 'phoenix', rarity: 'epic', icon: '🦅', name: '불꽃 날개',     desc: '불길 반경 ×1.4 · 화염탄 피해 ×1.2 (부활 뒤)',                  mods: { area: 1.4, kindDmg: { incendiary: 1.2 } } },
+    { id: 'rebirth',   tank: 'phoenix', rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +40 · 기본탄 피해 ×1.15 · 화염탄 피해 ×1.3', mods: { hp: 40, kindDmg: { basic: 1.15, incendiary: 1.3 } } },
     // ----- 공통 추가 (체력보다 공격·기동 쪽) -----
     { id: 'nimble', tank: null, rarity: 'common', icon: '🐇', name: '경량화', desc: '이동력 ×1.3 · 주는 피해 ×1.05', mods: { fuel: 1.3, dmg: 1.05 } },
     { id: 'sharpshot', tank: null, rarity: 'rare', icon: '🔪', name: '정밀 사격', desc: '주는 피해 ×1.15 · 폭발 범위 ×0.9', mods: { dmg: 1.15, rad: .9 } },
@@ -288,6 +294,7 @@
     plasma: [{ fall: .8 }, { arc: 1.1 }, { kindDmg: { plasma: 1.1 } }],
     echo: [{ fall: .8 }, { arc: 1.1 }, { kindDmg: { echo: 1.1 } }],
     splitter: [{ rad: 1.1 }, { kindDmg: { splitter: 1.1 } }],
+    phoenix: [{ fireMs: 1.2 }, { area: 1.15 }, { kindDmg: { incendiary: 1.1 } }],
     burster: [{ rad: 1.1 }, { kindDmg: { burster: 1.1 } }],
     element: [{ kindDmg: ALLK }, { push: 1.15 }, { mound: 1.15 }],
     escalation: [{ rad: 1.1 }, { dmg: 1.05 }, { fuel: 1.1 }],

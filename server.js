@@ -47,8 +47,8 @@ const rooms = new Map();
 
 // ---------- 탱크(포탄) 종류 ----------
 // dmg: 직격 피해 (기본탄 17 → 정통으로 6발 맞으면 HP 100 파괴), rad: 폭발(크레이터) 크기
-const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
-const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
+const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter', 'phoenix'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
+const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element' && k !== 'phoenix').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
 const BO_WIN = 3;
 const isBoMode = m => m === 'bo3' || m === 'banpick';   // 세트제 모드 (BO5 · BO5 밴픽)
 const TWO_MODES = ['mirror', 'banpick'];   // 2명 전용 모드
@@ -88,6 +88,7 @@ const SHELL = {
   electro: { dmg: 8, rad: 0 },     // 일렉트로: 전깃줄에 닿은 탱크가 틱마다 받는 피해 (아래 ELEC_* 와 같은 값) · 땅은 안 파여요
   shadow: { dmg: 24, rad: 60 },    // 섀도우: 피해 24(기존 15) · 폭발 반경 60(기존 45) + 착탄 자리에 어둠 영역 (아래 SHADOW_* 참고)
   water: { dmg: 26, rad: CRATER },   // 물폭탄: 기본탄(17)보다 센 피해 26 + 착탄 주변에 물 범위가 생겨요 (아래 WATER_* 참고)
+  phoenix: { dmg: 17, rad: CRATER },   // 피닉스: 부활 전에는 기본탄과 같은 포탄 · 부활하면 화염탄(소이탄)을 쏴요 (아래 PHX_* 참고)
   vampire: { dmg: 17, rad: CRATER },   // 흡혈탄: 기본탄과 같은 피해·폭발 · 실제로 입힌 피해의 절반만큼 쏜 사람이 회복 (VAMP_RATE)
   frost: { dmg: 14, rad: 40 },      // 냉각탄: 약한 피해 + 착탄 주변 바닥이 얼어요 (아래 FROST_* 참고)
   explosive: { dmg: 40, rad: 70 },   // 고폭탄: 피해 40 (기존 34 · 기본탄 17의 2배 남짓) + 조금 더 큰 폭발(반지름 70) · 대신 이동 불가 (fuelOf 참고) · 사거리는 SPEED 참고
@@ -160,7 +161,8 @@ const PIERCE_HIT = HIT_R * 2;      // 관통탄 피격 범위: 기본 판정의 
 const DRILL_TICK = 2, DRILL_N = 3, DRILL_MS = 850;   // 관통탄 드릴: 맞은 탱크를 2 피해씩 3번 더 갈아요 / 화면에서 갈리는 시간
 const LASER_HIT = HIT_R * 1.9;     // 레이저 판정 범위: 기본 판정의 약 1.9배 (빔이 굵은 만큼 넓게)
 const MAX_CLIMB = 90;              // 한 걸음(6px)당 최대 오르막 높이 → 약 86° 경사까지 (거의 수직 절벽만 막혀요)
-const FIRE_R = 170, FIRE_MS = 3000, BURN_TICK = 500, BURN_DMG = 2;   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
+const FIRE_R = 170, FIRE_MS = 3000, BURN_TICK = 500, BURN_DMG = 2;
+const PHX_REVIVE_HP = .5, PHX_FIRE_DMG = 1.5;   // 피닉스: 부활하면 체력은 최대 체력의 절반 · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.5 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
 const FROST_R = 150, FROST_TURNS = 3;   // 냉각탄: 얼음 바닥 반경(px) / 얼음이 남아 있는 차례 수 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동 불가(발사는 가능)
 const ICE_GAP = 70, ICE_FUEL = 2;   // 얼음 바닥 위: 이동 간격 70ms(기본 30~40ms 대비 절반 속도) / 한 걸음당 연료 2배
 const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q) - f.y) < f.r);
@@ -257,7 +259,8 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
     return 0;
   }
   const a = g.players[from] && g.players[from].mods, b = g.players[to].mods, k0 = String(kind).replace(/\d+$/, ''), k = k0 === 'burster' && g.players[from] && g.players[from].tank === 'splitter' ? 'splitter' : k0;   // 분열탄 탱크의 파열 모드도 분열탄 증강(피해 배율)을 그대로 받아요
-  const d = Math.round(amt * mul * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken);
+  const pf = g.players[from] && g.players[from].tank === 'phoenix' && g.players[from].revived && k === 'incendiary' ? PHX_FIRE_DMG : 1;   // 부활한 피닉스의 화염탄
+  const d = Math.round(amt * mul * pf * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken);
   return g.mode === 'zero' && amt > 0 ? Math.max(1, d) : d;   // 제로 포인트: 조금이라도 맞으면 1 이상 (= 즉사)
 }
 const alive = g => g.players.map((p, i) => (p.on && (p.hp > 0 || (p.res && p.res.length)) ? i : -1)).filter(i => i >= 0);   // 드래프트: 예비 탱크가 남아 있으면 파괴돼도 아직 살아 있어요
@@ -365,7 +368,7 @@ function snapshot(r) {
     teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, rvn: p.revN | 0, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -437,8 +440,19 @@ function rateLeave(r, i) {   // 점수가 걸린 판(AI 와 하는 랭크전 · 
   const n = g.players.filter(p => p.on).length;
   applyRp(sl, TIERS.baseDelta({ kind, n, left: true, aiMul: 1 }), kind, { left: true, n });
 }
+// 피닉스: 쓰러지는 순간 딱 한 번 부활해요 (체력은 최대 체력의 절반). 체력이 0이 되는 모든 경로(포탄·불길·전기장…)가 checkEnd 를 거치니 여기서 한 번에 처리해요.
+function phoenixRise(g) {
+  g.players.forEach(p => {
+    if (!p.on || p.tank !== 'phoenix' || p.hp > 0 || p.revived) return;
+    p.lostFrac += Math.max(0, p.lastHp) / p.maxHp;   // 쓰러지기 전까지 입은 피해는 증강 지급 계산에 그대로 세요
+    p.revived = true; p.revN = (p.revN | 0) + 1;
+    p.hp = p.lastHp = Math.max(1, Math.ceil(p.maxHp * PHX_REVIVE_HP));
+    p.frz = 0;
+  });
+}
 function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길이 (끝난 뒤에도 5초 보여줘요)
   const g = r.game;
+  phoenixRise(g);
   if (arguments.length > 1 && g.mode === 'bomb' && g.bomb && g.winner === -1) bombStep(r, g);   // 포탄을 쏜 직후: 폭탄 전달 · 심지 · 폭발
   g.deadOrder = g.deadOrder || []; g.kills = g.kills || {};   // 티어: 쓰러진 순서 (순위 계산) · 파괴 수 (보너스) — 쏜 사람이 파괴한 걸로 쳐요
   g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; } });
@@ -897,7 +911,7 @@ function finishSwap(r, g) {
     p.res = p.res.filter(k => k !== kind); p.tank = kind; done[i] = kind;
     p.aug = p.aug.filter(id => (FAUG.byId[id] || {}).tank === null);   // 공통 증강만 이어져요 (탱크 전용 증강은 사라져요)
     p.mods = FAUG.calc(p.aug); p.maxHp = 100 + p.mods.hp; p.hp = p.maxHp; p.lastHp = p.hp; p.lostFrac = 0; p.augTaken = 0;   // 새 탱크는 체력을 가득 채우고 나와요
-    p.charge = kind === 'rail' ? p.mods.charge0 : 0; p.frz = 0; p.elem = 0; p.icN = 1;
+    p.charge = kind === 'rail' ? p.mods.charge0 : 0; p.frz = 0; p.elem = 0; p.icN = 1; p.revived = false;   // 피닉스는 새로 나올 때마다 부활 기회가 다시 생겨요
     p.turret = kind === 'intercept' ? { x: p.x, y: tankY(g, p) } : null; p.ticket = p.turret ? 1 : 0;
   });
   g.phase = 'play'; endBusy(g);
@@ -1329,6 +1343,7 @@ function zoneRun(g, shooter, impact, vx, kind) {
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
   if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
+  if (r.game.players[shooter].tank === 'phoenix') return fireKind(r, shooter, angle, power, r.game.players[shooter].revived ? 'incendiary' : 'basic');   // 피닉스: 부활 전 기본탄 → 부활 뒤 화염탄
   if (r.game.players[shooter].tank !== 'escalation') return fireKind(r, shooter, angle, power, r.game.players[shooter].tank);
   const kind = ESC_POOL[Math.floor(Math.random() * ESC_POOL.length)];
   const out = fireKind(r, shooter, (kind === 'plasma' || kind === 'echo') ? angle : Math.min(180, Math.max(0, angle)), power, kind);

@@ -49,7 +49,7 @@ module.exports = function (X) {
     });
     return { s, near };
   }
-  const kindOf = p => p.tank === 'escalation' ? 'basic' : p.tank === 'element' ? 'efire' : p.tank === 'splitter' ? ((p.elem | 0) % 2 ? 'burster' : 'splitter') : p.tank;   // 분열탄: 지금 고른 모드(0 분열 · 1 파열)
+  const kindOf = p => p.tank === 'escalation' ? 'basic' : p.tank === 'phoenix' ? (p.revived ? 'incendiary' : 'basic') : p.tank === 'element' ? 'efire' : p.tank === 'splitter' ? ((p.elem | 0) % 2 ? 'burster' : 'splitter') : p.tank;   // 분열탄: 지금 고른 모드(0 분열 · 1 파열)
   const dkOf = (p, k) => k === 'burster' && p.tank === 'splitter' ? 'splitter' : k;   // 파열 모드도 분열탄 증강(피해 배율)을 받아요
   const shaped = (s, near) => s + (isFinite(near) ? 7 * Math.exp(-near / 260) : 0);   // 아직 못 맞히는 후보도 '가까울수록' 높게 쳐서 탐색이 길을 잃지 않게 해요
 

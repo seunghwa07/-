@@ -1325,7 +1325,7 @@ let me = -1, st = null, anim = null, boom = null, fresh = true, rooms = [], curG
 const aims = [90, 90, 90, 90], my = { angle: 90, power: 50 };
 const TEAMC = ['#3d8bff', '#ff3b5c'], TEAMN = ['A팀', 'B팀'];   // 팀전에서는 팀 색으로 통일해요
 const pc = i => (st && st.mode === 'team' && st.teams && st.teams[i] != null ? TEAMC[st.teams[i]] : COLORS[i]);
-const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 4배(68) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄보다 약간 약함 · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 12/22/36/56'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '포탄이 땅에 닿으면 상·하로 갈라져 전깃줄이 생겨요 · 전깃줄(전기장)이 3초 동안 앞으로 나아가며 · 닿은 탱크는 0.3초 간격으로 8 피해씩 딱 2번(총 16) 맞아요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 14'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
+const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 4배(68) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄보다 약간 약함 · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 12/22/36/56'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '포탄이 땅에 닿으면 상·하로 갈라져 전깃줄이 생겨요 · 전깃줄(전기장)이 3초 동안 앞으로 나아가며 · 닿은 탱크는 0.3초 간격으로 8 피해씩 딱 2번(총 16) 맞아요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 14'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 절반으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
 const TN = Object.fromEntries(TANKS.map(t => [t[0], t[1]])); TN.burster = '파열탄';   // 파열탄: 분열탄의 두 번째 모드 (에스컬레이션에서도 나와요)
 const ZERO_NO_TANKS = ['plasma', 'echo', 'rail', 'homing'];   // 제로 포인트에서 못 쓰는 탱크 (서버와 같아요)
 const BURST_SEC = 2.5;   // 파열탄이 터지기까지 걸리는 시간(초) — 서버(server.js)의 BURST_SEC 와 같아야 해요
@@ -1636,7 +1636,7 @@ function preview(c, id) {
   x.lineWidth = 1.4; x.strokeStyle = TC.lite(.6); x.stroke(E);
 }
 // ---- 대기실 (1280×720 디자인 무대) ----
-const TANKC = { basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b' };   // 탱크 종류별 포인트 색
+const TANKC = { basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 const CROWN = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="currentColor" aria-label="방장" role="img"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"></path></svg>`;
@@ -1840,6 +1840,7 @@ function orderView(m) {
 }
 function apply(m) {
   if (m && m.players) m.players.forEach((q, k) => { if (q && q.on && q.hp > 0 && dying.has(k)) revive(k); });   // 체력이 다시 생긴 탱크는 '파괴됨' 표시를 지워요 (드래프트 탱크 교체 등)
+  if (m && m.type === 'state' && m.players && st && st.type === 'state' && st.players && m.gid === curGid) m.players.forEach((q, k) => { const o = st.players[k]; if (q && o && q.on && (q.rvn | 0) > (o.rvn | 0)) phoenixRise(k, q); });   // 피닉스가 부활했어요 (이전 상태보다 부활 횟수가 늘었을 때 딱 한 번)
   m = orderView(m);
   { const ov = m.phase === 'order' && !!m.om; if (inOV && !ov) cam.snap = true; inOV = ov; }   // 개인 맵 → 진짜 맵으로 돌아올 땐 카메라·탱크 위치를 바로 옮겨요
   st = m;
@@ -1916,7 +1917,7 @@ function ui() {
   $('charge').hidden = !rail; $('chg').textContent = `${rc}/${RAIL_MAX}`; $('charge').disabled = !(rail && canAct() && rc < RAIL_MAX);
   const myAug = mine && st.players[me].aug ? augGroups(st.players[me].aug).map(([id, n]) => FAUG.byId[id].icon + (LV_SUP[n] || '')).join('') : '';
   if (mine && !ordering && myMods().hiAngle && (my.angle < 70 || my.angle > 110)) { my.angle = Math.min(110, Math.max(70, my.angle)); aims[me] = my.angle; placeAim(); }   // 저주 '강제 고각'
-  $('rd').textContent = mine ? `${ordering ? '순서 정하기' : (TN[st.players[me].tank] || '') + (st.players[me].tank === 'element' ? ' ' + ELEM[elemOf(me)].e + ELEM[elemOf(me)].n : st.players[me].tank === 'splitter' ? ' ' + SMODE[smodeOf(me)].e + SMODE[smodeOf(me)].n : '')}${rail ? ' ⚡' + rc + '/' + RAIL_MAX : ''}${myAug ? ' ' + myAug : ''} · 각도 ${my.angle}° · 파워 ${my.power}` : '관전 중';
+  $('rd').textContent = mine ? `${ordering ? '순서 정하기' : (TN[st.players[me].tank] || '') + (st.players[me].tank === 'phoenix' ? (st.players[me].rv ? ' 🔥' : ' 🪶') : '') + (st.players[me].tank === 'element' ? ' ' + ELEM[elemOf(me)].e + ELEM[elemOf(me)].n : st.players[me].tank === 'splitter' ? ' ' + SMODE[smodeOf(me)].e + SMODE[smodeOf(me)].n : '')}${rail ? ' ⚡' + rc + '/' + RAIL_MAX : ''}${myAug ? ' ' + myAug : ''} · 각도 ${my.angle}° · 파워 ${my.power}` : '관전 중';
   if (mine && !ordering && st.players[me].tank === 'escalation') $('rd').textContent += ' · 점선은 기본탄 기준';
   updAugBtn();
   if (st.mode === 'chaos' && st.chaosLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스!' : st.chaosLeft + '턴 뒤 카오스'}`;   // 다음 강제 증강까지
@@ -2053,6 +2054,7 @@ var JOYT = null, joyKind = null, joyFi0 = null;
     water: c => `<path d="M2.5 8.5c2.2-2.8 4.4-2.8 6.6 0s4.4 2.8 6.6 0 3.2-2 5.8-.2M2.5 15c2.2-2.8 4.4-2.8 6.6 0s4.4 2.8 6.6 0 3.2-2 5.8-.2" ${st_(c)}/>`,
     explosive: c => `<path d="${Array.from({ length: 16 }, (_, k) => { const r = k % 2 ? 5.2 : 10.8, a = (k * 22.5 - 90) * Math.PI / 180; return (k ? 'L' : 'M') + (12 + Math.cos(a) * r).toFixed(2) + ' ' + (12 + Math.sin(a) * r).toFixed(2); }).join('')}Z" fill="${c}"/>`,
     intercept: c => `<path d="M12 2.4l8 3v6.2c0 4.7-3.3 8.4-8 10-4.7-1.6-8-5.3-8-10V5.4z" ${st_(c)}/><path d="M8.4 12l2.6 2.6 4.6-5" ${st_(c)}/>`,
+    phoenix: c => `<path d="M12 2.4c.9 3.2 3.4 4.2 3.4 7.6 0 1.4-.5 2.3-1.1 3l5.2-3.2c-.2 4.600-2.700 8-7.500 10.200C7.200 18.800 4.700 15.400 4.500 10.800l5.200 3.200c-.6-.7-1.100-1.600-1.100-3 0-3.400 2.500-4.400 3.400-7.600z" fill="${c}"/>`,
     splitter: c => `<circle cx="12" cy="13" r="5.4" fill="${c}"/><path d="M12 7.6V4.5M15.2 5.2l1.8-1.6" ${st_(c)}/><circle cx="4.2" cy="6" r="1.6" fill="${c}"/><circle cx="20" cy="8.4" r="1.6" fill="${c}"/><circle cx="3.6" cy="17" r="1.6" fill="${c}"/><circle cx="20.4" cy="18" r="1.6" fill="${c}"/>`,
     burster: c => `<circle cx="12" cy="12" r="3.6" fill="${c}"/><path d="M12 2.5v4.2M12 17.3v4.2M2.5 12h4.2M17.3 12h4.2M5.3 5.3l3 3M15.7 15.7l3 3M18.7 5.3l-3 3M8.3 15.7l-3 3" ${st_(c)}/>`,
     element: c => `<circle cx="12" cy="5.6" r="3.2" fill="${c}"/><circle cx="5.6" cy="12" r="3.2" ${st_(c)}/><circle cx="18.4" cy="12" r="3.2" ${st_(c)}/><circle cx="12" cy="18.4" r="3.2" fill="${c}"/>`,
@@ -2060,8 +2062,8 @@ var JOYT = null, joyKind = null, joyFi0 = null;
     plasma: c => `<circle cx="5" cy="12" r="3" fill="${c}"/><path d="M9.6 10.6L21.4 4.4v15.2L9.6 13.4z" fill="${c}"/>`,
     echo: c => `<circle cx="4.6" cy="12" r="2.3" fill="${c}"/><path d="M9 7.6a6.4 6.4 0 0 1 0 8.8M13.2 4.6a10.8 10.8 0 0 1 0 14.8M17.6 2a15 15 0 0 1 0 20" ${st_(c)}/>`,
   };
-  const FX = { incendiary: 'flick', electro: 'flick', laser: 'pulse', rail: 'pulse', gravity: 'pulse', plasma: 'pulse', echo: 'pulse', escalation: 'pulse', frost: 'pulse', intercept: 'pulse', explosive: 'flick', burster: 'pulse', grinder: '' };
-  const SHAPE = { incendiary: 'flame', cluster: 'burst6', homing: 'oct', heavy: 'hex', pierce: 'diamond', laser: 'star4', carpet: 'squircle', bumper: 'circle', sniper: 'diamond', rail: 'hex', gravity: 'circle', electro: 'spark8', grinder: 'gear', frost: 'snow', vampire: 'drop', water: 'circle', shadow: 'circle', explosive: 'blast8', intercept: 'shield', plasma: 'plasma6', echo: 'squircle', escalation: 'star4', element: 'circle', splitter: 'burst6', burster: 'blast8' };
+  const FX = { incendiary: 'flick', electro: 'flick', laser: 'pulse', rail: 'pulse', gravity: 'pulse', plasma: 'pulse', echo: 'pulse', escalation: 'pulse', frost: 'pulse', intercept: 'pulse', explosive: 'flick', burster: 'pulse', grinder: '', phoenix: 'flick' };
+  const SHAPE = { incendiary: 'flame', cluster: 'burst6', homing: 'oct', heavy: 'hex', pierce: 'diamond', laser: 'star4', carpet: 'squircle', bumper: 'circle', sniper: 'diamond', rail: 'hex', gravity: 'circle', electro: 'spark8', grinder: 'gear', frost: 'snow', vampire: 'drop', water: 'circle', shadow: 'circle', explosive: 'blast8', intercept: 'shield', plasma: 'plasma6', echo: 'squircle', escalation: 'star4', element: 'circle', splitter: 'burst6', burster: 'blast8', phoenix: 'flame' };
   JOYT = { SH, ICON, FX, SHAPE };
 })();
 const joyRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -2235,7 +2237,7 @@ const sceneCv = document.createElement('canvas'); sceneCv.width = W; sceneCv.hei
 const bgCv = document.createElement('canvas');
 let S = 1, SV = 1;   // 렌더 배율: 화면에 실제로 보이는 크기 × devicePixelRatio (선명도)
 let sceneKey = null, bgKey = null, edgePath = null, twink = [], TC = null;
-const FX = { booms: [], floats: [], muzzle: null, shake: 0, flash: 0, later: [], chunks: [], wrecks: [] };
+const FX = { booms: [], floats: [], muzzle: null, shake: 0, flash: 0, later: [], chunks: [], wrecks: [], rises: [] };
 const dying = new Set();   // 방금 파괴돼서 화면에서 이미 사라진 탱크 (폭발 연출 중)
 const cam = { x: 0, y: 0, snap: true };
 // 순서 정하기 시작 연출: 목표물과 내 탱크가 함께 보이게 축소 → 내 탱크로 부드럽게 확대
@@ -3151,6 +3153,33 @@ BODY.shadow = function (o) {
   glow(8.5, -18.6, 9, k.acc, .3 + .35 * pu);
   C.beginPath(); C.moveTo(4, -18); C.lineTo(12, -20); C.lineTo(10.8, -18); C.lineTo(5.2, -17.4); C.closePath(); C.fillStyle = rgba('#e9d6ff', .85 + .15 * pu); C.fill();
 };
+// 피닉스: 불꽃 날개를 단 화염 탱크 — 부활 전엔 날개가 어둡게 가라앉아 있고, 부활하면 활활 타오르며 화염 포신으로 바뀌어요
+TK.phoenix = { acc: '#ff6a2a', acc2: '#ffd23a' }; TPK.phoenix = TPK.incendiary;
+BARREL.phoenix = function (o) { (o.rv ? BARREL.incendiary : BARREL.basic)(o); };
+BODY.phoenix = function (o) {
+  const k = o.k, rv = o.rv, t = o.now, flap = Math.sin(t / (rv ? 120 : 460) + o.i) * (rv ? 3.2 : 1.1);
+  C.save();   // 뒤쪽 깃털 날개 (차체보다 먼저 그려서 뒤에 깔려요)
+  for (let n = 0; n < 4; n++) {
+    const L = 11 + n * 4.5, rise = 3 + n * 4.5 + flap * (n + 1) * .5;
+    const gr = C.createLinearGradient(-10, -19, -10 - L, -19 - rise);
+    gr.addColorStop(0, rv ? k.acc : '#8a3a24'); gr.addColorStop(1, rv ? rgba(k.acc2, .9) : '#4a1d14');
+    C.fillStyle = gr; C.beginPath(); C.moveTo(-9, -18.5); C.quadraticCurveTo(-9 - L * .5, -19 - rise * 1.5, -9 - L, -17 - rise); C.quadraticCurveTo(-9 - L * .55, -17.5 - rise * .35, -9, -15.5); C.closePath(); C.fill();
+  }
+  C.restore();
+  BODY.incendiary(o);
+  if (rv) {
+    glow(-1, -21, 16, k.acc, .35 + .15 * Math.sin(t / 110 + o.i));
+    C.save(); C.globalCompositeOperation = 'lighter';
+    for (let n = 0; n < 3; n++) {   // 포탑 위 불꽃 왕관
+      const f = .7 + .3 * Math.sin(t / 80 + n * 2 + o.i), x = -4 + n * 4.5;
+      C.fillStyle = rgba(n === 1 ? k.acc2 : k.acc, .85); flame(x, -26, (n === 1 ? 5.2 : 3.6) * f); C.fill();
+    }
+    C.restore();
+  } else {
+    C.save(); C.globalCompositeOperation = 'lighter';   // 부활 전: 꺼져 가는 불씨가 깜빡여요
+    glow(-10, -19, 6, '#ff8a3a', .18 + .1 * Math.sin(t / 380 + o.i)); C.restore();
+  }
+};
 TK.escalation = { acc: '#ffb347', acc2: '#ff4d6a' }; TPK.escalation = TPK.basic; BARREL.escalation = BARREL.basic; BODY.escalation = BODY.basic;   // 에스컬레이션: 차체는 기본 탱크와 같고 포인트 색만 달라요
 function paintTank(kind, o) {
   o.k = TK[kind]; o.tp = TPK[kind];
@@ -3171,13 +3200,13 @@ function drawTank(p, i, deg, active) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.scale(1, .26);   // 발밑 네온 빛
   const ug = ctx.createRadialGradient(0, 0, 0, 0, 0, 40); ug.addColorStop(0, rgba(col, .6)); ug.addColorStop(1, rgba(col, 0));
   ctx.fillStyle = ug; ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.fill();
-  if (kind === 'incendiary' || kind === 'laser' || kind === 'rail' || kind === 'plasma' || kind === 'gravity' || kind === 'electro' || kind === 'shadow') {   // 종류 색이 살짝 섞인 두 번째 빛
+  if (kind === 'incendiary' || kind === 'laser' || kind === 'rail' || kind === 'plasma' || kind === 'gravity' || kind === 'electro' || kind === 'shadow' || kind === 'phoenix') {   // 종류 색이 살짝 섞인 두 번째 빛
     const u2 = ctx.createRadialGradient(0, 0, 0, 0, 0, 30); u2.addColorStop(0, rgba(k.acc, .3)); u2.addColorStop(1, rgba(k.acc, 0));
     ctx.fillStyle = u2; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill();
   }
   if (active) { ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 32 + 5 * Math.sin(now / 240), 0, 7); ctx.stroke(); }   // 내 차례 링
   ctx.restore();
-  paintTank(kind, { col, lite: shade(col, .6), edge: shade(col, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0 });
+  paintTank(kind, { col, lite: shade(col, .6), edge: shade(col, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0, rv: p.rv | 0 });
   if (isFrozen(p, i)) drawFrozenBlock(p, tilt, now, i);   // 얼어붙은 탱크: 얼음덩이
   ctx.restore();
 
@@ -4034,7 +4063,7 @@ function spawnBoom(x, y, n = 1, red = false) {
 // ----- 탱크 파괴: 그 자리에서 연쇄 폭발 + 파편 + 불타는 잔해, 내 탱크면 패배 연출 -----
 function later(frames, fn) { FX.later.push({ t: frames, fn }); }
 let endShown = false;
-function resetDeathFx() { endShown = false; hideVictory(); dying.clear(); FX.later = []; FX.chunks = []; FX.wrecks = []; hideDefeat(); }
+function resetDeathFx() { endShown = false; hideVictory(); dying.clear(); FX.later = []; FX.chunks = []; FX.wrecks = []; FX.rises = []; hideDefeat(); }
 // ----- 증강 선택 화면 -----
 const augGroups = ids => { const m = new Map(); (ids || []).forEach(id => m.set(id, (m.get(id) || 0) + 1)); return [...m].filter(([id]) => FAUG.byId[id]).map(([id, n]) => [id, FAUG.levelOf(ids, id)]); };   // [[증강 id, 단계]…] — 같은 증강은 한 칸으로 묶고 단계로 보여줘요
 const lvStars = n => '★'.repeat(n) + '☆'.repeat(Math.max(0, FAUG.LV_MAX - n));
@@ -4197,7 +4226,7 @@ function augCard(id, lv = 1) {
 function renderAugPop() {
   const box = $('augp'), p = st && st.players && me >= 0 ? st.players[me] : null;
   if (!p) { box.hidden = true; return; }
-  const tn = TN[p.tank] || '', extra = p.tank === 'element' ? ` · 지금 원소 ${ELEM[elemOf(me)].e}${ELEM[elemOf(me)].n}` : p.tank === 'splitter' ? ` · 지금 모드 ${SMODE[smodeOf(me)].e}${SMODE[smodeOf(me)].n}` : p.tank === 'rail' ? ` · 충전 ${p.charge | 0}/${RAIL_MAX}` : p.tank === 'escalation' ? ' · 조준 점선은 기본탄 기준' : '';
+  const tn = TN[p.tank] || '', extra = p.tank === 'element' ? ` · 지금 원소 ${ELEM[elemOf(me)].e}${ELEM[elemOf(me)].n}` : p.tank === 'splitter' ? ` · 지금 모드 ${SMODE[smodeOf(me)].e}${SMODE[smodeOf(me)].n}` : p.tank === 'rail' ? ` · 충전 ${p.charge | 0}/${RAIL_MAX}` : p.tank === 'escalation' ? ' · 조준 점선은 기본탄 기준' : p.tank === 'phoenix' ? (p.rv ? ' · 🔥 부활했어요 — 화염탄 사용 중' : ' · 🪶 부활 대기 (1회) — 지금은 기본탄') : '';
   const chaos = st.mode === 'chaos' && st.chaosLeft != null ? ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스 증강!' : st.chaosLeft + '턴 뒤 카오스 증강'}` : '';
   const mine = augGroups(p.aug).map(([id, n]) => augCard(id, n)).join('');
   const others = st.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.on && i !== me).map(({ q, i }) =>
@@ -4513,6 +4542,7 @@ const SFX = (() => {
     for (let j = 0; j < 7; j++) ring(V, { t: R(.6, 1.6), f: R(600, 2200), q: 22, d: R(.15, .35), v: R(.1, .22) });   // 쨍 · 덜컹 — 철판이 떨어져요
     debris(V, 10, .5, 1.3, { lo: 400, hi: 2000, v: .25 });
   }
+  function rise(x) { boom(x, 1.4); crackle(x, 1.6); const V = voice(x, .8, 3, .6); nz(V, { t: .05, d: 1.1, ft: 'bandpass', f0: 300, f1: 1900, q: .8, v: .5, at: .5 }); }   // 피닉스 부활: 쾅 + 화르륵 치솟는 소리
   function burn(x) { if (ok('burn', 450)) crackle(x, .35); }
 
 
@@ -4661,7 +4691,7 @@ const SFX = (() => {
   }
   const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); Object.keys(eng).forEach(stopMove); } paintSet(); };
   const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
-  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, get muted() { return muted; }, setMuted };
+  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, get muted() { return muted; }, setMuted };
 })();
 
 
@@ -5259,6 +5289,14 @@ function showDefeat(sub, brief) {   // brief: 게임이 계속돼요 → 잠깐 
     defT.push(setTimeout(() => { d.hidden = true; d.classList.remove('out'); }, 3300));
   }
 }
+function phoenixRise(i, q) {   // 피닉스 부활: 불기둥 + 바닥 불꽃 고리 + 치솟는 불씨
+  const v = vis[i] || q, R = Math.random;
+  spawnBoom(v.x, v.y - 12 * TS, 1.6); SFX.rise(v.x);
+  FX.flash = Math.max(FX.flash, .55); FX.shake = Math.max(FX.shake, 16);
+  FX.rises.push({ x: v.x, y: v.y, t: 0, l: 90, s: Array.from({ length: 18 }, () => ({ v: .5 + R() * .7, dx: (R() - .5) * 46, p: R() * 6, r: R() })) });
+  const nm = i === me ? '내' : (q.name || 'P' + (i + 1));
+  showBanner('🔥 불사조 부활!', `${nm} 피닉스가 체력 ${q.hp}으로 일어났어요 · 이제 화염탄을 쏴요`);
+}
 function revive(i) {   // 드래프트: 파괴된 뒤 다음 탱크로 다시 나왔어요 → '파괴됨' 표시를 지워야 새 탱크가 화면에 그려져요
   if (!dying.has(i)) return;
   dying.delete(i);
@@ -5323,6 +5361,16 @@ function drawFx() {
     ctx.restore(); w.t += FS;
   }
   FX.wrecks = FX.wrecks.filter(w => w.t < w.l);
+  for (const w of FX.rises) {   // 피닉스 부활: 불기둥 · 땅 위 불꽃 고리 · 위로 날아오르는 불씨
+    const u = Math.min(1, w.t / w.l), f = 1 - u, pw = (8 + 22 * Math.sin(Math.min(1, u * 2.5) * Math.PI / 2)) * TS;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createLinearGradient(0, w.y, 0, w.y - 150 * TS); gr.addColorStop(0, rgba('#ffc040', .8 * f)); gr.addColorStop(.5, rgba('#ff6a2a', .45 * f)); gr.addColorStop(1, rgba('#ff3a10', 0));
+    ctx.fillStyle = gr; ctx.fillRect(w.x - pw / 2, w.y - 150 * TS, pw, 150 * TS);
+    ctx.strokeStyle = rgba('#ffd23a', .85 * f); ctx.lineWidth = 3 * TS; ctx.beginPath(); ctx.ellipse(w.x, w.y - 2 * TS, (10 + u * 95) * TS, (3 + u * 15) * TS, 0, 0, 7); ctx.stroke();
+    w.s.forEach((a, n) => { const yy = w.y - (8 + u * 120 * a.v) * TS, xx = w.x + Math.sin(u * 6 + a.p) * a.dx * TS; ctx.fillStyle = rgba(n % 2 ? '#ffd23a' : '#ff7a2a', .9 * f); ctx.beginPath(); ctx.arc(xx, yy, (1.3 + 2.2 * a.r) * (1 - u * .6) * TS, 0, 7); ctx.fill(); });
+    ctx.restore(); w.t += FS;
+  }
+  FX.rises = FX.rises.filter(w => w.t < w.l);
   for (const c of FX.chunks) {   // 날아가는 파편 (땅에 닿으면 튕겨요)
     const f = Math.min(1, (c.l - c.t) / 40);
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.globalAlpha = Math.max(0, f);
