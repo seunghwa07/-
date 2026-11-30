@@ -608,13 +608,13 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
         x = x < 0 ? 0 : W - 1; vx = -vx * SPLIT_FRICTION;
         if (!bnc.length || path.length - 1 - bnc[bnc.length - 1] > 3) bnc.push(path.length);
       }
-      if (y > H) return [{ path, impact: null, fizzled: false, vx, vy }];   // 아래로 떨어져 사라지면 안 터져요
+      if (y > H) y = H;   // 땅이 맨 밑까지 뚫려 있어도 맵 바닥(y=H)이 바닥 역할을 해요 → 사라지지 않고 바닥에서 튕기다 터져요
       const xi = Math.floor(x);
-      if (y >= g.terrain[xi]) {   // 땅에 닿았어요: 경사면 기울기로 튕겨요 (아직 3초 전이라 터지지 않아요)
+      if (y >= Math.min(H, g.terrain[xi])) {   // 땅에 닿았어요: 경사면 기울기로 튕겨요 (아직 3초 전이라 터지지 않아요)
         const l = g.terrain[Math.max(0, xi - 3)], r = g.terrain[Math.min(W - 1, xi + 3)], nx0 = (r - l) / 6, nl = Math.hypot(nx0, 1), nx = nx0 / nl, ny = -1 / nl;
         const dot = vx * nx + vy * ny;
         if (dot < 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny; vx *= SPLIT_FRICTION; vy *= SPLIT_BOUNCE; }
-        y = g.terrain[xi] - 1;
+        y = Math.min(H, g.terrain[xi]) - 1;
         if (Math.hypot(vx, vy) < 40 * K) { rest = true; vx = 0; vy = 0; }   // 거의 멈췄으면 그 자리에 놓여요
         if (!bnc.length || path.length - 1 - bnc[bnc.length - 1] > 3) bnc.push(path.length);
       }
@@ -634,8 +634,9 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
       bvx += g.wind * 1.5 * K * dt * p.mods.windx; bvy += G * dt * (cfg.g || 1);   // 파열탄 파편은 중력을 적게 받아 거의 직선으로 쏘아져 나가요
       bx += bvx * dt; by += bvy * dt;
       if (t % 4 === 0) sub.push([bx, by]);
-      if (bx < 0 || bx >= W || by > H) { gone = true; break; }
-      if (by >= g.terrain[Math.floor(bx)] || (t > 6 && g.players.some((q, i) => q.hp > 0 && !isAlly(g, shooter, i) && Math.hypot(bx - q.x, by - tankY(g, q)) < HIT_R * q.mods.size))) { imp = [bx, by]; break; }
+      if (bx >= 0 && bx < W && by > H) by = H;   // 바닥까지 뚫린 곳에서도 맵 바닥에 착탄해요
+      if (bx < 0 || bx >= W) { gone = true; break; }
+      if (by >= Math.min(H, g.terrain[Math.floor(bx)]) || (t > 6 && g.players.some((q, i) => q.hp > 0 && !isAlly(g, shooter, i) && Math.hypot(bx - q.x, by - tankY(g, q)) < HIT_R * q.mods.size))) { imp = [bx, by]; break; }
     }
     if (!imp && cfg.life && !gone) imp = [bx, by];   // 파열탄 파편: 부딪히지 않고 끝까지 날아가면 그 자리 허공에서 터져요
     if (imp) sub.push(imp);

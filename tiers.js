@@ -41,7 +41,7 @@ function baseDelta({ kind, place, n, gap = 0, kills = 0, aiMul = 1, left = false
     d = d > 0 ? Math.max(2, d + 4 * g) : Math.min(-2, d + 4 * g);
   }
   if (!left) d += Math.min(3, kills) * 2;   // 파괴 보너스: 한 대당 +2 (최대 +6)
-  if (kind === 'ai' && d > 0) d = Math.round(d * aiMul);   // AI: 얻는 점수에만 배율
+  if (kind === 'ai') d = d > 0 ? Math.round(d * aiMul) : 0;   // AI 솔로: 얻는 점수에만 배율 · 져도(중간에 나가도) 점수가 깎이지 않아요
   return d;
 }
 

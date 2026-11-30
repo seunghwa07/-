@@ -4848,7 +4848,13 @@ function showRp(m) {
 }
 function onRp(m) {
   account = m.acc; myRank = m.rank || 0; paintAcc();
-  rpT.forEach(clearTimeout); rpT = [setTimeout(() => showRp(m), 2600)];   // 승리/패배 연출을 잠깐 보여 준 다음에 나와요
+  rpT.forEach(clearTimeout); rpT = [];
+  let waited = 0;
+  const go = () => {   // 서버는 마지막 포탄을 쏜 직후에 결과를 보내요 → 화면의 포탄 연출이 끝나고 탱크가 부서진 뒤에야 티어 결과를 보여줘요
+    if (anim && waited < 30000) { waited += 150; rpT = [setTimeout(go, 150)]; return; }
+    rpT = [setTimeout(() => showRp(m), 2600)];   // 승리/패배 연출을 잠깐 보여 준 다음에 나와요
+  };
+  go();
 }
 
 // ----- 설정창: 계정 (게스트 → 아이디 연결 · 다른 기기 로그인 · 비밀번호 변경 · 로그아웃) -----
@@ -4940,7 +4946,7 @@ function paintTierInfo() {
     <h5>점수 얻는 법</h5>
     <ul>
       <li><i>🏆</i><span><b>랭크전</b> · 내 티어에 맞춘 AI와 1:1 · 이기면 <span class="p">+25</span>, 지면 <span class="m">−20</span></span></li>
-      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 인세인 0.9 · 임파서블 1 · 점수 상한은 없어요</span></li>
+      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 인세인 0.9 · 임파서블 1 · 져도 점수가 깎이지 않아요 · 점수 상한은 없어요</span></li>
     </ul>
     </div><div class="col"><h5>추가 점수</h5><ul>
       <li><i>💥</i><span><b>파괴 보너스</b> · 한 대 부술 때마다 <span class="p">+2</span> (최대 +6)</span></li>
