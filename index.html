@@ -1742,6 +1742,30 @@ const tankBtns = TANKS.map(([k, n]) => {
   b.onclick = () => { if (zeroBan(k)) return; sendMsg({ type: 'tank', kind: k }); };
   return b;
 });
+// 끌어서 스크롤: 마우스로 끌어도, 터치로 끌어도 목록이 움직여요 (게임 화면은 터치 스크롤이 막혀 있어서 직접 움직여요)
+// 6px 넘게 끌면 그건 스크롤이라 버튼이 눌리지 않아요 · 손을 떼면 관성으로 조금 더 미끄러져요
+function dragScroll(el) {
+  let sy = 0, st0 = 0, on = false, moved = false, lastY = 0, lastT = 0, v = 0, raf = 0, pid = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    cancelAnimationFrame(raf); on = true; moved = false; pid = e.pointerId; sy = lastY = e.clientY; st0 = el.scrollTop; lastT = performance.now(); v = 0;
+  });
+  el.addEventListener('pointermove', e => {
+    if (!on || e.pointerId !== pid) return;
+    const dy = e.clientY - sy;
+    if (!moved && Math.abs(dy) > 6) { moved = true; try { el.setPointerCapture(pid); } catch (er) {} el.style.scrollSnapType = 'none'; }
+    if (moved) { const k = el.getBoundingClientRect().height / (el.offsetHeight || 1) || 1; el.scrollTop = st0 - dy / k; const now = performance.now(); v = (e.clientY - lastY) / Math.max(1, now - lastT) / k; lastY = e.clientY; lastT = now; e.preventDefault(); }
+  }, { passive: false });
+  const end = e => {
+    if (!on || (e && e.pointerId !== pid)) return; on = false;
+    if (moved) { let vv = v * 16; const step = () => { if (Math.abs(vv) < .4) { el.style.scrollSnapType = ''; return; } el.scrollTop -= vv; vv *= .92; raf = requestAnimationFrame(step); }; step(); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // 끌기였으면 클릭 무시
+  el.style.touchAction = 'none'; el.style.cursor = 'grab';
+}
+dragScroll($('tanks'));
+setTimeout(() => { if ($('bpg')) dragScroll($('bpg')); }, 0);
 // 탱크 칸 스크롤: 아래에 더 있으면 하단 그림자 표시
 const tkFade = () => { const t = $('tanks'); $('tkfade').classList.toggle('off', t.scrollTop + t.clientHeight >= t.scrollHeight - 2); };
 $('tanks').addEventListener('scroll', tkFade, { passive: true });
