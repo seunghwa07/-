@@ -1262,7 +1262,7 @@
       <div class="abtns" id="accb"></div>
       <form id="accf" hidden autocomplete="on">
         <label for="au">아이디</label><input id="au" name="username" autocomplete="username" maxlength="16" autocapitalize="none" spellcheck="false" placeholder="영어 소문자 · 숫자 · _ 3~16자">
-        <label for="ap" id="apl">비밀번호</label><input id="ap" type="password" maxlength="64" placeholder="6자 이상">
+        <label for="ap" id="apl">비밀번호</label><input id="ap" type="password" maxlength="64" placeholder="8자 이상">
         <label for="ap2" id="ap2l">비밀번호 확인</label><input id="ap2" type="password" maxlength="64">
         <p class="note" id="accw"></p>
         <div class="abtns"><button type="button" id="accx">취소</button><button type="submit" id="accgo" class="ok2">확인</button></div>
@@ -1470,7 +1470,7 @@ function onAccount(m) {
   else if (!account.nick) profile();   // 새 계정: 지금 닉네임 · 아이콘을 계정에 저장
   else if (account.nick !== ($('name').value.trim() || '여행자')) profile();
   accForm(null);
-  accMsg({ link: '아이디를 연결했어요. 이제 다른 기기에서도 로그인할 수 있어요', login: '로그인했어요', logout: '로그아웃했어요 · 새 게스트 계정으로 바뀌었어요', chpass: '비밀번호를 바꿨어요' }[m.op] || '', false);
+  accMsg({ link: '아이디를 연결했어요. 이제 다른 기기에서도 로그인할 수 있어요', login: '로그인했어요', logout: '로그아웃했어요 · 새 게스트 계정으로 바뀌었어요', chpass: '비밀번호를 바꿨어요 · 다른 기기에서는 로그아웃됐어요', logoutall: '이 기기만 남기고 다른 기기는 모두 로그아웃했어요' }[m.op] || '', false);
   paintAcc();
 }
 function onMsg(m) {
@@ -1559,7 +1559,7 @@ function onMsg(m) {
 // ---------- 메뉴 ----------
 $('create').onclick = () => act({ type: 'create', ...profile() });
 // ---------- 솔로 모드 ----------
-const LV = { easy: ['쉬움', '#5dffb0', '조준이 거칠고 바람을 잘 못 읽어요 · 처음 해보거나 연습할 때'], normal: ['보통', '#ffd23a', '꽤 정확하게 쏘고 위치도 잡아요 · 바람을 대체로 읽어요'], hard: ['어려움', '#ff5a6a', '거의 정확한 조준 · 바람까지 계산하고 좋은 자리를 찾아 약한 적부터 노려요'], expert: ['엑스퍼트', '#c04dff', '오차 거의 0 · 촘촘한 탐색 · 반격 위험까지 따져 자리를 잡고 다친 적을 끝까지 물고 늘어져요'], impossible: ['임파서블', '#ff2d55', '엑스퍼트와 같은 실력 · 대신 스나이퍼나 레이저만 써서 맵 어디서든 정확하게 꽂아요'] };
+const LV = { easy: ['쉬움', '#5dffb0', '조준이 거칠고 바람을 잘 못 읽어요 · 처음 해보거나 연습할 때'], normal: ['보통', '#ffd23a', '꽤 정확하게 쏘고 위치도 잡아요 · 바람을 대체로 읽어요'], hard: ['어려움', '#ff5a6a', '거의 정확한 조준 · 바람까지 계산하고 좋은 자리를 찾아 약한 적부터 노려요'], expert: ['엑스퍼트', '#c04dff', '오차 거의 0 · 촘촘한 탐색 · 반격 위험까지 따져 자리를 잡고 다친 적을 끝까지 물고 늘어져요'], insane: ['인세인', '#ff3fa4', '엑스퍼트보다 더 정밀한 조준 · 더 빨리 판단하고 약한 적을 집요하게 노려요 · 탱크는 마음대로 써요'], impossible: ['임파서블', '#ff2d55', '엑스퍼트와 같은 실력 · 대신 스나이퍼나 레이저만 써서 맵 어디서든 정확하게 꽂아요'] };
 let soloLv = LV[ls.get('soloLv')] ? ls.get('soloLv') : 'normal', soloN = Math.min(5, Math.max(1, +ls.get('soloN') || 1));
 function paintSolo() {
   $('sdiff').innerHTML = ''; $('scnt').innerHTML = '';
@@ -1673,7 +1673,7 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
       ${bl ? `<span style="font-size:13px;font-weight:900;color:#04061a;background:${LV[bl][1]};padding:3px 10px;border-radius:999px;white-space:nowrap">🤖 AI · ${LV[bl][0]}</span>` : ''}
       ${st.rps && st.rps[i] != null ? tierChip(st.rps[i], false, st.pls && st.pls[i]) : ''}
       ${mine ? `<span style="margin-left:auto;font-size:14px;font-weight:900;color:#04061a;background:${col};padding:3px 12px;border-radius:999px">나</span>` : ''}
-      ${ctl ? `<span style="margin-left:auto;display:flex;gap:6px;flex:none"><button class="bt" data-bl="${i}" title="난이도 바꾸기">난이도 ▸ ${LV[({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'impossible', impossible: 'easy' })[bl]][0]}</button><button class="bt x" data-bd="${i}" title="AI 내보내기" aria-label="AI 내보내기">✕</button></span>` : ''}
+      ${ctl ? `<span style="margin-left:auto;display:flex;gap:6px;flex:none"><button class="bt" data-bl="${i}" title="난이도 바꾸기">난이도 ▸ ${LV[({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'insane', insane: 'impossible', impossible: 'easy' })[bl]][0]}</button><button class="bt x" data-bd="${i}" title="AI 내보내기" aria-label="AI 내보내기">✕</button></span>` : ''}
     </div>
     <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center">${tankSvg(170, 116, col, k)}</div>
     <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -1745,7 +1745,7 @@ function renderRoom() {
     box.querySelectorAll('[data-sw]').forEach(b => { const i = +b.dataset.sw; b.onclick = () => sendMsg({ type: 'team', slot: i, team: 1 - st.teams[i] }); });
   }
   drawTanks(box);
-  box.querySelectorAll('[data-bl]').forEach(b => { const i = +b.dataset.bl; b.onclick = () => sendMsg({ type: 'bot', op: 'level', slot: i, level: ({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'impossible', impossible: 'easy' })[st.bots[i]] }); });
+  box.querySelectorAll('[data-bl]').forEach(b => { const i = +b.dataset.bl; b.onclick = () => sendMsg({ type: 'bot', op: 'level', slot: i, level: ({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'insane', insane: 'impossible', impossible: 'easy' })[st.bots[i]] }); });
   box.querySelectorAll('[data-bd]').forEach(b => { b.onclick = () => sendMsg({ type: 'bot', op: 'del', slot: +b.dataset.bd }); });
   box.querySelectorAll('[data-bt]').forEach(b => { const i = +b.dataset.bt; b.onclick = () => { if (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper' || (st.bots && st.bots[i]) === 'impossible') return; const ks = TANKS.map(t => t[0]).filter(k => !zeroBan(k)); let n = ks[(ks.indexOf(st.tanks[i]) + 1) % ks.length]; sendMsg({ type: 'bot', op: 'tank', slot: i, kind: n }); }; });
   box.querySelectorAll('[data-badd]').forEach(b => { b.onclick = () => sendMsg({ type: 'bot', op: 'add', level: soloLv }); });
@@ -4744,7 +4744,7 @@ function paintTier() {
     <div class="tinfo"><div class="tname">${placing > 0 ? '배치고사 중' : t.lh}${t.i === 8 && myRank ? ` <span>#${myRank}</span>` : ''}</div>
     <div class="trp">${account.rp | 0} RP${t.i < 8 ? ` · 다음 단계까지 ${t.hi - account.rp}` : ''}</div>
     <div class="tbar"><i style="width:${placing > 0 ? (account.placed | 0) * 20 : pct}%"></i></div>
-    <div class="tnote">${placing > 0 ? `배치고사 ${account.placed | 0}/5판 · 끝나면 아이언 III ~ 골드 I 사이에서 시작해요` : account.guard ? `강등 보호 중 (${account.guard}판 버팀)` : '랭크전 · 토너먼트 · AI 어려움 이상에서 점수가 움직여요'}</div></div></div>`;
+    <div class="tnote">${placing > 0 ? `배치고사 ${account.placed | 0}/5판 · 판마다 AI 난이도가 달라요 · 이길수록 높은 티어에서 시작해요` : account.guard ? `강등 보호 중 (${account.guard}판 버팀)` : 'AI와 하는 랭크전 · AI 솔로(어려움 이상)에서 점수가 움직여요'}</div></div></div>`;
 }
 
 // ----- 랭크전 대기열 -----
@@ -4776,16 +4776,12 @@ function onRq(m) {
   if (m.found) { rqShow(false); return; }
   if (m.cancel) { rqShow(false); return; }
   if (!rqOn) return;
-  $('rqn').textContent = m.n >= 2 ? `${m.n}명 모였어요!` : '상대를 찾는 중…';
-  const LVN = { easy: '쉬움', normal: '보통', hard: '어려움', expert: '엑스퍼트' };
-  $('rqs').textContent = m.n >= 2 ? `${Math.ceil(m.left / 1000)}초 뒤 시작 · 그 사이 들어오는 사람도 함께해요 (최대 6명)` : `${Math.ceil((m.ai || 0) / 1000)}초 안에 상대가 없으면 AI(${LVN[m.lv] || '보통'})와 1:1 랭크전을 해요`;
 }
 
 // ----- 판 결과: RP 변화 · 승급 연출 -----
 let rpT = [];
 function rpInfoLine(m) {
   const f = m.info || {};
-  if (m.kind === 'tour') return { champ: '토너먼트 우승!', runner: '토너먼트 준우승', semi: '토너먼트 4강', first: '토너먼트 첫 판 탈락' }[f.tourPlace] + (f.left ? ' · 중간에 나감 −10' : '');
   if (f.left) return '중간에 나가서 꼴찌 처리 · −10';
   return `${m.kind === 'ai' ? 'AI 솔로 · ' : f.n === 2 ? '1:1 · ' : '랭크 개인전 · '}${f.n}명 중 ${f.place}위${f.kills ? ` · 파괴 ${f.kills}` : ''}${m.kind === 'ai' && f.aiMul < 1 ? ` · 얻는 점수 ×${f.aiMul}` : ''}`;
 }
@@ -4871,9 +4867,9 @@ function paintAcc() {
   } else {
     $('acct').textContent = '✅ ' + account.user;
     $('accs').textContent = `아이디로 연결됨 · 다른 기기에서도 로그인할 수 있어요 · ${g.games}판 ${g.wins}승`;
-    $('accb').innerHTML = '<button type="button" data-m="chpass">비밀번호 변경</button><button type="button" data-m="logout">로그아웃</button>';
+    $('accb').innerHTML = '<button type="button" data-m="chpass">비밀번호 변경</button><button type="button" data-m="logoutall">다른 기기 로그아웃</button><button type="button" data-m="logout">로그아웃</button>';
   }
-  $('accb').querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.m === 'logout') { sendMsg({ type: 'logout' }); accMsg('', false); } else accForm(b.dataset.m); }; });
+  $('accb').querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.m === 'logout') { sendMsg({ type: 'logout' }); accMsg('', false); } else if (b.dataset.m === 'logoutall') { sendMsg({ type: 'logoutall' }); accMsg('처리하는 중…', false); } else accForm(b.dataset.m); }; });
 }
 function accForm(mode) {
   accMode = mode; const f = $('accf'); if (!f) return;
@@ -4895,7 +4891,7 @@ $('accf').onsubmit = e => {
   const u = $('au').value.trim().toLowerCase(), p1 = $('ap').value, p2 = $('ap2').value;
   if (accMode !== 'chpass' && !/^[a-z0-9_]{3,16}$/.test(u)) return accMsg('아이디는 영어 소문자 · 숫자 · _ 로 3~16자예요', true);
   if (accMode === 'link' && p1 !== p2) return accMsg('비밀번호 확인이 맞지 않아요', true);
-  if ((accMode === 'chpass' ? p2 : p1).length < 6) return accMsg('비밀번호는 6자 이상이에요', true);
+  if (accMode === 'login' ? !p1 : (accMode === 'chpass' ? p2 : p1).length < 8) return accMsg(accMode === 'login' ? '비밀번호를 입력해 주세요' : '비밀번호는 8자 이상이에요', true);   // 로그인은 예전에 만든 6~7자 비밀번호도 되니까 길이를 따지지 않아요
   accMsg('처리하는 중…', false);
   if (accMode === 'link') sendMsg({ type: 'link', user: u, pass: p1 });
   else if (accMode === 'login') sendMsg({ type: 'login', user: u, pass: p1 });
@@ -4917,7 +4913,7 @@ const closeSet = () => { $('setp').hidden = true; };
 // ===== 티어 안내 팝업 (홈 화면 '🏅 티어' 버튼 · 프로필 카드의 티어 배지) =====
 function paintTierInfo() {
   const cur = account ? tierOfRp(account.rp) : null, placing = account && (account.placed | 0) < 5;
-  const AI = ['쉬움', '쉬움', '보통', '보통', '어려움', '엑스퍼트', '엑스퍼트', '엑스퍼트', '엑스퍼트'];
+  const AI = ['쉬움', '쉬움', '보통', '보통', '어려움', '엑스퍼트', '인세인', '인세인', '인세인'];
   const rows = TIER_LIST.map((tl, i) => {
     const apex = tl.key === 'apex', lo = i * 300, on = cur && cur.i === i && !placing;
     return `<div class="row${on ? ' cur' : ''}${apex ? ' apexrow' : ''}" style="--tc:${tl.col}">${emblemSvg(tl.key, apex ? 0 : 1, 34, { mini: true })}
@@ -4928,7 +4924,7 @@ function paintTierInfo() {
     const t = cur, pct = t.i === 8 ? 100 : Math.round((account.rp - t.lo));
     me = `<div class="me" style="--tc:${placing ? '#8fa8ff' : t.col}">${emblemSvg(t.key, t.div, 58, { mini: true })}<div class="mi">
       <b>${placing ? '배치고사 ' + (account.placed | 0) + '/5' : t.lh}${t.i === 8 && myRank ? ' #' + myRank : ''}</b>
-      <span>${account.rp | 0} RP${placing ? ' · 배치고사가 끝나면 티어가 정해져요' : t.i < 8 ? ' · 다음 단계까지 ' + (t.hi - account.rp) + ' RP' : ' · 최고 티어'}</span>
+      <span>${account.rp | 0} RP${placing ? ' · 5판 모두 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인)' : t.i < 8 ? ' · 다음 단계까지 ' + (t.hi - account.rp) + ' RP' : ' · 최고 티어'}</span>
       <div class="bar"><i style="width:${placing ? (account.placed | 0) * 20 : pct}%"></i></div></div></div>`;
   }
   const g = TIER_LIST[2];
@@ -4944,8 +4940,7 @@ function paintTierInfo() {
     <h5>점수 얻는 법</h5>
     <ul>
       <li><i>🏆</i><span><b>랭크전</b> · 내 티어에 맞춘 AI와 1:1 · 이기면 <span class="p">+25</span>, 지면 <span class="m">−20</span></span></li>
-      <li><i>🥇</i><span><b>토너먼트</b> · 최종 순위로 한 번에 · 우승 <span class="p">+36</span> · 준우승 <span class="p">+16</span> · 4강 <span class="m">−4</span> · 첫 판 탈락 <span class="m">−16</span></span></li>
-      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 임파서블 1 · 하루 <b>+80</b>까지, <b>다이아 I</b>까지만 올라가요</span></li>
+      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 인세인 0.9 · 임파서블 1 · 점수 상한은 없어요</span></li>
     </ul>
     </div><div class="col"><h5>추가 점수</h5><ul>
       <li><i>💥</i><span><b>파괴 보너스</b> · 한 대 부술 때마다 <span class="p">+2</span> (최대 +6)</span></li>
@@ -4953,7 +4948,7 @@ function paintTierInfo() {
     </ul>
     <h5>보호 규칙</h5>
     <ul>
-      <li><i>🎯</i><span><b>배치고사 5판</b> · 얻는 점수 ×2, 잃는 점수 ×0.5 · 골드 I까지 빠르게 자리를 찾아요</span></li>
+      <li><i>🎯</i><span><b>배치고사 5판</b> · 랭크전에서 판마다 AI 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인) · 이기면 100 · 200 · 300 · 400 · 500 RP, 지면 0 · 모두 이기면 오닉스 III 에서 시작해요 · 배치 중에는 AI 솔로로 점수를 받을 수 없어요</span></li>
       <li><i>🛡️</i><span><b>강등 보호</b> · 단계가 내려가기 전 <b>2판</b>, 티어가 내려가기 전 <b>3판</b>은 그 자리에서 버텨요</span></li>
       <li><i>🔰</i><span><b>아이언</b>은 잃는 점수 절반, <b>스틸</b>은 ×0.75</span></li>
     </ul>

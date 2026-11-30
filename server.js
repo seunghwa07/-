@@ -6,11 +6,38 @@ const FAUG = require('./augments.js');
 const ACC = require('./accounts.js');
 const TIERS = require('./tiers.js');
 
+const path = require('path');
+const crypto = require('crypto');
 const app = express();
-app.use((req, res, next) => (/^\/(\.data|data)(\/|$)|accounts\.json/i.test(req.path) ? res.status(404).end() : next()));   // 계정 저장 파일은 절대 밖으로 내보내지 않아요
-app.use(express.static(__dirname));
+app.disable('x-powered-by');
+// 보안 헤더: 화면(index.html)이 스크립트·스타일을 안에 직접 넣어 쓰니 'unsafe-inline' 은 필요해요. 그 대신 다른 곳에서 스크립트를 불러오거나, 다른 사이트가 이 화면을 iframe 에 넣는 건 막아요.
+const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
+  "img-src 'self' data: blob:", "media-src 'self' data: blob:", "connect-src 'self' ws: wss:", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"].join('; ');
+// HTTPS: 프록시가 'http 로 들어왔다'고 알려 주면 https 로 돌려보내요 (토큰 · 비밀번호가 암호화 없이 오가지 않게). 내 컴퓨터(localhost)는 그대로 http 예요. FORCE_HTTPS=off 로 끌 수 있어요.
+const isLocalHost = h => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?$/i.test(String(h || ''));
+const FORCE_HTTPS = String(process.env.FORCE_HTTPS || '').toLowerCase() !== 'off';
+const protoOf = req => (req.socket && req.socket.encrypted) ? 'https' : (TRUST_HOPS ? String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() : '');
+app.use((req, res, next) => {
+  const proto = protoOf(req);
+  if (proto === 'https') res.set('Strict-Transport-Security', 'max-age=15552000');   // 6개월 동안 이 사이트는 https 로만
+  else if (FORCE_HTTPS && proto === 'http' && !isLocalHost(req.headers.host)) { sec('https_redirect', ''); return res.status(301).set('Location', 'https://' + req.headers.host + req.originalUrl).end(); }
+  if (req.path === '/healthz') return res.status(200).set('Content-Type', 'text/plain').end('ok');   // 호스팅의 상태 점검용 (아무 정보도 주지 않아요)
+  next();
+});
+app.use((req, res, next) => {
+  res.set({ 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
+  next();
+});
+// 밖으로 내보내는 파일은 화면이 실제로 쓰는 것만 (서버 코드 · 계정 저장 파일 · package.json 등은 절대 내보내지 않아요)
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js' };
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).set('Allow', 'GET, HEAD').end();
+  const f = Object.prototype.hasOwnProperty.call(PUBLIC_FILES, req.path) ? PUBLIC_FILES[req.path] : null;
+  if (!f) return res.status(404).end();
+  res.sendFile(f, { root: __dirname, dotfiles: 'deny' }, e => { if (e && !res.headersSent) res.status(e.status || 404).end(); });
+});
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: 8 * 1024 });   // 클라이언트가 보내는 메시지는 아주 작아요(가장 큰 것도 1KB 안쪽) · 큰 메시지는 연결을 끊어요
 
 const { K, W, H, TS, FUEL, STEP } = FMAP;
 const G = 500 * K, CRATER = 60, HIT_R = 20 * TS, MAX = 6, RANDOM_MAP = FMAP.PUBLIC;   // 일반 맵 개수 = '랜덤' 번호 (레이저·스나이퍼 전용 맵은 그 뒤 번호라 선택·랜덤에 안 나와요)
@@ -155,7 +182,8 @@ function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 �
       let best = null;   // 범위에 가장 먼저 들어온 포탄 한 발
       shells.forEach((s, si) => {
         if (s.icpt || s.dudShell || !s.path || s.path.length < 2 || (s.triedBy || []).includes(i)) return;
-        const k = s.path.findIndex(pt => Math.hypot(pt[0] - cx, pt[1] - cy) < R);
+        const from = s.sub ? s.n0 : 0;   // 분열탄·파열탄의 작은 탄은 경로 앞부분이 본체와 같아요: 본체가 날아간 구간은 본체가 맡고, 작은 탄은 갈라진 뒤(n0~)부터만 따로 요격해요
+        const k = s.path.findIndex((pt, pi) => pi >= from && Math.hypot(pt[0] - cx, pt[1] - cy) < R);
         if (k >= 0 && (!best || k < best.k)) best = { s, si, k };
       });
       if (!best) break;
@@ -166,6 +194,7 @@ function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 �
         best.s.path = best.s.path.slice(0, best.k + 1);
         best.s.impact = null; best.s.hit = null; best.s.hd = 0; best.s.icpt = true;
         if (best.s.splits) best.s.splits = best.s.splits.filter(q2 => q2 <= best.k);   // 범퍼탄: 잘려 나간 경로의 튕김 지점은 버려요
+        if (!best.s.sub) shells.forEach(q2 => { if (q2.sub) { q2.path = q2.path.slice(0, best.k + 1); q2.impact = null; q2.hit = null; q2.hd = 0; q2.icpt = true; } });   // 분열탄·파열탄 본체가 격추되면 아직 갈라지기 전이라 작은 탄도 함께 사라져요 (예전엔 본체만 사라지고 작은 탄은 그대로 날아가 터졌어요)
       }
     }
   });
@@ -181,7 +210,8 @@ const BUMPER_BOUNCES = 2, BUMPER_HIT = Math.min(HIT_R * 1.4, DIRECT - 1);   // �
 const BUMPER_SPREAD = .2;          // 범퍼탄이 튀는 횟수 (튈 때마다 좌우로 2개씩 쪼개져요)
 const DUD = 0.3, HOMING_TURN = 2.2; // 유도탄 불발 확률 / 초당 최대 회전각(rad)
 
-const send = (ws, m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));   // 봇 슬롯은 ws 가 없어서 조용히 건너뛰어요
+const SEND_BUF_MAX = 4 * 1024 * 1024;   // 받아 가지 못해 쌓인 데이터가 이만큼 넘으면 그 연결은 끊어요 (그대로 두면 서버 메모리가 계속 늘어요)
+const send = (ws, m) => { if (!ws || ws.readyState !== 1) return; if (ws.bufferedAmount > SEND_BUF_MAX) { try { ws.terminate(); } catch (e) {} return; } ws.send(JSON.stringify(m)); };   // 봇 슬롯은 ws 가 없어서 조용히 건너뛰어요
 // FUEL, STEP 은 maps.js 에서 가져와요
 const rndWind = () => Math.round(Math.random() * 20 - 10);
 const count = r => r.slots.filter(Boolean).length;
@@ -200,7 +230,7 @@ const pushList = () => { const m = listMsg(); wss.clients.forEach(c => !c.room &
 
 function newCode() {
   let c;
-  do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+  do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)]).join('');   // 예측할 수 없는 난수 (방 목록에는 코드가 보이니, 코드는 비밀이 아니라 '겹치지 않게' 만드는 용도예요)
   while (rooms.has(c));
   return c;
 }
@@ -360,11 +390,13 @@ function bombStep(r, g) {
   } else g.bombEv = null;
 }
 // ===== 티어 점수 =====
-const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // AI 하루 한도는 한국 시간 자정에 초기화돼요
-function rateKind(r, g) {   // 이 판이 점수에 들어가나요? 'ranked' | 'ai' | null (토너먼트는 우승이 정해질 때 따로 계산해요)
-  if (r.parent || (g && g.tm)) return null;
+function rateKind(r, g) {   // 이 판이 점수에 들어가나요? 'ranked' | 'ai' | null
+  if (r.parent || r.tour || (g && g.tm)) return null;   // 토너먼트는 점수가 없어요
+  const humans = r.slots.filter(s => s && !s.bot).length, bots = r.slots.filter(s => s && s.bot).length;
+  if (humans !== 1 || bots < 1) return null;   // 점수는 '사람 1명 + AI' 일 때만: 사람끼리 하는 판은 어떤 경우에도 점수가 걸리지 않아요 (부계정으로 점수를 몰아주는 일이 생길 수 없어요)
   if (r.ranked) return 'ranked';
-  if (r.solo) { const lv = r.slots.filter(s => s && s.bot).map(s => s.level); if (lv.length && lv.every(l => TIERS.AI_MUL[l])) return 'ai'; }   // AI 솔로: 어려움 · 엑스퍼트 · 임파서블만
+  if (r.solo) { const hs = r.slots.find(s => s && !s.bot); if (hs && hs.ws && hs.ws.acc && (hs.ws.acc.placed | 0) < TIERS.PLACEMENT) return null;   // 배치고사 중에는 랭크전으로만 배치 점수를 받아요 (AI 솔로에서 난이도를 골라 배치를 채울 수 없어요)
+    const lv = r.slots.filter(s => s && s.bot).map(s => s.level); if (lv.length && lv.every(l => TIERS.AI_MUL[l])) return 'ai'; }   // AI 솔로: 어려움 · 엑스퍼트 · 인세인 · 임파서블만
   return null;
 }
 function placeOrder(g) {   // 1위부터: 승자 → 살아 있는 사람(체력 많은 순) → 늦게 쓰러진 사람 순
@@ -376,7 +408,7 @@ function placeOrder(g) {   // 1위부터: 승자 → 살아 있는 사람(체력
 }
 async function applyRp(sl, raw, kind, info) {   // 계정에 점수를 반영하고, 그 사람에게 결과(rp 메시지)를 보내요
   try {
-    const id = sl.acc, out = await ACC.update(id, a => TIERS.applyResult(a, raw, kind, kstDay()));
+    const id = sl.acc, out = await ACC.update(id, a => TIERS.applyResult(a, raw, kind, info));
     if (!out) return;
     const rank = await ACC.rankOf(out.acc), w = sl.ws;
     if (w && w.acc && w.acc.id === id) { w.acc = out.acc; send(w, { type: 'rp', ...out.res, info, rank, acc: ACC.pub(out.acc) }); }
@@ -395,28 +427,10 @@ function rateGame(r, g) {
     applyRp(sl, TIERS.baseDelta({ kind, place: k + 1, n, gap, kills, aiMul }), kind, { place: k + 1, n, kills, aiMul });
   });
 }
-function tourPlaceOf(T, i) {   // 토너먼트에서 i 의 최종 순위 (아직 안 정해졌으면 null)
-  if (T.champ === i) return 'champ';
-  const lost = T.matches.find(mt => mt.state === 'done' && mt.p.includes(i) && mt.winner >= 0 && mt.winner !== i);
-  if (!lost) return null;
-  return lost.final ? 'runner' : lost.sf ? (T.seeds.length === 3 ? 'first' : 'semi') : 'first';
-}
-function rateTour(r, T) {   // 우승이 정해졌을 때: 최종 순위대로 한 번에
-  T.rated = T.rated || new Set();
-  T.seeds.forEach(i => {
-    const sl = r.slots[i]; if (!sl || sl.bot || !sl.acc || T.rated.has(i)) return;
-    const tp = tourPlaceOf(T, i); if (!tp) return;
-    T.rated.add(i); applyRp(sl, TIERS.baseDelta({ kind: 'tour', tourPlace: tp }), 'tour', { tourPlace: tp, n: T.seeds.length });
-  });
-}
-function rateLeave(r, i) {   // 점수가 걸린 판 도중에 나가면: 꼴찌 + −10 (토너먼트는 이미 정해진 순위, 아직 뛰는 중이면 첫 판 탈락 −10)
+// 점수(RP)는 '사람 1명 + AI' 판에만 걸려요. 사람끼리 하는 판(토너먼트 · 친선 방 · 팀전)은 점수가 오르지도 내리지도 않아요.
+function rateLeave(r, i) {   // 점수가 걸린 판(AI 와 하는 랭크전 · AI 솔로) 도중에 나가면: 꼴찌 + −10
   const sl = r.slots[i], g = r.game;
   if (!sl || sl.bot || !sl.acc) return;
-  if (r.tour && r.tour.champ === -1) {
-    const T = r.tour; T.rated = T.rated || new Set(); if (T.rated.has(i)) return; T.rated.add(i);
-    const tp = tourPlaceOf(T, i), raw = TIERS.baseDelta({ kind: 'tour', tourPlace: tp || 'first' }) - (tp ? 0 : 10);
-    return applyRp(sl, raw, 'tour', { tourPlace: tp || 'first', left: !tp, n: T.seeds.length });
-  }
   const kind = g && g.winner === -1 ? rateKind(r, g) : null; if (!kind) return;
   if (g.players[i] && g.players[i].on && g.players[i].hp <= 0) return;   // 이미 쓰러진 뒤 나가면 끝날 때 원래 순위로 계산해요 (자리는 비지만 기록은 남아요)
   g.leftRated = g.leftRated || new Set(); g.leftRated.add(i);
@@ -1491,7 +1505,6 @@ function progress(r) {   // 경기가 끝날 때마다: 다음 경기 준비 / �
   const fin = T.matches.find(mt => mt.final);
   if (fin.state === 'done') {   // 우승!
     T.champ = fin.winner;
-    rateTour(r, T);   // 티어: 최종 순위대로 점수
     toRoom(r, tourMsg(r));
     setTimeout(() => { if (r.tour === T && !r.dead) { r.tour = null; r.slots.forEach(sl => { if (sl) delete sl.tourTank; }); toRoom(r, roomMsg(r)); pushList(); } }, TOUR_END_MS);
     return;
@@ -1595,7 +1608,7 @@ function pickAug(r, i, id) {   // 증강 선택
   return true;
 }
 
-// ===== 솔로 모드 AI: bot.js (쉬움 · 보통 · 어려움 · 엑스퍼트) =====
+// ===== 솔로 모드 AI: bot.js (쉬움 · 보통 · 어려움 · 엑스퍼트 · 인세인 · 임파서블) =====
 const BOT = require('./bot.js')({ FMAP, FAUG, SHELL, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight: (g, i, a, pw) => splitFlight(g, i, a, pw, BURST_CFG), zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
   W, STEP, MAX_CLIMB, HIT_R, DIRECT, GRAV_R, GRAV_DMG, SNIPER_HIT, PIERCE_HIT, FIRE_R, FROST_R, WATER_R, CARPET_SPREAD, CARPET_GRAZE, ICE_FUEL, ICE_GAP,
   doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx });
@@ -1611,15 +1624,14 @@ function addBot(r, level) {   // 빈 자리에 AI 를 앉혀요 (난이도를 �
 // 연결 점검: 잠든 기기·끊긴 와이파이처럼 조용히 죽은 소켓을 찾아 정리해요 (그대로 두면 그 사람 차례에서 모두가 멈춰 있어요). 프록시의 유휴 연결 종료도 막아줘요.
 const HEARTBEAT_MS = 20000;
 setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);
-// ===== 랭크전 매칭: 홈의 '랭크전' → 대기열 → 2명이 모이면 15초 동안 더 기다렸다가(최대 6명) 방을 만들어요 → 15초 탱크 고르기 → 자동 시작 =====
-const RANK_GATHER = 15000, RANK_PICK = 15000, RANK_MAX = 6, RANK_ALONE = 20000;   // RANK_ALONE: 혼자 이만큼 기다리면 내 티어에 맞는 AI 와 1:1
-let RQ = [], rqPairAt = 0;
-function rqSend() { const left = rqPairAt ? Math.max(0, RANK_GATHER - (Date.now() - rqPairAt)) : 0; RQ.forEach(q => send(q.ws, { type: 'rq', n: RQ.length, left, ai: RQ.length === 1 ? Math.max(0, RANK_ALONE - (Date.now() - q.at)) : 0, lv: rankBotLevel(q.ws.acc) })); }
-function rankBotLevel(acc) {   // 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 오닉스 이상 엑스퍼트
+// ===== 랭크전: 홈의 '랭크전' → 내 티어에 맞는 AI 와 1:1 방을 바로 만들어요 → 15초 탱크 고르기 → 자동 시작 (사람과의 랭크전은 없어요) =====
+const RANK_PICK = 15000;
+function rankBotLevel(acc) {   // 배치고사 중에는 판마다 난이도가 달라요 (1판 쉬움 · 2판 보통 · 3판 어려움 · 4판 엑스퍼트 · 5판 인세인) / 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 오닉스 엑스퍼트 · 인페르노 이상 인세인
+  if (acc && (acc.placed | 0) < TIERS.PLACEMENT) return TIERS.PLACE[acc.placed | 0].lv;
   const i = TIERS.tierOf(acc ? acc.rp : 0).i;
-  return i >= 5 ? 'expert' : i === 4 ? 'hard' : i >= 2 ? 'normal' : 'easy';
+  return i >= 6 ? 'insane' : i === 5 ? 'expert' : i === 4 ? 'hard' : i >= 2 ? 'normal' : 'easy';
 }
-function rankVsBot(q) {   // 혼자 오래 기다렸어요: AI 와 1:1 랭크전 (AI 는 솔로 방에서만 움직여서 솔로 방 모양으로 만들어요)
+function rankVsBot(q) {   // AI 와 1:1 랭크전 (AI 는 솔로 방에서만 움직여서 솔로 방 모양으로 만들어요)
   const code = newCode(), nr = { code, slots: Array(MAX).fill(null), mapId: RANDOM_MAP, mode: 'ffa', game: null, solo: true, ranked: true, rankAt: Date.now() + RANK_PICK };
   rooms.set(code, nr);
   nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);
@@ -1627,25 +1639,11 @@ function rankVsBot(q) {   // 혼자 오래 기다렸어요: AI 와 1:1 랭크전
   join(q.ws, nr, q.name, q.icon);
   addBot(nr, rankBotLevel(q.ws.acc));
   const myRp = q.ws.acc ? q.ws.acc.rp | 0 : 0, bs = nr.slots.find(s => s && s.bot);   // 상대 AI 에게 내 티어 근처 점수를 보여줘요
-  if (bs) bs.rankRp = Math.max(0, Math.min(myRp >= 2400 ? 9999 : 2399, myRp + Math.round((Math.random() * 2 - 1) * 60)));
+  const pa = q.ws.acc && (q.ws.acc.placed | 0) < TIERS.PLACEMENT ? TIERS.PLACE[q.ws.acc.placed | 0] : null;   // 배치고사: 상대 AI 의 티어는 그 판의 난이도에 맞춰 보여줘요
+  if (bs) bs.rankRp = pa ? pa.bot : Math.max(0, Math.min(myRp >= 2400 ? 9999 : 2399, myRp + Math.round((Math.random() * 2 - 1) * 60)));
   toRoom(nr, roomMsg(nr));
   nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
 }
-function rqTick() {
-  RQ = RQ.filter(q => q.ws.readyState === 1 && !q.ws.room);
-  if (RQ.length === 1 && Date.now() - RQ[0].at >= RANK_ALONE) { rankVsBot(RQ.shift()); rqPairAt = 0; return; }   // 아무도 안 오면 AI 와
-  if (RQ.length < 2) { rqPairAt = 0; if (RQ.length) rqSend(); return; }
-  if (!rqPairAt) rqPairAt = Date.now();
-  if (RQ.length >= RANK_MAX || Date.now() - rqPairAt >= RANK_GATHER) {
-    const grp = RQ.splice(0, RANK_MAX); rqPairAt = RQ.length >= 2 ? Date.now() : 0;
-    const code = newCode(), nr = { code, slots: Array(MAX).fill(null), mapId: RANDOM_MAP, mode: 'ffa', game: null, ranked: true, rankAt: Date.now() + RANK_PICK };   // 맵은 랜덤
-    rooms.set(code, nr);
-    grp.forEach(q => { send(q.ws, { type: 'rq', n: 0, found: true }); join(q.ws, nr, q.name, q.icon); });
-    nr.rankTimer = setTimeout(() => rankStart(nr), RANK_PICK);
-  }
-  rqSend();
-}
-setInterval(rqTick, 1000).unref();
 function rankStart(r) {
   if (r.dead || !rooms.has(r.code) || r.game || !r.ranked) return;
   if (count(r) < 2) { r.ranked = false; r.rankAt = 0; toRoom(r, { type: 'error', msg: '상대가 나가서 랭크전이 취소됐어요' }); toRoom(r, roomMsg(r)); return; }
@@ -1674,43 +1672,123 @@ function resumeSeat(ws, a) {
 }
 
 // ===== 계정 메시지: 접속하면 auth(토큰) → 없거나 틀리면 게스트 계정을 새로 만들어 토큰을 줘요 =====
+function kickOthers(ws) {   // 같은 계정으로 접속해 있던 다른 기기의 연결을 끊어요 (토큰은 이미 폐기됐어요)
+  if (!ws.acc) return;
+  wss.clients.forEach(c => { if (c !== ws && c.acc && c.acc.id === ws.acc.id) { send(c, { type: 'error', msg: '다른 기기에서 로그아웃했어요' }); try { c.close(4001, 'revoked'); } catch (e) {} } });
+}
 async function accountMsg(ws, m) {
   const err = (op, msg) => send(ws, { type: 'accerr', op, msg });
   if (m.type === 'auth') {
     let a = await ACC.byToken(m.token), token = null;
-    if (!a) { const g = await ACC.createGuest(); a = g.acc; token = g.token; }
+    if (!a) {
+      if (!ACC.allowGuest(ws.ip)) return send(ws, { type: 'error', msg: '새 계정을 너무 많이 만들었어요. 잠시 뒤에 다시 접속해 주세요' });
+      const g = await ACC.createGuest(); a = g.acc; token = g.token;
+    }
     ws.acc = a; ws.token = token || m.token;
     send(ws, { type: 'account', acc: ACC.pub(a), token, rank: await ACC.rankOf(a) });
     return resumeSeat(ws, a);
   }
   if (!ws.acc) return err(m.type, '계정 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요');
-  if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, m.icon);
-  if (m.type === 'logout') { await ACC.logout(ws.token); const g = await ACC.createGuest(); ws.acc = g.acc; ws.token = g.token; return send(ws, { type: 'account', acc: ACC.pub(g.acc), token: g.token, op: 'logout' }); }
+  if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, ICONS.includes(m.icon) ? m.icon : '');
+  if (m.type === 'logoutall') {   // 이 기기만 남기고 다른 기기의 로그인을 모두 풀어요
+    await ACC.logoutOthers(ws.acc, ws.token); kickOthers(ws);
+    return send(ws, { type: 'account', acc: ACC.pub(ws.acc), op: 'logoutall' });
+  }
+  if (m.type === 'logout') { if (!ACC.allowGuest(ws.ip)) return err('logout', '너무 자주 시도했어요. 잠시 뒤에 다시 해 주세요'); await ACC.logout(ws.token); const g = await ACC.createGuest(); ws.acc = g.acc; ws.token = g.token; return send(ws, { type: 'account', acc: ACC.pub(g.acc), token: g.token, op: 'logout' }); }
+  // 로그인은 '틀린 횟수'로 따로 막아요(accounts.js · 아이디 10번 · 주소 20번). 성공한 로그인은 세지 않아서 한 공유기 뒤에서 여럿이 들어와도 괜찮아요.
+  if (m.type === 'login') { const r = await ACC.login(m.user, m.pass, ws.ip); if (r.err) return err('login', r.err); ws.acc = r.acc; ws.token = r.token; return send(ws, { type: 'account', acc: ACC.pub(r.acc), token: r.token, op: 'login', rank: await ACC.rankOf(r.acc) }); }
   if (!ACC.allowTry(ws.ip)) return err(m.type, '너무 여러 번 시도했어요. 1분 뒤에 다시 해 주세요');
   if (m.type === 'link') { const r = await ACC.link(ws.acc, m.user, m.pass); return r.err ? err('link', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'link' }); }
-  if (m.type === 'login') { const r = await ACC.login(m.user, m.pass); if (r.err) return err('login', r.err); ws.acc = r.acc; ws.token = r.token; return send(ws, { type: 'account', acc: ACC.pub(r.acc), token: r.token, op: 'login', rank: await ACC.rankOf(r.acc) }); }
-  if (m.type === 'chpass') { const r = await ACC.changePass(ws.acc, m.old, m.pass); return r.err ? err('chpass', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'chpass' }); }
+  if (m.type === 'chpass') { const r = await ACC.changePass(ws.acc, m.old, m.pass, ws.ip, ws.token); if (r.err) return err('chpass', r.err); kickOthers(ws); return send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'chpass' }); }
 }
 ['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { try { ACC.store.flushNow(); } catch (e) {} process.exit(0); }));   // 서버가 꺼질 때 저장을 마무리해요
 
+// ===== 보안 집계: 막은 일의 횟수를 모아서 10분마다 한 줄로 남겨요 (갑자기 늘면 공격이 들어온 거예요) =====
+const SEC = {}, SEC_IP = new Map();
+function sec(name, ip) {
+  SEC[name] = (SEC[name] || 0) + 1;
+  if (ip) { if (SEC_IP.size > 5000) SEC_IP.clear(); SEC_IP.set(ip, (SEC_IP.get(ip) || 0) + 1); }
+}
+setInterval(() => {
+  const keys = Object.keys(SEC);
+  if (keys.length) {
+    const top = [...SEC_IP.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([ip, n]) => `${ip}(${n})`).join(' ');
+    console.log('[보안 10분]', keys.map(k => `${k}=${SEC[k]}`).join(' '), top ? '· 많이 걸린 주소: ' + top : '');
+  }
+  for (const k of keys) delete SEC[k]; SEC_IP.clear();
+  const now = Date.now(); for (const [k, t] of joinFails) if (!t.some(x => now - x < 60000)) joinFails.delete(k);
+}, 10 * 60000).unref();
+ACC.setHook(sec);   // 계정 쪽(로그인 실패 · 잠금 · 게스트 제한)도 같은 집계에 모아요
+// 방 코드 맞히기 제한: 같은 주소에서 1분에 10번 틀리면 잠시 막아요
+const joinFails = new Map();
+function joinBlocked(ip) { const now = Date.now(), t = (joinFails.get(ip) || []).filter(x => now - x < 60000); joinFails.set(ip, t); return t.length >= 10; }
+function joinFail(ip) { const t = joinFails.get(ip) || []; t.push(Date.now()); joinFails.set(ip, t); sec('join_fail', ip); }
+// ===== 보안: 접속 주소 · 출처 · 접속 수 · 메시지 속도 제한 =====
+// 프록시(Render · Heroku · nginx 등) 뒤에서는 x-forwarded-for 의 '맨 왼쪽' 값을 누구나 위조할 수 있어요. 그래서 내 프록시가 덧붙인 '오른쪽에서 N번째' 값을 써요.
+//   TRUST_PROXY_HOPS = 서버 앞에 있는 프록시 수 (기본 1 · 프록시 없이 직접 받으면 0 · Cloudflare 와 호스팅 프록시가 둘 다 있으면 2)
+const TRUST_HOPS = process.env.TRUST_PROXY_HOPS === undefined ? 1 : Math.max(0, parseInt(process.env.TRUST_PROXY_HOPS, 10) || 0);
+function clientIp(req) {
+  const sock = (req && req.socket && req.socket.remoteAddress) || '?';
+  if (!TRUST_HOPS) return sock;
+  const list = String((req && req.headers['x-forwarded-for']) || '').split(',').map(x => x.trim()).filter(Boolean);
+  return list.length ? list[Math.max(0, list.length - TRUST_HOPS)] : sock;
+}
+// 출처 확인: 다른 사이트의 페이지가 이 서버 소켓을 몰래 쓰는 걸 막아요 (브라우저는 Origin 을 위조할 수 없어요). Origin 이 없는 접속(앱 · 테스트 도구)은 통과해요.
+//   ALLOWED_ORIGINS = 따로 허용할 주소들 (쉼표로 구분 · 예: https://my.game.com,https://www.game.com) · ORIGIN_CHECK=off 로 끌 수 있어요
+const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim().toLowerCase().replace(/\/$/, '')).filter(Boolean);
+function originOk(req) {
+  if (String(process.env.ORIGIN_CHECK || '').toLowerCase() === 'off') return true;
+  const o = req.headers.origin; if (!o) return true;
+  let u; try { u = new URL(o); } catch (e) { return false; }
+  const hosts = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean).map(h => String(h).split(',')[0].trim().toLowerCase());
+  return hosts.includes(u.host.toLowerCase()) || ALLOWED_ORIGINS.includes(String(o).toLowerCase().replace(/\/$/, '')) || ALLOWED_ORIGINS.includes(u.host.toLowerCase());
+}
+const MAX_CONN_IP = Math.max(1, parseInt(process.env.MAX_CONN_PER_IP, 10) || 20), MAX_CLIENTS = Math.max(10, parseInt(process.env.MAX_CLIENTS, 10) || 3000), MAX_ROOMS = Math.max(10, parseInt(process.env.MAX_ROOMS, 10) || 1500);
+const ipConns = new Map();
+// 토큰 버킷: 평소 움직이는 메시지(40ms 마다 move = 초당 25개)는 넉넉히 통과하고, 도배는 버려요. 방 만들기 · 로그인처럼 무거운 건 따로 더 엄격하게 막아요.
+const HEAVY = new Set(['create', 'solo', 'join', 'rqjoin', 'auth', 'login', 'link', 'chpass', 'logout', 'logoutall', 'prof', 'start']);
+function bucket(cap, perSec) { return { t: cap, at: Date.now(), cap, perSec }; }
+function take(b) { const now = Date.now(); b.t = Math.min(b.cap, b.t + (now - b.at) * b.perSec / 1000); b.at = now; if (b.t < 1) return false; b.t--; return true; }
+const roomsFull = () => { const f = rooms.size >= MAX_ROOMS; if (f) sec('rooms_full', ''); return f; };
+const FULL_MSG = '지금 서버에 방이 너무 많아요. 잠시 뒤에 다시 해 주세요';
+process.on('unhandledRejection', e => console.error('unhandledRejection', e && e.stack || e));   // 한 방의 오류가 서버 전체를 꺼뜨리지 않게 기록만 하고 계속 돌아가요
+process.on('uncaughtException', e => console.error('uncaughtException', e && e.stack || e));
+if (/^file:/.test(String(ACC.store.kind))) console.warn('[주의] 계정이 서버 폴더의 파일에 저장돼요. 재배포·재시작 때 디스크가 초기화되는 호스팅이면 계정이 사라져요 → UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN 을 설정하세요.');
+if (Number(process.env.WEB_CONCURRENCY) > 1 || process.env.NODE_APP_INSTANCE !== undefined) console.warn('[주의] 이 서버는 방 · 대기열 · 로그인 잠금을 메모리에 두는 한 대짜리 구조예요. 여러 프로세스/서버로 늘리면 방이 갈라지고 제한이 우회돼요 → 인스턴스 1개로 운영하세요.');
+console.log(`[보안] 프록시 ${TRUST_HOPS}단 신뢰 · 주소당 최대 ${MAX_CONN_IP}연결 · 방 최대 ${MAX_ROOMS}개 · 출처 확인 ${String(process.env.ORIGIN_CHECK || '').toLowerCase() === 'off' ? '꺼짐' : '켜짐'}`);
+
 wss.on('connection', (ws, req) => {
-  ws.ip = String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim() || (req && req.socket && req.socket.remoteAddress) || '?';
+  ws.on('error', () => { sec('ws_error', ws.ip); });   // 소켓 오류(너무 큰 메시지 · 갑자기 끊김)가 처리되지 않은 예외로 서버를 꺼뜨리지 않게 해요
+  ws.ip = clientIp(req);
+  if (!originOk(req)) { sec('origin_reject', ws.ip); return ws.close(1008, 'origin'); }
+  if (FORCE_HTTPS && TRUST_HOPS && protoOf(req) === 'http' && !isLocalHost(req.headers.host)) { sec('ws_not_secure', ws.ip); return ws.close(1008, 'https only'); }   // 암호화 없는 ws:// 접속은 받지 않아요
+  const nIp = (ipConns.get(ws.ip) || 0) + 1;
+  if (nIp > MAX_CONN_IP || wss.clients.size > MAX_CLIENTS) { sec('conn_cap', ws.ip); return ws.close(1013, 'busy'); }
+  ipConns.set(ws.ip, nIp);
+  ws.once('close', () => { const n = (ipConns.get(ws.ip) || 1) - 1; if (n > 0) ipConns.set(ws.ip, n); else ipConns.delete(ws.ip); });
+  ws.rl = bucket(60, 40); ws.rlHeavy = bucket(8, .5); ws.drops = 0;
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   ws.room = null;
   send(ws, listMsg());
 
   ws.on('message', raw => {
+    if (!take(ws.rl)) { sec('rate_drop', ws.ip); if (++ws.drops > 150) { sec('rate_kill', ws.ip); ws.terminate(); } return; }   // 너무 빠르게 보내면 버리고, 계속 도배하면 끊어요
+    try { onMessage(raw); } catch (e) { console.error('message error', e && e.stack || e); }   // 한 사람의 이상한 메시지가 서버 전체를 멈추지 않게 해요
+  });
+  const onMessage = raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.type !== 'string' || m.type.length > 16) return;   // null · 숫자 · 배열 같은 건 여기서 걸러요 (예전엔 null 하나로 서버가 꺼질 수 있었어요)
+    if (HEAVY.has(m.type) && !take(ws.rlHeavy)) { sec('heavy_limit', ws.ip); return send(ws, { type: 'error', msg: '너무 빨리 눌렀어요. 잠시 뒤 다시 해 주세요' }); }
     ws.isAlive = true; ws.lastRx = Date.now();
     if (m.type === 'ping') return send(ws, { type: 'pong' });   // 클라이언트 연결 점검 (iPad 등 절전에서 돌아왔을 때 소켓이 살아 있는지 확인해요)
     if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
       if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
-      RQ = RQ.filter(q => q.ws !== ws && !(q.acc === ws.acc.id));   // 같은 계정이 두 번 들어가지 않게
-      return rankVsBot({ ws, acc: ws.acc.id, name: String(m.name || ws.acc.nick || '').trim().slice(0, 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });   // 랭크전은 언제나 내 티어에 맞는 AI 와 1:1 (기다리지 않고 바로)
+      if (roomsFull()) return send(ws, { type: 'error', msg: FULL_MSG });
+      return rankVsBot({ ws, acc: ws.acc.id, name: ACC.cleanText(m.name || ws.acc.nick || '', 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });   // 랭크전은 언제나 내 티어에 맞는 AI 와 1:1 (기다리지 않고 바로)
     }
-    if (m.type === 'rqleave') { RQ = RQ.filter(q => q.ws !== ws); send(ws, { type: 'rq', n: 0, cancel: true }); return rqSend(); }
+    if (m.type === 'rqleave') return send(ws, { type: 'rq', n: 0, cancel: true });   // (대기열이 없어서 그냥 닫아요)
     if (ws.room && ws.room.ranked && ['mode', 'map', 'bot', 'start', 'team'].includes(m.type)) return;   // 랭크전 방: 모드 · 맵 · AI · 팀은 바꿀 수 없고, 시간이 되면 자동으로 시작해요
-    if (['auth', 'link', 'login', 'logout', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).then(() => { const r = ws.room; if (r && !r.game && rooms.has(r.code)) toRoom(r, roomMsg(r)); }).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
+    if (['auth', 'link', 'login', 'logout', 'logoutall', 'chpass', 'prof'].includes(m.type)) { accountMsg(ws, m).then(() => { const r = ws.room; if (r && !r.game && rooms.has(r.code)) toRoom(r, roomMsg(r)); }).catch(e => { console.error('account', m.type, e.message); send(ws, { type: 'accerr', op: m.type, msg: '서버 오류로 처리하지 못했어요. 잠시 뒤 다시 해 주세요' }); }); return; }
     const r0 = ws.room;
     if (r0 && r0.tour) {   // 토너먼트 진행 중: 대기실 조작은 막고, 게임 조작은 내가 뛰는 경기방으로 보내요
       if (['start', 'mode', 'map', 'tank', 'team', 'bot'].includes(m.type)) return;
@@ -1719,9 +1797,10 @@ wss.on('connection', (ws, req) => {
     }
     const lm = r0 && r0.tour && liveMatchOf(r0, ws.slot);
     const r = lm ? lm.room : r0;
-    const name = String(m.name || '').trim().slice(0, 8) || '플레이어';
+    const name = ACC.cleanText(m.name, 8) || '플레이어';
     const icon = ICONS.includes(m.icon) ? m.icon : ICONS[0];
 
+    if ((m.type === 'create' || m.type === 'solo') && !r && roomsFull()) return send(ws, { type: 'error', msg: FULL_MSG });
     if (m.type === 'create' && !r) {
       const code = newCode();
       const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null };
@@ -1738,8 +1817,9 @@ wss.on('connection', (ws, req) => {
       for (let k = 0; k < n; k++) addBot(nr, m.level);
       toRoom(nr, roomMsg(nr));
     } else if (m.type === 'join' && !r) {
-      const t = rooms.get(String(m.code || '').toUpperCase());
-      if (!t) return send(ws, { type: 'error', msg: '방을 찾을 수 없어요' });
+      if (joinBlocked(ws.ip)) return send(ws, { type: 'error', msg: '방 코드를 너무 여러 번 틀렸어요. 1분 뒤에 다시 해 주세요' });
+      const jc = String(m.code || '').toUpperCase().slice(0, 8), t = /^[A-Z]{4}$/.test(jc) ? rooms.get(jc) : null;
+      if (!t) { joinFail(ws.ip); return send(ws, { type: 'error', msg: '방을 찾을 수 없어요' }); }
       if (t.solo) return send(ws, { type: 'error', msg: '솔로 방에는 참가할 수 없어요' });
       if (t.ranked) return send(ws, { type: 'error', msg: '랭크전 방에는 코드로 들어갈 수 없어요' });
       if (t.game || t.tour || t.bo || t.sq) return send(ws, { type: 'error', msg: '이미 게임이 진행 중이에요' });
@@ -1816,7 +1896,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'fire') {
       doFire(r, ws.slot, m.angle, m.power);
     }
-  });
+  };
 
   ws.on('close', () => {   // 잠깐 끊긴 거면 자리를 GRACE_MS 동안 맡아 둬요 (같은 계정으로 다시 접속하면 그대로 이어서 해요)
     const r = ws.room, sl = r && r.slots[ws.slot];
