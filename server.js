@@ -162,7 +162,7 @@ const DRILL_TICK = 2, DRILL_N = 3, DRILL_MS = 850;   // 관통탄 드릴: 맞은
 const LASER_HIT = HIT_R * 1.9;     // 레이저 판정 범위: 기본 판정의 약 1.9배 (빔이 굵은 만큼 넓게)
 const MAX_CLIMB = 90;              // 한 걸음(6px)당 최대 오르막 높이 → 약 86° 경사까지 (거의 수직 절벽만 막혀요)
 const FIRE_R = 170, FIRE_MS = 3000, BURN_TICK = 500, BURN_DMG = 2;
-const PHX_REVIVE_HP = .5, PHX_FIRE_DMG = 1.5;   // 피닉스: 부활하면 체력은 최대 체력의 절반 · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.5 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
+const PHX_REVIVE_HP = .5, PHX_FIRE_DMG = 1.5;   // 피닉스: 부활하면 최대 체력이 절반(체력도 그만큼 가득) · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.5 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
 const FROST_R = 150, FROST_TURNS = 3;   // 냉각탄: 얼음 바닥 반경(px) / 얼음이 남아 있는 차례 수 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동 불가(발사는 가능)
 const ICE_GAP = 70, ICE_FUEL = 2;   // 얼음 바닥 위: 이동 간격 70ms(기본 30~40ms 대비 절반 속도) / 한 걸음당 연료 2배
 const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q) - f.y) < f.r);
@@ -446,7 +446,8 @@ function phoenixRise(g) {
     if (!p.on || p.tank !== 'phoenix' || p.hp > 0 || p.revived) return;
     p.lostFrac += Math.max(0, p.lastHp) / p.maxHp;   // 쓰러지기 전까지 입은 피해는 증강 지급 계산에 그대로 세요
     p.revived = true; p.revN = (p.revN | 0) + 1;
-    p.hp = p.lastHp = Math.max(1, Math.ceil(p.maxHp * PHX_REVIVE_HP));
+    p.maxHp = Math.max(1, Math.ceil(p.maxHp * PHX_REVIVE_HP));   // 부활하면 최대 체력 자체가 절반이 되고, 그 최대 체력만큼 가득 채워 일어나요
+    p.hp = p.lastHp = p.maxHp;
     p.frz = 0;
   });
 }
@@ -1075,7 +1076,8 @@ function applyAug(p, id) {   // 증강 하나를 붙이고 능력치·체력을 
   if (p.tank === 'rail') p.charge = Math.max(p.charge || 0, p.mods.charge0);   // 예열 코일: 바로 충전 1단계
   if (p.tank === 'intercept') p.ticket = p.turret ? 1 : 0;
   if (p.zero) { p.lastHp = p.hp; return; }   // 제로 포인트: 체력은 언제나 1
-  p.maxHp = 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + p.mods.hp - before));   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
+  const sc = p.revived ? PHX_REVIVE_HP : 1;   // 부활한 피닉스는 체력 증강도 절반만 받아요 (최대 체력이 절반이니까)
+  p.maxHp = p.revived ? Math.max(1, Math.ceil((100 + p.mods.hp) * sc)) : 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + Math.round((p.mods.hp - before) * sc)));   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
   const heal = FAUG.modsAt(id, FAUG.levelOf(p.aug, id)).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
   if (heal) p.hp = Math.min(p.maxHp, p.hp + heal);                            // 응급 수리: 즉시 회복
   p.lastHp = p.hp;                                                           // 증강으로 바뀐 체력은 '피해'로 세지 않아요
@@ -1103,7 +1105,7 @@ function finishAugment(r, g) {
   });
   g.phase = 'play'; endBusy(g);
   if (mid && (!g.players[g.turn].on || g.players[g.turn].hp <= 0)) advance(r, g.turn);   // 고르는 동안 차례인 사람이 나갔다면 넘겨요
-  g.fuel = fuelOf(g, g.turn);
+  g.fuel = g.frozen || liftOf(g, g.players[g.turn]) > 0 ? 0 : fuelOf(g, g.turn);   // 증강을 고르고 나서도 얼어붙은 · 떠 있는 탱크는 여전히 이동할 수 없어요
   toRoom(r, { type: 'augdone', picks: g.picks, lvs: Object.fromEntries(Object.entries(g.picks).map(([i, id]) => [i, FAUG.levelOf(g.players[i].aug, id)])) });
   toRoom(r, snapshot(r));
   if (mid && startMid(r, g)) return;   // 아직 못 받은 선택권이 남았으면 이어서 한 번 더
@@ -1575,7 +1577,7 @@ function destroyRoom(r) {   // 방을 닫고 남은 타이머를 모두 정리�
 
 function doMove(r, i, dir) {   // 한 걸음 이동 (성공하면 true)
   const g = r.game;
-  if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== i || g.fuel <= 0 || !dir) return false;
+  if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== i || g.frozen || g.fuel <= 0 || !dir) return false;   // 얼어붙은 탱크는 연료와 상관없이 이동 불가
   const p = g.players[i], icy = onIce(g, p), nx = p.x + dir * STEP;
   if (nx < 40 || nx > W - 40) return false;
   if (g.walls && g.walls.some(w => nx > w[0] && nx < w[1])) return false;   // 전용 맵의 벽 위로는 올라갈 수 없어요 (탱크마다 자기 칸에서 싸워요)
@@ -1885,7 +1887,7 @@ wss.on('connection', (ws, req) => {
       if (g && g.busy && !g.orderBusy && g.phase !== 'order' && g.phase !== 'augment' && g.phase !== 'swap' && (g.turn === ws.slot || (r.solo && isBot(r, g.turn)))) resolveShot(r, g);
     } else if (r && m.type === 'move') {
       const g = r.game, now = Date.now();
-      if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== ws.slot || g.fuel <= 0) return;
+      if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== ws.slot || g.frozen || g.fuel <= 0) return;
       const icy = onIce(g, g.players[ws.slot]);   // 얼음 위에서는 이동이 느려지고 연료를 더 써요
       if (now - (ws.lastMove || 0) < (icy ? ICE_GAP : 30)) return;
       ws.lastMove = now;
