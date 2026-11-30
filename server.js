@@ -221,10 +221,10 @@ const host = r => r.slots.findIndex(Boolean);
 const toRoom = (r, m) => { r.slots.forEach(s => s && send(s.ws, m)); if (r.watch) r.watch.forEach(w => send(w, m)); };   // 토너먼트 경기방은 관전자(watch)에게도 보내요
 const slotRp = s => (!s ? null : s.bot ? (s.rankRp != null ? s.rankRp : null) : s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null);   // 티어 표시용 점수 (랭크전 AI 는 내 티어에 맞춘 점수)
 const slotPl = s => (!s ? null : s.bot ? (s.rankRp != null ? 5 : null) : s.ws && s.ws.acc ? Math.min(5, s.ws.acc.placed | 0) : null);   // 배치고사 진행 (5 = 끝)
-const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament' });   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
+const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament', priv: !!r.priv, ready: r.slots.map((s, i) => !!s && (s.bot || i === host(r) || !!s.ready)) });   // ready: 준비 완료 (AI · 방장은 늘 준비)   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
 const listMsg = () => ({
   type: 'rooms',
-  rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked).map(r => ({
+  rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked && !r.priv).map(r => ({
     code: r.code, count: count(r), map: r.mapId, mode: r.mode, host: r.slots[host(r)].name, playing: !!r.game || !!r.tour,
   })),
 });
@@ -1843,9 +1843,19 @@ wss.on('connection', (ws, req) => {
       if (t.game || t.tour || t.bo || t.sq) return send(ws, { type: 'error', msg: '이미 게임이 진행 중이에요' });
       if (TWO_MODES.includes(t.mode) && count(t) >= 2) return send(ws, { type: 'error', msg: '2명 전용 모드라 더 들어갈 수 없어요' });
       if (!t.slots.includes(null)) return send(ws, { type: 'error', msg: '방이 가득 찼어요' });
+      if (t.kicked && (t.kicked.has('ip:' + ws.ip) || (ws.acc && t.kicked.has('id:' + ws.acc.id)))) return send(ws, { type: 'error', msg: '이 방에서 강퇴되어 다시 들어갈 수 없어요' });
       join(ws, t, name, icon);
     } else if (m.type === 'leave') {
       leave(ws); send(ws, listMsg());
+    } else if (r && m.type === 'priv' && !r.game && !r.solo && !r.ranked && ws.slot === host(r)) {   // 비공개 방: 방 목록에 안 보이고 코드로만 들어와요
+      r.priv = !!m.on; toRoom(r, roomMsg(r)); pushList();
+    } else if (r && m.type === 'kick' && !r.game && !r.tour && !r.solo && !r.ranked && ws.slot === host(r) && Number.isInteger(m.slot) && m.slot !== ws.slot) {   // 강퇴 (방장만 · 게임 시작 전)
+      const s = r.slots[m.slot];
+      if (s && !s.bot && s.ws) {
+        const tw = s.ws; r.kicked = r.kicked || new Set(); r.kicked.add('ip:' + tw.ip); if (tw.acc) r.kicked.add('id:' + tw.acc.id);
+        send(tw, { type: 'kicked', msg: '방장이 나를 방에서 내보냈어요' }); clearTimeout(s.goneT); s.gone = 0;
+        leave(tw); send(tw, listMsg());
+      }
     } else if (r && m.type === 'map' && !r.game && ws.slot === host(r)) {
       r.mapId = Math.max(0, Math.min(RANDOM_MAP, (+m.id) | 0));
       toRoom(r, roomMsg(r)); pushList();
@@ -1871,7 +1881,11 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'tank' && !r.game && isTank(m.kind)) {
       if (!tankOk(r.mode, m.kind)) return send(ws, { type: 'error', msg: ZERO_TANK_MSG });
       r.slots[ws.slot].tank = m.kind; toRoom(r, roomMsg(r));
+    } else if (r && m.type === 'ready' && !r.game && !r.solo) {   // 준비 완료 / 취소
+      const sl = r.slots[ws.slot]; if (sl) { sl.ready = !!m.on; toRoom(r, roomMsg(r)); }
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
+      if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
+      r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
       if (r.mode === 'team') {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });
