@@ -426,6 +426,14 @@
   .hc .ht{background:#fff;opacity:.85;width:100%;transition:width .8s ease .45s}
   .hc .hf{background:var(--hc,#3dff7a);box-shadow:0 0 8px var(--hc,#3dff7a);width:100%;transition:width .35s ease-out,background-color .3s}
   .hc .hb::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--seg,25%) - 1px),rgba(5,8,20,.85) calc(var(--seg,25%) - 1px) var(--seg,25%))}   /* 체력 25마다 눈금 (탱크 위 체력바와 같아요) · --seg 는 JS 가 최대 체력에 맞춰 정해요 */
+  .hc.burn{border-color:#ff8a1e;box-shadow:0 2px 8px #0009,0 0 14px rgba(255,120,30,.55),inset 0 0 12px rgba(255,120,30,.25)}
+  .hc.burn .hb{overflow:visible}
+  .hc.burn .hb .hf{background:linear-gradient(90deg,#d8320c,#ff7a1e 60%,#ffc23a);box-shadow:0 0 8px rgba(255,120,30,.8);animation:none}
+  .hc.burn .hb .hf::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent 0,rgba(255,240,180,.55) 50%,transparent 100%) no-repeat;background-size:30% 100%;animation:hshine 1.6s linear infinite}
+  .hc.burn .hb .hf::after{content:'';position:absolute;left:0;right:0;bottom:35%;height:300%;pointer-events:none;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12' viewBox='0 0 60 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23ffe08a' stop-opacity='0.85'/%3E%3Cstop offset='1' stop-color='%23ff6a1e' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 12 L0 8 C15.0 4 15.0 4 30.0 8 S45.0 12 60 8 L60 12 Z' fill='url(%23g)'/%3E%3C/svg%3E") 0 100%/70px 75% repeat-x,url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='12' viewBox='0 0 90 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23ff8a2a' stop-opacity='0.6'/%3E%3Cstop offset='1' stop-color='%23ff3a10' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 12 L0 8 C22.5 4 22.5 4 45.0 8 S67.5 12 90 8 L90 12 Z' fill='url(%23g)'/%3E%3C/svg%3E") 0 100%/110px 100% repeat-x;mix-blend-mode:screen;-webkit-mask:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 4px),transparent);mask:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 4px),transparent);animation:hwave1 5s linear infinite}
+  .hc.burn em{color:#ffd27a;text-shadow:0 0 8px #ff7a1e}
+  @keyframes hshine{0%{background-position:-40% 0}100%{background-position:140% 0}}
+  @keyframes hwave1{0%{background-position:0 100%,0 100%}100%{background-position:70px 100%,-110px 100%}}
   .hc[data-lv="1"]{--hc:#ffd23a}
   .hc[data-lv="2"]{--hc:#ff4d4d}
   .hc[data-lv="2"] .hf{animation:hlow .7s ease-in-out infinite}
@@ -3157,30 +3165,494 @@ BODY.shadow = function (o) {
 TK.phoenix = { acc: '#ff6a2a', acc2: '#ffd23a' }; TPK.phoenix = TPK.incendiary;
 BARREL.phoenix = function (o) { (o.rv ? BARREL.incendiary : BARREL.basic)(o); };
 BODY.phoenix = function (o) {
-  const k = o.k, rv = o.rv, t = o.now, flap = Math.sin(t / (rv ? 120 : 460) + o.i) * (rv ? 3.2 : 1.1);
-  C.save();   // 뒤쪽 깃털 날개 (차체보다 먼저 그려서 뒤에 깔려요)
-  for (let n = 0; n < 4; n++) {
-    const L = 11 + n * 4.5, rise = 3 + n * 4.5 + flap * (n + 1) * .5;
-    const gr = C.createLinearGradient(-10, -19, -10 - L, -19 - rise);
-    gr.addColorStop(0, rv ? k.acc : '#8a3a24'); gr.addColorStop(1, rv ? rgba(k.acc2, .9) : '#4a1d14');
-    C.fillStyle = gr; C.beginPath(); C.moveTo(-9, -18.5); C.quadraticCurveTo(-9 - L * .5, -19 - rise * 1.5, -9 - L, -17 - rise); C.quadraticCurveTo(-9 - L * .55, -17.5 - rise * .35, -9, -15.5); C.closePath(); C.fill();
+  const t = o.now;
+  if (!o.rv) {   // 부활 전: 잿빛 동체 · 접힌 채 식어 있는 깃털 · 꺼져 가는 불씨
+    const flap = Math.sin(t / 460 + o.i) * 1.1;
+    for (let n = 0; n < 4; n++) {
+      const L = 10 + n * 4, rise = 2 + n * 3.5 + flap * (n + 1) * .4;
+      const gr = C.createLinearGradient(-10, -19, -10 - L, -19 - rise); gr.addColorStop(0, '#6a4a3e'); gr.addColorStop(1, '#2e2220');
+      C.fillStyle = gr; C.beginPath(); C.moveTo(-9, -18.5); C.quadraticCurveTo(-9 - L * .5, -19 - rise * 1.3, -9 - L, -16 - rise); C.quadraticCurveTo(-9 - L * .55, -17 - rise * .3, -9, -15.5); C.closePath(); C.fill();
+    }
+    const k0 = o.k, c0 = [o.col, o.lite, o.edge]; o.k = { acc: '#9a6e58', acc2: '#5e463a' }; o.col = '#5f5450'; o.lite = '#8a7b72'; o.edge = '#2e2624';   // 잿빛으로 식은 차체
+    BODY.basic(o); o.k = k0; [o.col, o.lite, o.edge] = c0;
+    C.save(); C.globalCompositeOperation = 'lighter';
+    glow(-10, -19, 6, '#ff8a3a', .16 + .1 * Math.sin(t / 380 + o.i));
+    for (let n = 0; n < 3; n++) { const f = .5 + .5 * Math.sin(t / (300 + n * 70) + n * 2 + o.i); C.fillStyle = `rgba(255,110,40,${.25 * f})`; C.beginPath(); C.arc(-6 + n * 6, -12 + (n % 2) * 3, 1.1, 0, 7); C.fill(); }   // 갈라진 틈의 불씨
+    C.restore();
+    return;
+  }
+  // 부활 뒤: 금빛 · 주황으로 타오르는 동체 + 활짝 편 불꽃 날개 + 꼬리 불길 + 불꽃 볏 + 피어오르는 불씨
+  const k = o.k, flap = Math.sin(t / 130 + o.i);
+  C.save(); C.globalCompositeOperation = 'lighter';
+  const au = C.createRadialGradient(0, -14, 2, 0, -14, 34); au.addColorStop(0, `rgba(255,150,40,${.35 + .1 * flap})`); au.addColorStop(1, 'rgba(255,60,10,0)');   // 열기 오라
+  C.fillStyle = au; C.beginPath(); C.arc(0, -14, 34, 0, 7); C.fill();
+  for (let n = 0; n < 4; n++) {   // 꼬리 불길 (뒤쪽으로 흘러요)
+    const f = .75 + .25 * Math.sin(t / 70 + n * 1.7 + o.i), L = (14 + n * 5) * f, yy = -9 - n * 2.4;
+    const g = C.createLinearGradient(-14, yy, -14 - L, yy); g.addColorStop(0, 'rgba(255,230,140,.9)'); g.addColorStop(.5, 'rgba(255,120,30,.7)'); g.addColorStop(1, 'rgba(255,40,10,0)');
+    C.fillStyle = g; C.beginPath(); C.moveTo(-13, yy - 2.4); C.quadraticCurveTo(-14 - L * .6, yy - 4 + Math.sin(t / 90 + n) * 2, -14 - L, yy); C.quadraticCurveTo(-14 - L * .6, yy + 3, -13, yy + 2.4); C.fill();
   }
   C.restore();
-  BODY.incendiary(o);
-  if (rv) {
-    glow(-1, -21, 16, k.acc, .35 + .15 * Math.sin(t / 110 + o.i));
-    C.save(); C.globalCompositeOperation = 'lighter';
-    for (let n = 0; n < 3; n++) {   // 포탑 위 불꽃 왕관
-      const f = .7 + .3 * Math.sin(t / 80 + n * 2 + o.i), x = -4 + n * 4.5;
-      C.fillStyle = rgba(n === 1 ? k.acc2 : k.acc, .85); flame(x, -26, (n === 1 ? 5.2 : 3.6) * f); C.fill();
-    }
-    C.restore();
-  } else {
-    C.save(); C.globalCompositeOperation = 'lighter';   // 부활 전: 꺼져 가는 불씨가 깜빡여요
-    glow(-10, -19, 6, '#ff8a3a', .18 + .1 * Math.sin(t / 380 + o.i)); C.restore();
+  for (let n = 5; n >= 0; n--) {   // 불꽃 날개: 깃털 6장이 부채처럼 위·뒤로 활짝 펴져서 크게 퍼덕여요
+    const an = (28 + n * 19 + flap * 9) * Math.PI / 180, L = 15 + n * 2.6 + (n === 3 || n === 4 ? 5 : 0), bx = -6, by = -18;
+    const tx = bx - Math.cos(an) * L, ty = by - Math.sin(an) * L, nx = -Math.sin(an) * 4.2, ny = Math.cos(an) * 4.2;
+    const gr = C.createLinearGradient(bx, by, tx, ty); gr.addColorStop(0, '#fff3c0'); gr.addColorStop(.35, '#ffc23a'); gr.addColorStop(.8, '#ff6a1e'); gr.addColorStop(1, 'rgba(230,40,10,.35)');
+    C.fillStyle = gr; C.strokeStyle = 'rgba(150,30,5,.55)'; C.lineWidth = .8;
+    C.beginPath(); C.moveTo(bx, by); C.quadraticCurveTo((bx + tx) / 2 + nx, (by + ty) / 2 + ny, tx, ty); C.quadraticCurveTo((bx + tx) / 2 - nx * .5, (by + ty) / 2 - ny * .5, bx, by); C.fill(); C.stroke();
+    C.save(); C.globalCompositeOperation = 'lighter'; C.fillStyle = `rgba(255,${150 + n * 15},40,.6)`; flame(tx, ty + 1, 2 + .9 * Math.sin(t / 60 + n * 1.3)); C.fill(); C.restore();   // 깃털 끝 불꽃
   }
+  const c0 = [o.col, o.lite, o.edge]; o.col = '#ff6a1e'; o.lite = '#ffc04a'; o.edge = '#8a2408';   // 금빛 · 주황으로 타오르는 차체
+  BODY.incendiary(o); [o.col, o.lite, o.edge] = c0;
+  C.save(); C.globalCompositeOperation = 'lighter';
+  glow(-1, -21, 18, k.acc, .4 + .18 * Math.sin(t / 110 + o.i));
+  for (let n = 0; n < 5; n++) {   // 포탑 위 불꽃 볏 (가운데가 가장 높아요)
+    const f = .7 + .3 * Math.sin(t / 75 + n * 2 + o.i), x = -8 + n * 4;
+    C.fillStyle = n === 2 ? 'rgba(255,245,200,.95)' : rgba(n % 2 ? k.acc2 : k.acc, .85); flame(x, -25, (n === 2 ? 6.5 : n % 2 ? 5 : 3.6) * f); C.fill();
+  }
+  for (let n = 0; n < 7; n++) {   // 위로 피어오르는 불씨
+    const ph = (t / 1100 + n * .143 + o.i * .37) % 1, x = -12 + n * 4 + Math.sin(t / 300 + n * 2) * 3, y = -16 - ph * 42;
+    C.fillStyle = `rgba(255,${180 + (n % 3) * 25},${60 + (n % 2) * 40},${(1 - ph) * .9})`; C.beginPath(); C.arc(x, y, 1.6 * (1 - ph * .5), 0, 7); C.fill();
+  }
+  C.restore();
 };
 TK.escalation = { acc: '#ffb347', acc2: '#ff4d6a' }; TPK.escalation = TPK.basic; BARREL.escalation = BARREL.basic; BODY.escalation = BODY.basic;   // 에스컬레이션: 차체는 기본 탱크와 같고 포인트 색만 달라요
+// ===== 탱크 외형 2판: 탱크마다 개성에 맞는 차대(바퀴·궤도·호버·다리·고정대) + 차체 + 포신 =====
+// 기준: 오른쪽을 보는 탱크 · 땅이 y=0 · 위로 갈수록 y 가 작아져요 · 포신은 (8, -19.5) 에서 조준 방향으로 그려져요
+// 차체 기본색은 플레이어 색(o.col) · 포인트 색은 탱크마다(o.k.acc / o.k.acc2)
+(function () {
+  const P = pts => { const p = new Path2D(); pts.forEach(([x, y], k) => k ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+  const dark = '#0c0f19', metal = '#232a40';
+  const fillP = (p, fill, stroke, lw = 1.2) => { C.fillStyle = fill; C.fill(p); if (stroke) { C.lineWidth = lw; C.strokeStyle = stroke; C.stroke(p); } };
+  const circ = (x, y, r, fill, stroke, lw = 1) => { C.beginPath(); C.arc(x, y, r, 0, 7); C.fillStyle = fill; C.fill(); if (stroke) { C.lineWidth = lw; C.strokeStyle = stroke; C.stroke(); } };
+  const steel = (y0, y1) => lg(y0, y1, STEEL);
+  const T = o => o.now / 1000;
+
+  // ---------- 차대 ----------
+  function trk(o, x, w, h, n, opt = {}) {   // 궤도: 마디가 보이는 고무 궤도 · 윗면 반사광 · 테두리 있는 보기륜 · 도는 구동륜
+    const r = h / 2;
+    rr(x, -h, w, h, r); C.fillStyle = lg(-h, 0, [[0, '#262c40'], [.45, '#10131e'], [1, '#05070d']]); C.fill(); C.lineWidth = 1.3; C.strokeStyle = o.edge; C.stroke();
+    C.save(); rr(x, -h, w, h, r); C.clip();
+    C.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < w; k += 2.6) C.fillRect(x + k, -h, 1.2, h);   // 궤도 마디
+    C.fillStyle = 'rgba(255,255,255,.22)'; C.fillRect(x + r * .6, -h + .5, w - r * 1.2, .9);                // 윗면 반사광
+    C.restore();
+    for (let k = 0; k < n; k++) {
+      const wx = x + r + (w - 2 * r) * (n === 1 ? .5 : k / (n - 1)), end = k === 0 || k === n - 1, wr = end ? r * .8 : r * .66;
+      circ(wx, -r, wr, lg(-r - wr, -r + wr, [[0, '#3a4260'], [1, '#12162a']]), rgba(o.col, .95), 1.1);
+      circ(wx, -r, wr * .55, lg(-r - wr, -r + wr, [[0, shade(o.col, .35)], [1, shade(o.col, -.45)]]));
+      if (end && opt.sprocket !== false) { C.save(); C.translate(wx, -r); C.rotate(o.now / 400); C.fillStyle = o.lite; for (let j = 0; j < 6; j++) { C.rotate(Math.PI / 3); C.fillRect(wr * .3, -.45, wr * .55, .9); } C.restore(); }
+      circ(wx, -r, wr * .18, '#e8eeff');
+    }
+    if (opt.skirt) { rr(x + 2, -h - 3, w - 4, 5, 2); C.fillStyle = lg(-h - 3, -h + 2, [[0, shade(o.col, .3)], [1, shade(o.col, -.5)]]); C.fill(); C.lineWidth = 1; C.strokeStyle = o.lite; C.stroke(); for (let k = 0; k < 5; k++) { const sx = x + 6 + k * (w - 12) / 4; C.fillStyle = rgba('#000', .35); C.fillRect(sx, -h - 2, 1, 3); circ(sx + 2.4, -h - .6, .6, o.lite); } }
+  }
+  function tires(o, xs, r, y = 0) {   // 큰 고무 바퀴 (장갑차)
+    xs.forEach(x => { circ(x, y - r, r, '#141824', o.edge, 1.4); circ(x, y - r, r * .55, steel(y - r * 1.6, y), null); circ(x, y - r, r * .2, o.col); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + o.now / 500; C.fillStyle = '#2a3048'; C.fillRect(x + Math.cos(a) * r * .8 - .6, y - r + Math.sin(a) * r * .8 - .6, 1.2, 1.2); } });
+  }
+  function hover(o, x, w, col) {   // 호버: 바닥 추진기에서 빛이 뿜어져요 (바퀴 없음)
+    const f = .6 + .4 * Math.sin(o.now / 90 + o.i);
+    C.save(); C.globalCompositeOperation = 'lighter';
+    const g = C.createLinearGradient(0, -5, 0, 3); g.addColorStop(0, rgba(col, .8 * f)); g.addColorStop(1, rgba(col, 0));
+    C.fillStyle = g; [x + 6, x + w / 2, x + w - 6].forEach(cx => { C.beginPath(); C.moveTo(cx - 5, -4); C.lineTo(cx + 5, -4); C.lineTo(cx + 3, 2.5); C.lineTo(cx - 3, 2.5); C.fill(); });
+    C.restore();
+    rr(x, -7.5, w, 4, 2); C.fillStyle = metal; C.fill(); C.lineWidth = 1; C.strokeStyle = o.edge; C.stroke();
+    [x + 6, x + w / 2, x + w - 6].forEach(cx => { rr(cx - 4, -5, 8, 2.2, 1); C.fillStyle = rgba(col, .6 + .4 * f); C.fill(); });
+  }
+  function legs(o, col) {   // 기계 다리 4개: 무릎이 꺾인 거미 다리 · 걸음에 맞춰 살짝 움직여요
+    const t = o.now / 260 + o.i;
+    [[-17, 1], [-8, -1], [8, 1], [17, -1]].forEach(([hx, ph], k) => {
+      const lift = Math.max(0, Math.sin(t + k * 1.6)) * 1.4, kx = hx + (hx < 0 ? -5 : 5), ky = -11 - lift, fx = hx + (hx < 0 ? -3 : 3);
+      C.lineCap = 'round'; C.strokeStyle = o.edge; C.lineWidth = 4.4; C.beginPath(); C.moveTo(hx, -9); C.lineTo(kx, ky); C.lineTo(fx, -lift * .4); C.stroke();
+      C.strokeStyle = shade(o.col, -.15); C.lineWidth = 2.6; C.beginPath(); C.moveTo(hx, -9); C.lineTo(kx, ky); C.lineTo(fx, -lift * .4); C.stroke();
+      circ(kx, ky, 1.8, col || o.lite); C.fillStyle = metal; C.fillRect(fx - 2.4, -1.4 - lift * .4, 4.8, 1.6);
+    });
+  }
+  function outrig(o) {   // 고정대: 바퀴 대신 땅에 박은 지지대 4개 (움직일 수 없는 포대)
+    [[-21, -12], [-9, -6], [9, 6], [21, 12]].forEach(([fx, hx]) => { C.strokeStyle = o.edge; C.lineWidth = 3.2; C.lineCap = 'round'; C.beginPath(); C.moveTo(hx, -8); C.lineTo(fx, -1.5); C.stroke(); C.strokeStyle = steel(-8, 0); C.lineWidth = 1.8; C.beginPath(); C.moveTo(hx, -8); C.lineTo(fx, -1.5); C.stroke(); C.fillStyle = metal; C.fillRect(fx - 3.5, -1.8, 7, 1.8); });
+    rr(-14, -10.5, 28, 4.5, 1.5); C.fillStyle = metal; C.fill(); C.lineWidth = 1; C.strokeStyle = o.edge; C.stroke();
+  }
+  function springs(o, xs) {   // 스프링 바퀴: 공 바퀴가 코일 위에서 통통 튀어요
+    xs.forEach((x, k) => {
+      const b = Math.abs(Math.sin(o.now / 230 + k * 1.3 + o.i)) * 2.2, top = -12, bot = -6 + b * .3;
+      C.strokeStyle = o.k.acc; C.lineWidth = 1.4; C.beginPath(); for (let j = 0; j <= 6; j++) { const y = top + (bot - top) * j / 6; C.lineTo(x + (j % 2 ? 2.6 : -2.6), y); } C.stroke();
+      circ(x, -4.6 + b * .2, 4.6, lg(-9, 0, [[0, shade(o.k.acc2, .4)], [1, shade(o.k.acc2, -.4)]]), o.edge, 1.2);
+      circ(x - 1.4, -6.2, 1.2, 'rgba(255,255,255,.7)');
+    });
+  }
+  function gloss(o, path, y0, y1, seams) {   // 금속 광택: 윗부분 반사광 · 아랫부분 그늘 · 테두리 빛 · 이음선 · 리벳
+    C.save(); C.clip(path);
+    const h = y1 - y0;
+    C.fillStyle = lg(y0, y0 + h * .45, [[0, 'rgba(255,255,255,.13)'], [1, 'rgba(255,255,255,0)']]); C.fillRect(-40, y0, 80, h * .45);
+    C.fillStyle = lg(y1 - h * .35, y1, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,10,.35)']]); C.fillRect(-40, y1 - h * .35, 80, h * .35);
+    if (seams) { C.strokeStyle = 'rgba(0,0,0,.28)'; C.lineWidth = .7; seams.forEach(sx => { C.beginPath(); C.moveTo(sx, y0); C.lineTo(sx - 1, y1); C.stroke(); }); C.strokeStyle = 'rgba(255,255,255,.12)'; seams.forEach(sx => { C.beginPath(); C.moveTo(sx + .8, y0); C.lineTo(sx - .2, y1); C.stroke(); }); }
+    C.restore();
+    C.save(); C.lineWidth = .8; C.strokeStyle = 'rgba(255,255,255,.32)'; C.setLineDash([]); C.clip(path); C.beginPath(); C.rect(-40, y0 - 2, 80, 2.6); C.clip(); C.stroke(path); C.restore();   // 윗면 테두리 빛
+  }
+  const HF2 = [.14, -.1, -.5], TF2 = [.26, -.02, -.42];   // 대비를 키운 명암 (윗면은 밝게, 아랫면은 깊게)
+  const hullP = (o, path, y0, y1) => {
+    paint(o, path, y0, y1, HF2);
+    const h = y1 - y0, mid = y0 + h * .6;
+    C.save(); C.clip(path);
+    C.fillStyle = lg(mid, y1, [[0, shade(o.col, -.55)], [1, shade(o.col, -.8)]]); C.fillRect(-40, mid, 80, y1 - mid);   // 아래쪽 장갑 띠 (어두운 두 톤 도색)
+    C.fillStyle = 'rgba(255,255,255,.06)'; for (let k = -24; k < 26; k += 3) C.fillRect(k, mid + 1.4, 1.4, y1 - mid - 1.6);   // 장갑 띠의 결
+    C.save(); C.globalCompositeOperation = 'lighter'; const f = .7 + .3 * Math.sin(o.now / 500 + o.i);   // 두 톤 경계의 네온 선
+    C.fillStyle = rgba(o.k.acc, .85 * f); C.fillRect(-40, mid - .55, 80, 1.1); C.fillStyle = rgba(o.k.acc, .25 * f); C.fillRect(-40, mid - 1.8, 80, 3.6); C.restore();
+    C.restore();
+    gloss(o, path, y0, y1, [-9, 4]);
+    for (const rx of [-16, -12, 12, 16]) circ(rx, y0 + 1.8, .55, 'rgba(255,255,255,.6)');   // 리벳
+    C.fillStyle = 'rgba(0,0,0,.45)'; for (let k = 0; k < 3; k++) C.fillRect(-19 + k * 2, y0 + 2.6, 1, Math.min(3, h * .3));   // 뒤쪽 환기구
+  };
+  const turP = (o, path, y0, y1) => {
+    paint(o, path, y0, y1, TF2); gloss(o, path, y0, y1, null);
+    C.save(); C.clip(path); C.fillStyle = 'rgba(0,0,0,.3)'; C.fillRect(-30, y1 - 1.8, 60, 1.8);   // 포탑 아래 그늘
+    C.globalCompositeOperation = 'lighter'; C.fillStyle = rgba(o.k.acc, .5); C.fillRect(-30, y1 - 2.6, 60, .8); C.restore();   // 포탑 테두리 네온
+  };
+
+  const stripe = (x, y, w, h, c) => { C.fillStyle = c; C.fillRect(x, y, w, h); };
+  const hazard = (x, y, w, h, c1 = '#ffd23a', c2 = '#14141c') => { C.save(); C.beginPath(); C.rect(x, y, w, h); C.clip(); C.fillStyle = c2; C.fillRect(x, y, w, h); C.fillStyle = c1; for (let k = -h; k < w; k += 5) { C.beginPath(); C.moveTo(x + k, y + h); C.lineTo(x + k + h, y); C.lineTo(x + k + h + 2.5, y); C.lineTo(x + k + 2.5, y + h); C.fill(); } C.restore(); };
+
+  const B = {}, R = {};   // B: 차체 · R: 포신
+
+  // 기본탄: 균형 잡힌 정통 전차 — 둥근 포탑 · 별 마크 · 포구 제퇴기
+  B.basic = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -12], [-17, -15.5], [15, -15.5], [22, -10.5], [22, -8]]), -15.5, -8); lamp(19, -12.5); turP(o, new Path2D('M-11 -15.5C-11 -22 -6 -25 1 -25C9 -25 13 -21 13 -15.5Z'), -25, -15.5);
+    C.fillStyle = o.k.acc; C.save(); C.translate(-3, -20); C.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.3 : 3, a = -Math.PI / 2 + k * Math.PI / 5; C.lineTo(Math.cos(a) * r, Math.sin(a) * r); } C.fill(); C.restore();
+    C.strokeStyle = o.edge; C.lineWidth = 1; C.beginPath(); C.moveTo(-8, -27); C.lineTo(-10, -34); C.stroke(); };
+  R.basic = o => { C.fillStyle = steel(-2.6, 2.6); C.fillRect(0, -2.4, 19, 4.8); C.fillStyle = '#2a2f44'; C.fillRect(5, -2.9, 1.6, 5.8); C.fillStyle = steel(-3.6, 3.6); C.fillRect(18, -3.4, 4, 6.8); C.fillStyle = dark; C.fillRect(19.2, -3.4, .8, 6.8); };
+
+  // 소이탄: 화염방사 전차 — 등에 연료통 2개 · 넓은 노즐 · 점화 불꽃
+  B.incendiary = o => { trk(o, -22, 44, 8.5, 5); hullP(o, P([[-20, -8], [-20, -13], [-14, -16], [16, -16], [22, -11], [22, -8]]), -16, -8);
+    for (const x of [-19, -12.5]) { rr(x, -27, 6, 11.5, 3); C.fillStyle = lg(-27, -15.5, [[0, '#ff9a5a'], [.5, '#d8360c'], [1, '#6a1404']]); C.fill(); C.lineWidth = 1; C.strokeStyle = '#3a0a02'; C.stroke(); hazard(x + .5, -22, 5, 2.2); }
+    C.strokeStyle = '#a8a8b8'; C.lineWidth = 1.4; C.beginPath(); C.moveTo(-9, -24); C.quadraticCurveTo(-3, -28, 2, -22); C.stroke();   // 연료관
+    turP(o, P([[-6, -16], [-4, -22], [8, -22], [12, -16]]), -22, -16);
+    for (let k = 0; k < 3; k++) { C.fillStyle = k === 1 ? o.k.acc2 : o.k.acc; flame(-4 + k * 7, -9.5, 2.2); C.fill(); C.fillStyle = 'rgba(255,240,180,.8)'; flame(-4 + k * 7, -9.5, 1); C.fill(); } };   // 차체 옆 불꽃 무늬
+  R.incendiary = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 13, 4); C.fillStyle = '#3a3f54'; for (let k = 0; k < 3; k++) C.fillRect(3 + k * 3.4, -2.6, 1.2, 5.2);
+    C.fillStyle = lg(-4, 4, [[0, '#ffb070'], [1, '#8a2a08']]); C.beginPath(); C.moveTo(13, -2.4); C.lineTo(20, -4.2); C.lineTo(20, 4.2); C.lineTo(13, 2.4); C.fill();
+    C.save(); C.globalCompositeOperation = 'lighter'; const f = .7 + .3 * Math.sin(o.now / 60 + o.i); C.fillStyle = rgba(o.k.acc2, .9); C.save(); C.translate(21, 0); C.rotate(Math.PI / 2); flame(0, 0, 2.6 * f); C.fill(); C.restore(); glow(21, 0, 6, o.k.acc, .5); C.restore(); };
+
+  // 집속탄: 다연장 로켓 — 포탑 대신 로켓 발사 상자(4×2)가 조준 방향으로 돌아가요
+  B.cluster = o => { trk(o, -22, 44, 8.5, 5); hullP(o, P([[-21, -8], [-21, -14], [-18, -16], [18, -16], [22, -12], [22, -8]]), -16, -8); hazard(-18, -13.5, 30, 3);
+    rr(2, -21, 12, 5.5, 1.5); C.fillStyle = metal; C.fill(); C.lineWidth = 1; C.strokeStyle = o.edge; C.stroke(); C.fillStyle = '#9aa6c2'; C.fillRect(-14, -21, 2, 5); };
+  R.cluster = o => { rr(-4, -6.5, 22, 13, 2); C.fillStyle = lg(-6.5, 6.5, [[0, shade(o.col, .35)], [1, shade(o.col, -.45)]]); C.fill(); C.lineWidth = 1.2; C.strokeStyle = o.lite; C.stroke();
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const y = -3.2 + r * 6.4, x = 0 + c * 4.6; circ(x + 2, y, 2, dark); circ(x + 2, y, 1.1, c % 2 ? o.k.acc : '#ff4d4d'); }
+    C.fillStyle = o.k.acc; C.fillRect(-4, -7.5, 22, 1.2); };
+
+  // 유도탄: 레이더 장갑차 — 큰 바퀴 3개 · 등의 회전 레이더 · 미사일 레일
+  B.homing = o => { tires(o, [-14, 0, 14], 5.2); hullP(o, P([[-22, -8], [-21, -14], [-14, -17], [14, -17], [23, -11], [22, -8]]), -17, -8);
+    C.fillStyle = rgba(o.k.acc, .85); C.fillRect(-12, -13, 22, 1.5);
+    C.save(); C.translate(-12, -22); const sw = Math.cos(o.now / 500 + o.i); C.scale(sw, 1); C.fillStyle = lg(-6, 6, [[0, '#e6f4ff'], [1, '#6a8ab0']]); C.beginPath(); C.ellipse(0, 0, 6.5, 4, 0, 0, 7); C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); C.restore();
+    C.strokeStyle = o.edge; C.lineWidth = 1.6; C.beginPath(); C.moveTo(-12, -17); C.lineTo(-12, -21); C.stroke(); beacon(o, -12, -22, o.k.acc);
+    turP(o, P([[0, -17], [2, -21], [12, -21], [14, -17]]), -21, -17); };
+  R.homing = o => { C.fillStyle = metal; C.fillRect(-1, 1.8, 20, 2); C.fillStyle = '#eef3ff'; rr(1, -2.4, 16, 4.2, 2); C.fill(); C.fillStyle = '#ff4d4d'; C.beginPath(); C.moveTo(17, -2.4); C.lineTo(22, -.3); C.lineTo(17, 1.8); C.fill();
+    C.fillStyle = o.k.acc; C.beginPath(); C.moveTo(2, -2.4); C.lineTo(-1, -4.6); C.lineTo(5, -2.4); C.fill(); C.beginPath(); C.moveTo(2, 1.8); C.lineTo(-1, 4); C.lineTo(5, 1.8); C.fill(); glow(20, -.3, 4, o.k.acc, .5 + .3 * Math.sin(o.now / 120)); };
+
+  // 광폭탄: 육중한 중전차 — 넓은 궤도 + 옆 장갑판 · 볼트 박힌 상자 포탑 · 굵고 짧은 포신
+  B.heavy = o => { trk(o, -25, 50, 10, 7, { skirt: true }); hullP(o, P([[-24, -10], [-24, -16], [-20, -19], [18, -19], [25, -13], [25, -10]]), -19, -10);
+    turP(o, P([[-15, -19], [-13, -28], [10, -28], [15, -23], [15, -19]]), -28, -19); C.fillStyle = rgba('#000', .3); C.fillRect(-13, -24, 26, 1);
+    for (let k = 0; k < 4; k++) circ(-11 + k * 6.5, -26, .9, o.lite); rr(-20, -33, 9, 5, 1); C.fillStyle = metal; C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); stripe(-19, -31, 7, 1.2, o.k.acc); };
+  R.heavy = o => { C.fillStyle = steel(-4, 4); C.fillRect(0, -3.8, 17, 7.6); C.fillStyle = '#2a2f44'; C.fillRect(4, -4.4, 2.4, 8.8); C.fillRect(9, -4.4, 1.4, 8.8);
+    rr(16, -5.2, 6, 10.4, 1.2); C.fillStyle = steel(-5, 5); C.fill(); C.fillStyle = dark; for (let k = 0; k < 3; k++) C.fillRect(17.2 + k * 1.6, -4.2, .8, 8.4); };
+
+  // 관통탄: 굴착 전차 — 쐐기 차체 · 포신 자리에 회전하는 드릴
+  B.pierce = o => { trk(o, -22, 44, 8.5, 5); hullP(o, P([[-21, -8], [-21, -13], [-16, -16], [10, -16], [23, -9], [22, -8]]), -16, -8); hazard(-18, -12, 18, 2.6, o.k.acc);
+    turP(o, P([[-10, -16], [-7, -23], [6, -23], [11, -16]]), -23, -16); circ(-4, -19.5, 1.6, o.k.acc2); };
+  R.pierce = o => { C.fillStyle = steel(-3, 3); C.fillRect(0, -2.6, 8, 5.2); C.save(); C.translate(8, 0); C.beginPath(); C.moveTo(0, -4.4); C.lineTo(15, 0); C.lineTo(0, 4.4); C.closePath(); C.fillStyle = lg(-4.4, 4.4, [[0, '#f4f7ff'], [.5, '#a8b4d0'], [1, '#4b556e']]); C.fill(); C.clip();
+    const ph = (o.now / 60) % 4; C.strokeStyle = o.k.acc; C.lineWidth = 1.3; for (let k = -2; k < 6; k++) { const x = k * 4 + ph; C.beginPath(); C.moveTo(x, -5); C.lineTo(x + 3, 5); C.stroke(); } C.restore(); };
+
+  // 레이저: 호버 고속정 — 낮은 쐐기 차체 · 빛 줄 · 끝에 프리즘 결정
+  B.laser = o => { hover(o, -22, 44, o.k.acc); hullP(o, P([[-22, -7.5], [-19, -12], [10, -14], [24, -9], [22, -7.5]]), -14, -7.5);
+    C.save(); C.globalCompositeOperation = 'lighter'; C.strokeStyle = rgba(o.k.acc, .85); C.lineWidth = 1; C.beginPath(); C.moveTo(-18, -10); C.lineTo(16, -11); C.stroke(); C.restore();
+    turP(o, P([[-6, -13], [-2, -19], [10, -19], [13, -13]]), -19, -13); C.fillStyle = rgba(o.k.acc, .7); C.fillRect(0, -17.5, 8, 1.6); };
+  R.laser = o => { C.fillStyle = steel(-1.6, 1.6); C.fillRect(0, -1.4, 17, 2.8); C.fillStyle = metal; for (let k = 0; k < 3; k++) C.fillRect(4 + k * 4, -2.4, 1.2, 4.8);
+    const f = .6 + .4 * Math.sin(o.now / 100 + o.i); C.save(); C.translate(20, 0); C.rotate(o.now / 900); C.fillStyle = rgba(o.k.acc, .9); C.beginPath(); C.moveTo(0, -4); C.lineTo(3, 0); C.lineTo(0, 4); C.lineTo(-3, 0); C.fill(); C.fillStyle = 'rgba(255,255,255,.8)'; C.beginPath(); C.moveTo(0, -4); C.lineTo(1, 0); C.lineTo(-3, 0); C.fill(); C.restore(); glow(20, 0, 8, o.k.acc, .45 * f); };
+
+  // 융단 폭격: 지휘 차량 — 앞은 바퀴 · 뒤는 궤도(하프트랙) · 안테나 3개 · 경광등
+  B.carpet = o => { trk(o, -22, 26, 8, 4); tires(o, [14], 5); hullP(o, P([[-21, -8], [-21, -18], [-2, -18], [4, -14], [22, -13], [22, -8]]), -18, -8);
+    C.fillStyle = rgba('#a8e0ff', .7); C.fillRect(-1, -16, 5, 3.4); C.fillStyle = o.k.acc; C.fillRect(-20, -12, 18, 1.6);
+    [-18, -14, -10].forEach((x, k) => { C.strokeStyle = o.edge; C.lineWidth = 1; C.beginPath(); C.moveTo(x, -18); C.lineTo(x + (k - 1), -28 - k * 2); C.stroke(); });
+    beacon(o, -6, -20, '#ff3a3a'); turP(o, P([[3, -14], [4, -19], [12, -19], [13, -14]]), -19, -14); };
+  R.carpet = o => { C.fillStyle = steel(-2.4, 2.4); C.fillRect(0, -2.2, 12, 4.4); rr(11, -3.2, 5, 6.4, 1.4); C.fillStyle = '#ff5a3c'; C.fill(); C.fillStyle = dark; C.fillRect(15, -2, 1, 4); glow(16, 0, 5, '#ff5a3c', .4 + .3 * Math.sin(o.now / 150)); };
+
+  // 범퍼: 통통 튀는 공 탱크 — 코일 스프링 공 바퀴 · 동글동글 거품 차체 · 공 포탑
+  B.bumper = o => { springs(o, [-14, 0, 14]); hullP(o, new Path2D('M-20 -11C-22 -19 -12 -21 0 -21C12 -21 22 -19 20 -11C18 -8 -18 -8 -20 -11Z'), -21, -9);
+    C.fillStyle = 'rgba(255,255,255,.35)'; C.beginPath(); C.ellipse(-8, -18, 6, 1.6, -.1, 0, 7); C.fill();
+    const b = Math.sin(o.now / 230 + o.i) * .8; circ(2, -24 + b, 6.5, lg(-31, -17, [[0, shade(o.col, .5)], [1, shade(o.col, -.35)]]), o.lite, 1.2); circ(0, -26 + b, 1.8, 'rgba(255,255,255,.7)'); };
+  R.bumper = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 12, 4); rr(11, -3, 3, 6, 1); C.fillStyle = metal; C.fill(); const b = Math.abs(Math.sin(o.now / 200 + o.i)) * 1.5; circ(17 + b, 0, 3.6, o.k.acc2, o.edge, 1); circ(16 + b, -1.2, 1, 'rgba(255,255,255,.8)'); };
+
+  // 스나이퍼: 엎드린 저격 전차 — 아주 낮은 차체 · 위장망 · 길고 가는 포신 + 조준경 + 양각대
+  B.sniper = o => { trk(o, -23, 46, 7, 6); hullP(o, P([[-22, -7], [-22, -11], [-18, -13], [18, -13], [23, -9], [23, -7]]), -13, -7);
+    const leaf = ['#3a5a2a', '#5a7a34', '#2a4220']; for (let k = 0; k < 9; k++) { C.fillStyle = leaf[k % 3]; C.beginPath(); C.ellipse(-19 + k * 4.4, -13 + (k % 2) * 1.2, 3, 1.6, k * .5, 0, 7); C.fill(); }
+    turP(o, P([[-6, -13], [-4, -18], [10, -18], [12, -13]]), -18, -13); circ(-14, -14, 1.2, '#ff3a3a'); };
+  R.sniper = o => { C.fillStyle = steel(-1.3, 1.3); C.fillRect(0, -1.2, 32, 2.4); C.fillStyle = '#2a2f44'; C.fillRect(30, -1.8, 4, 3.6);
+    rr(4, -5.6, 10, 2.8, 1.4); C.fillStyle = metal; C.fill(); circ(14, -4.2, 1.6, rgba(o.k.acc, .9)); C.fillStyle = o.edge; C.fillRect(7, -3, 1, 2);
+    C.strokeStyle = metal; C.lineWidth = 1; C.beginPath(); C.moveTo(22, 1); C.lineTo(20, 5); C.moveTo(22, 1); C.lineTo(24, 5); C.stroke(); };
+
+  // 레일건: 축전 전차 — 등에 충전 셀(충전 단계만큼 빛나요) · 두 줄 레일 포신
+  B.rail = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -14], [-16, -17], [16, -17], [22, -12], [22, -8]]), -17, -8);
+    for (let k = 0; k < 3; k++) { const on = (o.charge || 0) > k; rr(-19 + k * 5, -25, 4, 8, 1); C.fillStyle = on ? rgba(o.k.acc, .95) : '#1a2036'; C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); if (on) glow(-17 + k * 5, -21, 6, o.k.acc, .45); }
+    turP(o, P([[-2, -17], [0, -23], [12, -23], [14, -17]]), -23, -17); };
+  R.rail = o => { const c = Math.min(3, o.charge || 0); C.fillStyle = steel(-4, -1.6); C.fillRect(0, -4.2, 24, 2.2); C.fillStyle = steel(1.6, 4); C.fillRect(0, 2, 24, 2.2);
+    C.save(); C.globalCompositeOperation = 'lighter'; C.fillStyle = rgba(o.k.acc, .25 + c * .22); C.fillRect(1, -2, 23, 4); C.restore();
+    for (let k = 0; k < 4; k++) { rr(3 + k * 5, -5.2, 2.2, 10.4, 1); C.fillStyle = k < c + 1 ? '#c87a3a' : '#5a3a2a'; C.fill(); } };
+
+  // 중력탄: 원반 호버 — 공중에 뜬 원반 차체 · 포탑 위 짐벌 고리 안에서 도는 검은 구슬
+  B.gravity = o => { hover(o, -20, 40, o.k.acc); hullP(o, new Path2D('M-22 -10C-22 -14 -10 -16 0 -16C10 -16 22 -14 22 -10C22 -8 -22 -8 -22 -10Z'), -16, -8);
+    const t = T(o), cx = -2, cy = -25; C.save(); C.translate(cx, cy); C.rotate(t * .8); C.strokeStyle = o.k.acc; C.lineWidth = 1.6; C.beginPath(); C.ellipse(0, 0, 9, 3.2, 0, 0, 7); C.stroke(); C.rotate(Math.PI / 2); C.strokeStyle = o.k.acc2; C.beginPath(); C.ellipse(0, 0, 9, 3.2, 0, 0, 7); C.stroke(); C.restore();
+    glow(cx, cy, 14, o.k.acc, .35); circ(cx, cy, 4.6, '#05030c', rgba(o.k.acc, .9), 1.2); C.strokeStyle = o.edge; C.lineWidth = 2; C.beginPath(); C.moveTo(cx, -16); C.lineTo(cx, cy + 5); C.stroke(); };
+  R.gravity = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 14, 4); for (let k = 0; k < 3; k++) { const s = (o.now / 400 + k / 3) % 1; C.strokeStyle = rgba(o.k.acc, 1 - s); C.lineWidth = 1.2; C.beginPath(); C.ellipse(14 + s * 6, 0, 1.4 + s, 3 + s * 2.2, 0, 0, 7); C.stroke(); } circ(14, 0, 2.2, '#05030c', o.k.acc); };
+
+  // 일렉트로: 테슬라 전차 — 애자 위 테슬라 코일 · 사방으로 튀는 전기 · 구리 코일 포신
+  B.electro = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -13], [-16, -16], [16, -16], [22, -11], [22, -8]]), -16, -8);
+    hazard(-18, -12.5, 34, 2.4, o.k.acc); for (let k = 0; k < 3; k++) { rr(-15 + k * 2, -19 - k * 2.5, 6 - k * 2, 2.5, 1); C.fillStyle = '#e6eef8'; C.fill(); }
+    circ(-12, -27, 3.4, lg(-30, -24, [[0, '#fff'], [1, o.k.acc]]), o.edge, 1);
+    if (Math.sin(o.now / 70 + o.i * 3) > .2) { C.save(); C.globalCompositeOperation = 'lighter'; C.strokeStyle = rgba(o.k.acc, .95); C.lineWidth = 1.1; for (let k = 0; k < 3; k++) { const a = o.now / 50 + k * 2.1; C.beginPath(); C.moveTo(-12, -27); for (let j = 1; j <= 3; j++) C.lineTo(-12 + Math.cos(a) * j * 3 + Math.sin(o.now / 20 + j) * 1.4, -27 + Math.sin(a) * j * 3); C.stroke(); } C.restore(); }
+    turP(o, P([[-1, -16], [1, -22], [12, -22], [14, -16]]), -22, -16); };
+  R.electro = o => { C.fillStyle = steel(-2, 2); C.fillRect(0, -1.8, 19, 3.6); for (let k = 0; k < 6; k++) { rr(3 + k * 2.6, -3.4, 1.6, 6.8, .8); C.fillStyle = '#d8843a'; C.fill(); } circ(20, 0, 2.4, o.k.acc); glow(20, 0, 6, o.k.acc, .5 + .4 * Math.sin(o.now / 60)); };
+
+  // 그라인더: 공사 중장비 — 노랑·검정 경고 도색 · 차체 앞에서 돌아가는 큰 톱날
+  B.grinder = o => { trk(o, -22, 40, 8.5, 5); hullP(o, P([[-21, -8], [-21, -15], [-17, -18], [10, -18], [14, -12], [14, -8]]), -18, -8); hazard(-19, -14, 28, 3.4);
+    sawP(C, 18, -10, 7, 10, o.now / 160, 2.4); C.fillStyle = steel(-19, -1); C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); circ(18, -10, 2.2, o.k.acc, o.edge);
+    turP(o, P([[-12, -18], [-10, -23], [2, -23], [5, -18]]), -23, -18); beacon(o, -16, -25, '#ffb020'); };
+  R.grinder = o => { C.fillStyle = steel(-3, 3); C.fillRect(0, -2.8, 14, 5.6); C.fillStyle = '#ffd23a'; C.fillRect(4, -3.2, 2, 6.4); C.fillRect(9, -3.2, 2, 6.4); rr(13, -3.6, 4, 7.2, 1); C.fillStyle = metal; C.fill(); };
+
+  // 냉각탄: 설원 전차 — 앞쪽 눈 쟁기 · 차체에 서리 · 등에 얼음 결정 · 고드름 포신
+  B.frost = o => { trk(o, -22, 42, 8.5, 5); hullP(o, P([[-21, -8], [-21, -13], [-16, -16], [15, -16], [20, -11], [20, -8]]), -16, -8);
+    C.fillStyle = steel(-12, 0); C.beginPath(); C.moveTo(20, -12); C.quadraticCurveTo(27, -8, 24, 0); C.lineTo(20, 0); C.closePath(); C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke();
+    C.fillStyle = 'rgba(230,248,255,.75)'; for (let k = 0; k < 7; k++) { C.beginPath(); C.moveTo(-19 + k * 5.4, -16); C.lineTo(-17 + k * 5.4, -16); C.lineTo(-18 + k * 5.4, -13.5 - (k % 2)); C.fill(); }
+    turP(o, P([[-9, -16], [-7, -22], [6, -22], [10, -16]]), -22, -16);
+    [[-15, 9], [-11, 13], [-7, 8]].forEach(([x, h]) => { C.fillStyle = lg(-16 - h, -16, [[0, '#ffffff'], [1, rgba(o.k.acc, .8)]]); C.beginPath(); C.moveTo(x - 2, -16); C.lineTo(x, -16 - h); C.lineTo(x + 2, -16); C.fill(); }); glow(-11, -24, 9, o.k.acc, .3); };
+  R.frost = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 12, 4); C.fillStyle = lg(-3, 3, [[0, '#ffffff'], [1, o.k.acc]]); C.beginPath(); C.moveTo(11, -3.2); C.lineTo(22, 0); C.lineTo(11, 3.2); C.fill(); C.strokeStyle = 'rgba(255,255,255,.8)'; C.lineWidth = .8; C.beginPath(); C.moveTo(12, 0); C.lineTo(20, 0); C.stroke(); glow(20, 0, 5, o.k.acc, .4); };
+
+  // 흡혈탄: 고딕 전차 — 가시 바퀴 · 등에 접힌 박쥐 날개 · 붉은 눈 · 송곳니 포구
+  B.vampire = o => { trk(o, -22, 44, 8.5, 6); C.fillStyle = '#c8c8d8'; for (let k = 0; k < 9; k++) { C.beginPath(); C.moveTo(-20 + k * 5, -8.5); C.lineTo(-18.5 + k * 5, -11); C.lineTo(-17 + k * 5, -8.5); C.fill(); }
+    const fl = Math.sin(o.now / 400 + o.i) * 1.5; C.fillStyle = lg(-30, -14, [[0, '#8a1030'], [1, '#2a0410']]); C.beginPath(); C.moveTo(-8, -16); C.lineTo(-14, -28 - fl); C.lineTo(-17, -22); C.lineTo(-21, -27 - fl); C.lineTo(-22, -19); C.lineTo(-26, -21 - fl * .5); C.lineTo(-20, -14); C.closePath(); C.fill(); C.strokeStyle = '#ff3a5a'; C.lineWidth = .8; C.stroke();
+    hullP(o, P([[-21, -8], [-21, -13], [-16, -16], [16, -16], [22, -11], [22, -8]]), -16, -8); C.fillStyle = '#8a1030'; C.fillRect(-18, -12, 36, 1.6);
+    turP(o, P([[-9, -16], [-7, -23], [-1, -25], [5, -23], [10, -16]]), -25, -16); for (const x of [-3, 2]) { glow(x, -20, 3.5, '#ff2a4a', .7); circ(x, -20, .9, '#ff5a7a'); } };
+  R.vampire = o => { C.fillStyle = lg(-2.4, 2.4, [[0, '#8a8aa0'], [1, '#2a2a3a']]); C.fillRect(0, -2.2, 17, 4.4); C.fillStyle = '#8a1030'; C.fillRect(5, -2.6, 2, 5.2); C.fillStyle = '#f4f4ff'; C.beginPath(); C.moveTo(16, -2.4); C.lineTo(20, -1); C.lineTo(16, -.6); C.moveTo(16, 2.4); C.lineTo(20, 1); C.lineTo(16, .6); C.fill(); glow(18, 0, 4, '#ff2a4a', .35); };
+
+  // 물폭탄: 소방 장갑차 — 큰 바퀴 · 등에 물탱크 드럼 · 물대포 노즐에서 물방울
+  B.water = o => { tires(o, [-14, 0, 14], 5.2); hullP(o, P([[-22, -8], [-22, -15], [-18, -17], [16, -17], [23, -12], [22, -8]]), -17, -8);
+    rr(-20, -26, 18, 9, 4.5); C.fillStyle = lg(-26, -17, [[0, '#c8f0ff'], [.5, o.k.acc], [1, '#0a3a6a']]); C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); C.fillStyle = 'rgba(255,255,255,.5)'; C.fillRect(-17, -24.5, 12, 1.2);
+    for (let k = 0; k < 3; k++) { C.fillStyle = metal; C.fillRect(-19 + k * 7, -26.5, 1.4, 10); }
+    turP(o, P([[0, -17], [2, -22], [12, -22], [14, -17]]), -22, -17); C.fillStyle = '#ff3a3a'; C.fillRect(-14, -14, 26, 1.4); };
+  R.water = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 14, 4); C.fillStyle = '#c87a3a'; rr(13, -3, 6, 6, 1.5); C.fill(); C.fillStyle = metal; C.fillRect(18, -1.6, 3, 3.2);
+    const d = (o.now / 500 + o.i) % 1; circ(21 + d * 2, 1 + d * 5, 1.2 * (1 - d * .5), rgba(o.k.acc, 1 - d)); };
+
+  // 섀도우: 스텔스 거미 — 다리 4개로 걷는 각진 스텔스 차체 · 가장자리 보랏빛 · 날카로운 포신
+  B.shadow = o => { legs(o, o.k.acc); const p = P([[-22, -10], [-15, -17], [12, -18], [24, -11], [12, -8], [-14, -8]]); C.fillStyle = lg(-18, -8, [[0, '#2a2440'], [1, '#0a0812']]); C.fill(p); C.lineWidth = 1.3; C.strokeStyle = rgba(o.k.acc, .9); C.stroke(p);
+    C.strokeStyle = rgba(o.col, .8); C.lineWidth = 1; C.beginPath(); C.moveTo(-15, -17); C.lineTo(-5, -12); C.lineTo(12, -18); C.stroke();
+    const tp = P([[-8, -17], [-3, -24], [8, -23], [12, -18]]); C.fillStyle = '#1a1628'; C.fill(tp); C.strokeStyle = rgba(o.k.acc, .9); C.stroke(tp); glow(3, -20.5, 5, o.k.acc, .5 + .3 * Math.sin(o.now / 300)); C.fillStyle = o.k.acc; C.fillRect(0, -21, 6, 1.2); };
+  R.shadow = o => { const p = P([[0, -2.4], [16, -1.2], [22, 0], [16, 1.2], [0, 2.4]]); C.fillStyle = '#1a1628'; C.fill(p); C.strokeStyle = rgba(o.k.acc, .9); C.lineWidth = 1; C.stroke(p); glow(21, 0, 4, o.k.acc, .5); };
+
+  // 고폭탄: 고정 포대 — 바퀴 없이 지지대 4개로 땅에 박혀 있어요 · 큰 곡사포
+  B.explosive = o => { outrig(o); hullP(o, P([[-16, -10], [-16, -16], [-12, -19], [12, -19], [16, -16], [16, -10]]), -19, -10);
+    hazard(-14, -14, 28, 2.6, o.k.acc); for (let k = 0; k < 3; k++) { rr(-15 + k * 4, -25, 3, 6, 1.5); C.fillStyle = lg(-25, -19, [[0, '#ffd06a'], [1, '#8a5a1a']]); C.fill(); C.fillStyle = '#ff3a3a'; C.fillRect(-15 + k * 4, -25, 3, 1.5); }
+    circ(8, -19.5, 6, lg(-26, -14, [[0, shade(o.col, .4)], [1, shade(o.col, -.4)]]), o.lite, 1.2); };
+  R.explosive = o => { C.fillStyle = steel(-3.4, 3.4); C.fillRect(0, -3.2, 27, 6.4); C.fillStyle = '#2a2f44'; for (let k = 0; k < 3; k++) C.fillRect(6 + k * 6, -3.8, 1.6, 7.6); rr(26, -4.4, 5, 8.8, 1.2); C.fillStyle = steel(-4.4, 4.4); C.fill(); C.fillStyle = dark; C.fillRect(30, -3.4, 1, 6.8); };
+
+  // 요격탄: 대공 전차 — 쌍열 포신 · 회전하는 대공 레이더 · 설치할 터렛 표시등
+  B.intercept = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -13], [-16, -16], [16, -16], [22, -11], [22, -8]]), -16, -8);
+    turP(o, P([[-6, -16], [-4, -23], [12, -23], [14, -16]]), -23, -16);
+    C.save(); C.translate(-14, -24); C.rotate(o.now / 300); C.strokeStyle = o.k.acc; C.lineWidth = 1.4; C.beginPath(); C.moveTo(-5, 0); C.lineTo(5, 0); C.stroke(); C.fillStyle = o.k.acc; C.fillRect(-5, -1.4, 2, 2.8); C.fillRect(3, -1.4, 2, 2.8); C.restore(); C.strokeStyle = o.edge; C.lineWidth = 1.4; C.beginPath(); C.moveTo(-14, -16); C.lineTo(-14, -24); C.stroke();
+    circ(9, -26, 1.6, o.ticket ? o.k.acc : '#3a4058'); if (o.ticket) glow(9, -26, 5, o.k.acc, .6); };
+  R.intercept = o => { for (const y of [-3, 1.2]) { C.fillStyle = steel(y, y + 2); C.fillRect(0, y, 21, 1.9); C.fillStyle = metal; C.fillRect(19, y - .3, 3, 2.5); } C.fillStyle = metal; C.fillRect(2, -3.6, 3, 7.2); };
+
+  // 플라즈마: 반응로 호버 — 차체 창으로 보이는 맥박치는 반응로 · 세 갈래 방출기
+  B.plasma = o => { hover(o, -22, 44, o.k.acc); hullP(o, P([[-22, -7.5], [-20, -14], [-14, -16], [14, -16], [22, -11], [22, -7.5]]), -16, -7.5);
+    const f = .6 + .4 * Math.sin(o.now / 150 + o.i); rr(-12, -14, 16, 4, 2); C.fillStyle = '#12061a'; C.fill(); C.save(); C.globalCompositeOperation = 'lighter'; C.fillStyle = rgba(o.k.acc, .5 + .5 * f); rr(-11, -13.2, 14 * f, 2.4, 1.2); C.fill(); C.restore();
+    turP(o, new Path2D('M-8 -16C-8 -24 0 -26 4 -26C10 -26 13 -22 13 -16Z'), -26, -16); glow(3, -21, 8, o.k.acc, .4 * f); circ(3, -21, 2.6, rgba(o.k.acc, .95)); };
+  R.plasma = o => { C.fillStyle = steel(-2.4, 2.4); C.fillRect(0, -2.2, 13, 4.4); C.fillStyle = metal; [-1, 1].forEach(s => { C.beginPath(); C.moveTo(12, s * 1.5); C.lineTo(20, s * 5.5); C.lineTo(21, s * 4.5); C.lineTo(14, s * .5); C.fill(); }); C.fillRect(12, -1, 9, 2);
+    const f = .6 + .4 * Math.sin(o.now / 80 + o.i); glow(19, 0, 7, o.k.acc, .6 * f); circ(19, 0, 1.8, '#fff'); };
+
+  // 에코: 음향 보행기 — 다리 4개 · 스피커 상자 차체(울리는 우퍼) · 나팔 포신에서 퍼지는 음파
+  B.echo = o => { legs(o, o.k.acc); rr(-18, -21, 36, 12, 3); C.fillStyle = lg(-21, -9, [[0, shade(o.col, .3)], [1, shade(o.col, -.5)]]); C.fill(); C.lineWidth = 1.3; C.strokeStyle = o.lite; C.stroke();
+    const pump = 1 + .08 * Math.sin(o.now / 70 + o.i); for (const [x, r] of [[-10, 4.4], [2, 3]]) { circ(x, -15, r * pump, '#111520', o.edge, 1); circ(x, -15, r * .45 * pump, rgba(o.k.acc, .9)); }
+    C.fillStyle = rgba(o.k.acc, .8); for (let k = 0; k < 4; k++) C.fillRect(9 + k * 2, -18 + (k % 2), 1.2, 5 - (k % 2) * 2); };
+  R.echo = o => { C.fillStyle = steel(-1.8, 1.8); C.fillRect(0, -1.6, 10, 3.2); C.fillStyle = lg(-6, 6, [[0, shade(o.k.acc, .4)], [1, shade(o.k.acc, -.4)]]); C.beginPath(); C.moveTo(9, -2); C.lineTo(19, -6.5); C.lineTo(19, 6.5); C.lineTo(9, 2); C.fill(); C.fillStyle = dark; C.beginPath(); C.ellipse(19, 0, 1.4, 6, 0, 0, 7); C.fill();
+    for (let k = 0; k < 2; k++) { const s = (o.now / 700 + k / 2) % 1; C.strokeStyle = rgba(o.k.acc, .8 * (1 - s)); C.lineWidth = 1.2; C.beginPath(); C.arc(19, 0, 4 + s * 8, -.8, .8); C.stroke(); } };
+
+  // 엘리먼트: 원소 전차 — 포탑 둘레를 4원소 구슬이 돌고, 지금 고른 원소 구슬이 크게 빛나요
+  B.element = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -13], [-16, -15.5], [15, -15.5], [22, -10.5], [22, -8]]), -15.5, -8);
+    turP(o, new Path2D('M-11 -15.5C-11 -23 -5 -25 1 -25C8 -25 11 -21 11 -15.5Z'), -25, -15.5);
+    const cur = typeof elemOf === 'function' ? elemOf(o.i) | 0 : 0, t = T(o);
+    ELEM.forEach((e, k) => { const a = t * 1.4 + k * Math.PI / 2, x = Math.cos(a) * 15, y = -22 + Math.sin(a) * 4.5, big = k === cur; if (Math.sin(a) < 0 && !big) C.globalAlpha = .55; glow(x, y, big ? 8 : 4, e.c, big ? .6 : .3); circ(x, y, big ? 2.8 : 1.8, e.c, e.c2, .8); C.globalAlpha = 1; }); };
+  R.element = o => { const cur = typeof elemOf === 'function' ? ELEM[elemOf(o.i) | 0] : ELEM[0]; C.fillStyle = lg(-2, 2, [[0, '#d8b88a'], [1, '#6a4a2a']]); C.fillRect(0, -1.6, 16, 3.2); C.fillStyle = metal; C.fillRect(13, -3, 2, 6);
+    C.save(); C.translate(19, 0); C.rotate(o.now / 600); C.fillStyle = cur.c; C.beginPath(); C.moveTo(0, -3.6); C.lineTo(3, 0); C.lineTo(0, 3.6); C.lineTo(-3, 0); C.fill(); C.restore(); glow(19, 0, 6, cur.c, .5); };
+
+  // 분열탄: 마디 전차 — 차체에 분리되는 포드 3개 · 끝이 세 갈래로 갈라지는 포신
+  B.splitter = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-22, -8], [-22, -12], [-17, -15.5], [15, -15.5], [22, -10.5], [22, -8]]), -15.5, -8);
+    const t = T(o); for (let k = 0; k < 3; k++) { const gap = .5 + .5 * Math.sin(t * 2 + k), x = -18 + k * 6.5; rr(x, -21 - gap, 5.5, 5.5, 1.2); C.fillStyle = k === 1 ? o.k.acc2 : o.k.acc; C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke(); }
+    turP(o, P([[-1, -15.5], [1, -21], [12, -21], [14, -15.5]]), -21, -15.5); };
+  R.splitter = o => { C.fillStyle = steel(-2.2, 2.2); C.fillRect(0, -2, 11, 4); const sp = .6 + .4 * Math.sin(o.now / 300 + o.i); [-1, 0, 1].forEach(s => { C.save(); C.translate(11, 0); C.rotate(s * .22 * sp); C.fillStyle = steel(-1.2, 1.2); C.fillRect(0, -1.1, 10, 2.2); C.fillStyle = s ? o.k.acc : o.k.acc2; C.fillRect(8.5, -1.5, 2, 3); C.restore(); }); };
+
+  // 에스컬레이션: 단계 전차 — 차체에 올라가는 화살표 · 늘어나는 망원 포신
+  B.escalation = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -12], [-17, -15.5], [14, -15.5], [22, -10.5], [22, -8]]), -15.5, -8);
+    for (let k = 0; k < 3; k++) { C.fillStyle = k === 2 ? o.k.acc2 : o.k.acc; C.beginPath(); C.moveTo(-17 + k * 7, -9.5); C.lineTo(-14 + k * 7, -13.5); C.lineTo(-11 + k * 7, -9.5); C.lineTo(-12.5 + k * 7, -9.5); C.lineTo(-14 + k * 7, -11.5); C.lineTo(-15.5 + k * 7, -9.5); C.fill(); }
+    turP(o, P([[-11, -15.5], [-9, -22], [9, -22], [13, -15.5]]), -22, -15.5); };
+  R.escalation = o => { const ext = 1.5 + 1.5 * Math.sin(o.now / 500 + o.i); C.fillStyle = steel(-3, 3); C.fillRect(0, -2.8, 9, 5.6); C.fillStyle = steel(-2.3, 2.3); C.fillRect(8, -2.2, 6 + ext, 4.4); C.fillStyle = steel(-1.7, 1.7); C.fillRect(13 + ext, -1.6, 6 + ext, 3.2); C.fillStyle = o.k.acc; C.fillRect(8, -2.6, 1, 5.2); C.fillRect(13 + ext, -2, 1, 4); };
+
+  // ===== 3판: 집속탄 · 융단 폭격 · 범퍼 · 중력탄 · 섀도우 · 에코 · 플라즈마 · 고폭탄 =====
+  // 집속탄: 다연장 로켓 차량 — 앞 운전석 + 뒤 유압 받침대 위 6연장 로켓 포드 (탄두가 보여요)
+  B.cluster = o => { trk(o, -23, 46, 8.5, 6); hullP(o, P([[-22, -8], [-22, -15], [-6, -15], [-4, -13], [16, -13], [23, -10], [23, -8]]), -15, -8);
+    const cab = P([[11, -13], [12, -20], [19, -20], [22, -13]]); turP(o, cab, -20, -13); C.fillStyle = lg(-19, -15, [[0, '#cfefff'], [1, '#3a6a9a']]); C.fill(P([[13, -15], [13.6, -18.6], [18.5, -18.6], [20.5, -15]]));
+    for (let k = 0; k < 3; k++) { rr(-20 + k * 5, -19.5, 4.4, 4.5, 1); C.fillStyle = lg(-19.5, -15, [[0, '#7a8a5a'], [1, '#3a4428']]); C.fill(); C.strokeStyle = dark; C.lineWidth = .7; C.stroke(); C.fillStyle = '#ffd23a'; C.fillRect(-19.4 + k * 5, -17.6, 3.2, .8); }
+    C.strokeStyle = steel(-20, -12); C.lineWidth = 2.4; C.beginPath(); C.moveTo(2, -13); C.lineTo(8, -19.5); C.stroke(); circ(8, -19.5, 2.4, metal, o.lite, 1); };
+  R.cluster = o => { rr(-3, -7, 20, 14, 2.2); C.fillStyle = lg(-7, 7, [[0, shade(o.col, .25)], [.5, shade(o.col, -.15)], [1, shade(o.col, -.6)]]); C.fill(); C.lineWidth = 1.2; C.strokeStyle = o.lite; C.stroke();
+    C.fillStyle = 'rgba(255,255,255,.15)'; C.fillRect(-2, -6.4, 18, 1.4);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const y = -3.4 + r * 6.8, x = 4 + c * 5; circ(x, y, 2.5, dark); C.fillStyle = '#d8dce8'; C.fillRect(x + 1, y - 1.3, 8 - c * 2, 2.6); C.fillStyle = (r + c) % 2 ? '#ff4d4d' : o.k.acc; C.beginPath(); C.moveTo(x + 9 - c * 2, y - 1.3); C.lineTo(x + 11.5 - c * 2, y); C.lineTo(x + 9 - c * 2, y + 1.3); C.fill(); }
+    hazard(-3, 6, 20, 1.6); };
+
+  // 융단 폭격: 공습 관제 차량 — 큰 위성 접시 · 등에 접어 실은 공격 드론 · 신호탄 박격포
+  B.carpet = o => { trk(o, -23, 46, 8.5, 6); hullP(o, P([[-22, -8], [-22, -14], [-18, -17], [16, -17], [23, -11], [23, -8]]), -17, -8);
+    C.save(); C.translate(-9, -21); C.fillStyle = lg(-4, 3, [[0, '#d8e0f0'], [1, '#5a6480']]); C.beginPath(); C.moveTo(-11, 0); C.lineTo(0, -2.2); C.lineTo(11, 0); C.lineTo(0, 1.6); C.closePath(); C.fill();   // 접힌 드론 날개
+    C.beginPath(); C.moveTo(-3, -.4); C.lineTo(-6, -4); C.lineTo(-4, -.4); C.fill(); C.fillStyle = '#2a3048'; rr(-4, -1.6, 9, 3, 1.5); C.fill(); C.fillStyle = rgba(o.k.acc, .9); C.fillRect(3, -.8, 1.6, 1.2); C.restore();
+    C.strokeStyle = metal; C.lineWidth = 1.2; C.beginPath(); C.moveTo(-9, -17); C.lineTo(-9, -19.5); C.stroke();
+    C.save(); C.translate(14, -24); C.rotate(-.5 + Math.sin(o.now / 900 + o.i) * .25); C.fillStyle = lg(-6, 6, [[0, '#eef3ff'], [1, '#7a86a8']]); C.beginPath(); C.ellipse(0, 0, 2.2, 6.5, 0, -Math.PI / 2, Math.PI / 2); C.fill(); C.strokeStyle = o.edge; C.lineWidth = .8; C.stroke();
+    C.strokeStyle = '#9aa6c2'; C.beginPath(); C.moveTo(0, 0); C.lineTo(5, 0); C.stroke(); circ(5, 0, 1, '#ff3a3a'); C.restore();
+    C.strokeStyle = metal; C.lineWidth = 1.6; C.beginPath(); C.moveTo(14, -17); C.lineTo(14, -24); C.stroke(); beacon(o, 19.5, -18.5, '#ff3a3a');
+    turP(o, P([[1, -17], [3, -22], [11, -22], [12, -17]]), -22, -17); };
+  R.carpet = o => { rr(0, -3.6, 11, 7.2, 1.6); C.fillStyle = steel(-3.6, 3.6); C.fill(); C.fillStyle = '#2a2f44'; C.fillRect(3, -4, 1.4, 8); rr(10, -4.6, 3, 9.2, 1); C.fillStyle = metal; C.fill();
+    C.fillStyle = '#ff5a3c'; C.fillRect(12.4, -2.6, 2.4, 5.2); C.fillStyle = '#fff1c0'; C.fillRect(14.6, -1.2, 1, 2.4); glow(15, 0, 6, '#ff5a3c', .45 + .3 * Math.sin(o.now / 140)); };
+
+  // 범퍼: 비치볼 탱크 — 줄무늬 큰 공 차체가 풍선 바퀴 두 개 위에서 출렁 · 아코디언 스프링 포
+  B.bumper = o => { const b = Math.abs(Math.sin(o.now / 260 + o.i)) * 1.6;
+    for (const x of [-12, 12]) { circ(x, -6, 6, lg(-12, 0, [[0, '#4a4f66'], [1, '#14172a']]), o.edge, 1.3); circ(x, -6, 3.2, lg(-9, -3, [[0, shade(o.k.acc2, .45)], [1, shade(o.k.acc2, -.3)]])); circ(x - 1.2, -7.4, .9, 'rgba(255,255,255,.7)'); }
+    C.save(); C.translate(0, -18 - b); C.scale(1 + b * .02, 1 - b * .02);
+    C.beginPath(); C.arc(0, 0, 11, 0, 7); C.save(); C.clip();
+    const cs = [o.col, '#ffffff', o.k.acc2, '#ffffff', shade(o.col, -.2), '#ffd23a']; for (let k = 0; k < 6; k++) { C.fillStyle = cs[k]; C.beginPath(); C.moveTo(0, 0); C.arc(0, 0, 12, k * Math.PI / 3 + o.now / 1500, (k + 1) * Math.PI / 3 + o.now / 1500); C.fill(); }
+    const sh = C.createRadialGradient(-4, -4, 1, 0, 0, 12); sh.addColorStop(0, 'rgba(255,255,255,.45)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,20,.45)'); C.fillStyle = sh; C.fillRect(-12, -12, 24, 24); C.restore();
+    C.lineWidth = 1.3; C.strokeStyle = o.edge; C.stroke(); circ(0, 0, 2.6, '#fff', o.edge, 1); C.restore();
+    C.strokeStyle = metal; C.lineWidth = 2; C.beginPath(); C.moveTo(-12, -6); C.lineTo(-5, -10); C.moveTo(12, -6); C.lineTo(5, -10); C.stroke(); };
+  R.bumper = o => { const s = 1 + .15 * Math.sin(o.now / 180 + o.i); C.fillStyle = metal; C.fillRect(0, -2.2, 3, 4.4);
+    for (let k = 0; k < 5; k++) { const x = 3 + k * 2.4 * s; C.fillStyle = k % 2 ? shade(o.k.acc, -.3) : o.k.acc; C.beginPath(); C.moveTo(x, -3.4); C.lineTo(x + 1.2 * s, -2.4); C.lineTo(x + 2.4 * s, -3.4); C.lineTo(x + 2.4 * s, 3.4); C.lineTo(x + 1.2 * s, 2.4); C.lineTo(x, 3.4); C.fill(); }
+    const tx = 3 + 12 * s + 3; circ(tx, 0, 3.4, lg(-3.4, 3.4, [[0, shade(o.k.acc2, .4)], [1, shade(o.k.acc2, -.4)]]), o.edge, 1); circ(tx - 1, -1.2, .9, 'rgba(255,255,255,.8)'); };
+
+  // 중력탄: 특이점 호버 — 두꺼운 고리 차체 한가운데 검은 특이점 · 주위를 도는 파편 · 세 갈래 수렴 포
+  B.gravity = o => { hover(o, -18, 36, o.k.acc); const t = T(o), cx = 0, cy = -17;
+    C.save(); C.translate(cx, cy); C.scale(1, .42); C.fillStyle = lg(-13, 13, [[0, shade(o.col, .3)], [.5, shade(o.col, -.2)], [1, shade(o.col, -.65)]]); C.beginPath(); C.arc(0, 0, 21, 0, 7); C.arc(0, 0, 9, 0, 7, true); C.fill('evenodd'); C.lineWidth = 2.4; C.strokeStyle = o.lite; C.beginPath(); C.arc(0, 0, 21, 0, 7); C.stroke();
+    C.save(); C.globalCompositeOperation = 'lighter'; C.strokeStyle = rgba(o.k.acc, .8); C.lineWidth = 2; C.beginPath(); C.arc(0, 0, 15, t * 2, t * 2 + 4); C.stroke(); C.restore(); C.restore();
+    glow(cx, cy - 2, 16, o.k.acc, .45); const ad = C.createRadialGradient(cx, cy - 2, 0, cx, cy - 2, 9); ad.addColorStop(0, '#000'); ad.addColorStop(.55, '#000'); ad.addColorStop(.7, rgba(o.k.acc2, .9)); ad.addColorStop(1, rgba(o.k.acc, 0)); C.fillStyle = ad; C.beginPath(); C.arc(cx, cy - 2, 9, 0, 7); C.fill();
+    for (let k = 0; k < 6; k++) { const a = t * (1.6 + k * .2) + k, r = 12 + (k % 3) * 2.5, x = cx + Math.cos(a) * r, y = cy - 2 + Math.sin(a) * r * .38; if (Math.sin(a) < 0) C.globalAlpha = .5; C.fillStyle = k % 2 ? '#c8cde0' : o.k.acc2; C.fillRect(x - .9, y - .9, 1.8, 1.8); C.globalAlpha = 1; } };
+  R.gravity = o => { C.fillStyle = steel(-2, 2); C.fillRect(0, -1.8, 9, 3.6); C.fillStyle = metal; [-1, 0, 1].forEach(sd => { C.beginPath(); C.moveTo(8, sd * 2.6 - 1); C.lineTo(18, sd * 1.2 - .6); C.lineTo(18, sd * 1.2 + .6); C.lineTo(8, sd * 2.6 + 1); C.fill(); });
+    for (let k = 0; k < 3; k++) { const s = (o.now / 500 + k / 3) % 1; C.strokeStyle = rgba(o.k.acc, s); C.lineWidth = 1.1; C.beginPath(); C.arc(20, 0, 7 - s * 6, 0, 7); C.stroke(); } circ(20, 0, 2.2, '#000', o.k.acc, 1.2); };
+
+  // 섀도우: 스텔스 전차 — 각진 면(패싯) 낮은 차체 · 반쯤 투명하게 일렁이는 광학 위장 · 보랏빛 모서리
+  B.shadow = o => { const cl = .72 + .2 * Math.sin(o.now / 700 + o.i); C.save(); C.globalAlpha = cl;
+    trk(o, -22, 44, 7.5, 5, { sprocket: false });
+    const hull = P([[-23, -7.5], [-16, -15], [6, -16.5], [24, -9], [20, -7.5]]); C.fillStyle = lg(-16, -7, [[0, '#2c2648'], [1, '#08060f']]); C.fill(hull);
+    C.fillStyle = 'rgba(255,255,255,.07)'; C.fill(P([[-16, -15], [6, -16.5], [0, -11]])); C.fillStyle = 'rgba(0,0,0,.35)'; C.fill(P([[-23, -7.5], [0, -11], [20, -7.5]]));
+    C.strokeStyle = rgba(o.k.acc, .95); C.lineWidth = 1.2; C.stroke(hull); C.strokeStyle = rgba(o.col, .7); C.lineWidth = .8; C.beginPath(); C.moveTo(-16, -15); C.lineTo(0, -11); C.lineTo(6, -16.5); C.moveTo(0, -11); C.lineTo(24, -9); C.stroke();
+    const tur = P([[-6, -16], [-1, -23], [11, -22.5], [14, -17]]); C.fillStyle = lg(-23, -16, [[0, '#3a3260'], [1, '#120e20']]); C.fill(tur); C.strokeStyle = rgba(o.k.acc, .95); C.lineWidth = 1.1; C.stroke(tur);
+    C.globalCompositeOperation = 'lighter'; C.fillStyle = rgba(o.k.acc, .9); C.fillRect(2, -20.4, 7, 1); glow(5, -20, 6, o.k.acc, .4);
+    const sy = ((o.now / 25) % 30) - 26; C.save(); C.clip(hull); C.fillStyle = rgba(o.k.acc, .25); C.fillRect(-24, sy, 48, 1.6); C.restore();   // 위장막이 훑고 지나가는 줄
+    C.restore();
+    for (let k = 0; k < 3; k++) { const ph = (o.now / 1400 + k / 3 + o.i * .2) % 1; C.fillStyle = `rgba(90,60,140,${.35 * (1 - ph)})`; C.beginPath(); C.arc(-20 - ph * 8, -8 - ph * 10, 2 + ph * 4, 0, 7); C.fill(); } };   // 뒤로 흩어지는 어둠 연기
+  R.shadow = o => { const p = P([[0, -2.2], [12, -1.6], [15, -2.4], [24, -.6], [24, .6], [15, 2.4], [12, 1.6], [0, 2.2]]); C.fillStyle = lg(-2.4, 2.4, [[0, '#3a3260'], [1, '#0c0a16']]); C.fill(p); C.strokeStyle = rgba(o.k.acc, .9); C.lineWidth = .9; C.stroke(p);
+    for (let k = 0; k < 3; k++) { C.fillStyle = dark; C.fillRect(16 + k * 2.4, -1, 1, 2); } glow(24, 0, 4, o.k.acc, .5); };
+
+  // 에코: 음향 전차 — 포탑 대신 큰 우퍼 스피커 · 차체 옆 이퀄라이저 막대가 춤춰요 · 나팔 음파포
+  B.echo = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -14], [-16, -17], [16, -17], [22, -12], [22, -8]]), -17, -8);
+    rr(-19, -16, 14, 4.6, 1); C.fillStyle = '#0a0d18'; C.fill(); for (let k = 0; k < 7; k++) { const hgt = 1 + 3.2 * Math.abs(Math.sin(o.now / (120 + k * 23) + k * 1.3 + o.i)); C.fillStyle = hgt > 3.4 ? '#ff4d6a' : hgt > 2.4 ? '#ffd23a' : o.k.acc; C.fillRect(-18.3 + k * 1.9, -11.8 - hgt, 1.3, hgt); }
+    rr(-5, -29, 16, 13, 2.5); C.fillStyle = lg(-29, -16, [[0, '#2a3048'], [1, '#0c0f1c']]); C.fill(); C.lineWidth = 1.2; C.strokeStyle = o.lite; C.stroke();
+    const pump = 1 + .1 * Math.sin(o.now / 65 + o.i); circ(3, -22.5, 5.4, '#05070e', rgba(o.k.acc, .7), 1); circ(3, -22.5, 3.6 * pump, lg(-26, -19, [[0, '#3a4058'], [1, '#141828']])); circ(3, -22.5, 1.5 * pump, o.k.acc);
+    for (let k = 0; k < 2; k++) { const s = (o.now / 600 + k / 2) % 1; C.strokeStyle = rgba(o.k.acc, .6 * (1 - s)); C.lineWidth = 1; C.beginPath(); C.arc(3, -22.5, 6 + s * 7, 0, 7); C.stroke(); } };
+  R.echo = o => { C.fillStyle = steel(-2, 2); C.fillRect(0, -1.8, 8, 3.6); for (let k = 0; k < 3; k++) { C.fillStyle = o.k.acc; C.fillRect(2 + k * 2, -2.3, .8, 4.6); }
+    C.fillStyle = lg(-7, 7, [[0, shade(o.k.acc, .45)], [.5, o.k.acc], [1, shade(o.k.acc, -.5)]]); C.beginPath(); C.moveTo(8, -2.2); C.quadraticCurveTo(15, -3, 20, -7.5); C.lineTo(20, 7.5); C.quadraticCurveTo(15, 3, 8, 2.2); C.fill(); C.strokeStyle = o.edge; C.lineWidth = .8; C.stroke();
+    C.fillStyle = dark; C.beginPath(); C.ellipse(20, 0, 1.6, 7, 0, 0, 7); C.fill();
+    for (let k = 0; k < 3; k++) { const s = (o.now / 650 + k / 3) % 1; C.strokeStyle = rgba(o.k.acc, .85 * (1 - s)); C.lineWidth = 1.3; C.beginPath(); C.arc(19, 0, 5 + s * 10, -.75, .75); C.stroke(); } };
+
+  // 플라즈마: 반응로 전차 — 등에 투명 캡슐 반응로(안에서 플라즈마가 소용돌이) · 냉각 핀 · 방열 포신
+  B.plasma = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -14], [-16, -17], [16, -17], [22, -12], [22, -8]]), -17, -8);
+    for (let k = 0; k < 5; k++) { C.fillStyle = lg(-21, -17, [[0, '#8a96b8'], [1, '#3a4260']]); C.fillRect(-20 + k * 2.2, -21, 1.3, 4); }
+    const f = .6 + .4 * Math.sin(o.now / 140 + o.i); rr(-9, -27, 9, 10, 4.5); C.fillStyle = 'rgba(20,10,40,.85)'; C.fill();
+    C.save(); rr(-9, -27, 9, 10, 4.5); C.clip(); C.globalCompositeOperation = 'lighter'; for (let k = 0; k < 3; k++) { const a = o.now / 200 + k * 2.1; C.fillStyle = rgba(k === 1 ? o.k.acc2 : o.k.acc, .55); C.beginPath(); C.ellipse(-4.5 + Math.cos(a) * 2, -22 + Math.sin(a * 1.3) * 3, 3, 2, a, 0, 7); C.fill(); } C.restore();
+    C.lineWidth = 1.2; C.strokeStyle = steel(-27, -17); rr(-9, -27, 9, 10, 4.5); C.stroke(); C.fillStyle = metal; C.fillRect(-10, -18, 11, 1.6); C.fillRect(-10, -28, 11, 1.6); glow(-4.5, -22, 12, o.k.acc, .35 * f);
+    turP(o, new Path2D('M1 -17C1 -23 5 -24.5 8 -24.5C13 -24.5 15 -21 15 -17Z'), -24.5, -17); C.strokeStyle = rgba(o.k.acc, .8); C.lineWidth = 1; C.beginPath(); C.moveTo(0, -24); C.quadraticCurveTo(3, -27, 6, -23); C.stroke(); };
+  R.plasma = o => { C.fillStyle = steel(-3, 3); C.fillRect(0, -2.8, 16, 5.6); for (let k = 0; k < 4; k++) { C.fillStyle = '#2a3048'; C.fillRect(3 + k * 3, -4.2, 1.4, 8.4); }
+    C.save(); C.globalCompositeOperation = 'lighter'; C.fillStyle = rgba(o.k.acc, .55); C.fillRect(1, -.7, 15, 1.4); C.restore();
+    rr(15, -4, 5, 8, 1.6); C.fillStyle = metal; C.fill(); const f = .6 + .4 * Math.sin(o.now / 70 + o.i); glow(21, 0, 8, o.k.acc, .6 * f); circ(21, 0, 2.4, rgba(o.k.acc2, .95)); circ(21, 0, 1, '#fff');
+    if (Math.sin(o.now / 55 + o.i * 2) > .4) { C.save(); C.globalCompositeOperation = 'lighter'; C.strokeStyle = rgba(o.k.acc, .9); C.lineWidth = .8; C.beginPath(); C.moveTo(21, 0); C.lineTo(24, -2.5); C.lineTo(23, -.5); C.lineTo(26, -2); C.stroke(); C.restore(); } };
+
+  // 고폭탄: 요새 포대 — 모래주머니로 쌓은 진지 + 콘크리트 받침 위 거대한 곡사포 (움직일 수 없어요)
+  B.explosive = o => {
+    const bag = (x, y, w) => { rr(x, y, w, 3.6, 1.8); C.fillStyle = lg(y, y + 3.6, [[0, '#d8c48a'], [1, '#8a7444']]); C.fill(); C.strokeStyle = '#5a4a28'; C.lineWidth = .7; C.stroke(); };
+    for (let k = 0; k < 6; k++) bag(-24 + k * 8, -3.6, 8); for (let k = 0; k < 5; k++) bag(-20 + k * 8, -7, 8); bag(-24, -7, 4); bag(20, -7, 4); for (let k = 0; k < 2; k++) { bag(-23 + k * 4, -10.4, 4.4); bag(15 + k * 4, -10.4, 4.4); }
+    const base = P([[-14, -7], [-14, -15], [-10, -18], [14, -18], [16, -15], [16, -7]]); hullP(o, base, -18, -7); hazard(-12, -10.4, 26, 2.2, o.k.acc);
+    for (let k = 0; k < 3; k++) { rr(-20 + k * 3.4, -17, 2.8, 6.6, 1.4); C.fillStyle = lg(-17, -10, [[0, '#ffd06a'], [1, '#8a5a1a']]); C.fill(); C.fillStyle = '#ff3a3a'; C.fillRect(-20 + k * 3.4, -17, 2.8, 1.6); }
+    C.fillStyle = steel(-24, -18); C.beginPath(); C.moveTo(2, -18); C.lineTo(6, -24); C.lineTo(10, -24); C.lineTo(14, -18); C.fill(); C.strokeStyle = o.edge; C.lineWidth = 1; C.stroke();
+    circ(8, -19.5, 5, lg(-24.5, -14.5, [[0, shade(o.col, .3)], [1, shade(o.col, -.5)]]), o.lite, 1.2); circ(8, -19.5, 1.6, metal); };
+  R.explosive = o => { C.fillStyle = steel(-4.2, 4.2); C.fillRect(0, -4, 22, 8); C.fillStyle = '#2a2f44'; C.fillRect(4, -4.6, 2.2, 9.2); C.fillRect(13, -4.6, 1.4, 9.2);
+    C.fillStyle = steel(-3.4, 3.4); C.fillRect(21, -3.4, 7, 6.8); rr(27, -5.4, 6, 10.8, 1.4); C.fillStyle = steel(-5.4, 5.4); C.fill(); C.fillStyle = dark; for (let k = 0; k < 3; k++) C.fillRect(28 + k * 1.7, -4.4, .8, 8.8);
+    C.fillStyle = 'rgba(255,255,255,.2)'; C.fillRect(0, -3.6, 33, 1.2); };
+
+  // ===== 4판: 중력탄 · 범퍼 · 고폭탄 =====
+  // 중력탄: 반중력 전차 — 포탑 위 수직 자이로 고리 안에 떠 있는 검은 구슬 · 차체 주위로 바위 조각이 둥실 떠올라요
+  B.gravity = o => { trk(o, -22, 44, 8.5, 6); hullP(o, P([[-21, -8], [-21, -14], [-16, -17], [16, -17], [22, -12], [22, -8]]), -17, -8);
+    const t = T(o);
+    C.save(); C.globalCompositeOperation = 'lighter'; C.strokeStyle = rgba(o.k.acc, .5); C.lineWidth = .8; for (let k = 0; k < 3; k++) { const s = (t * .6 + k / 3) % 1; C.globalAlpha = 1 - s; C.beginPath(); C.ellipse(0, -8, 16 + s * 10, 2 + s * 2, 0, 0, 7); C.stroke(); } C.restore();   // 바닥 중력 물결
+    turP(o, P([[-11, -17], [-9, -21], [5, -21], [8, -17]]), -21, -17);
+    const cx = -2, cy = -30;
+    C.strokeStyle = metal; C.lineWidth = 2.2; C.beginPath(); C.moveTo(cx - 6, -21); C.lineTo(cx - 3, cy + 5); C.moveTo(cx + 6, -21); C.lineTo(cx + 3, cy + 5); C.stroke();
+    C.save(); C.translate(cx, cy); C.scale(Math.cos(t * 1.2), 1); C.strokeStyle = steel(-8, 8); C.lineWidth = 2.2; C.beginPath(); C.arc(0, 0, 7.5, 0, 7); C.stroke(); C.restore();
+    C.save(); C.translate(cx, cy); C.scale(1, Math.cos(t * .9 + 1)); C.strokeStyle = o.k.acc; C.lineWidth = 1.4; C.beginPath(); C.arc(0, 0, 6, 0, 7); C.stroke(); C.restore();
+    glow(cx, cy, 13, o.k.acc, .5); const g = C.createRadialGradient(cx - 1, cy - 1, 0, cx, cy, 3.8); g.addColorStop(0, '#2a2240'); g.addColorStop(.7, '#05030c'); g.addColorStop(1, rgba(o.k.acc2, .9)); circ(cx, cy, 3.8, g);
+    for (let k = 0; k < 4; k++) { const x = [-19, -12, 13, 19][k], y = -21 - k % 2 * 4 + Math.sin(t * 1.8 + k * 1.7) * 2.2, r = .8 + k % 2 * .5;   // 떠오른 바위
+      C.save(); C.translate(x, y); C.rotate(t * (k % 2 ? .8 : -.6) + k); C.fillStyle = lg(-2.5, 2.5, [[0, '#a89cc8'], [1, '#3a3050']]); C.beginPath(); C.moveTo(-2.4 * r, -1 * r); C.lineTo(-.6 * r, -2.4 * r); C.lineTo(2.2 * r, -1.4 * r); C.lineTo(2 * r, 1.6 * r); C.lineTo(-1.4 * r, 2 * r); C.closePath(); C.fill(); C.strokeStyle = rgba(o.k.acc, .8); C.lineWidth = .6; C.stroke(); C.restore(); } };
+  R.gravity = o => { C.fillStyle = steel(-3, 3); C.fillRect(0, -2.8, 18, 5.6); for (let k = 0; k < 4; k++) { const on = (Math.floor(o.now / 120) + k) % 4 === 0; rr(3 + k * 3.6, -4, 2, 8, 1); C.fillStyle = on ? o.k.acc : '#3a3050'; C.fill(); if (on) glow(4 + k * 3.6, 0, 4, o.k.acc, .5); }
+    circ(20.5, 0, 3.4, '#05030c', o.k.acc, 1.2); C.save(); C.translate(20.5, 0); C.rotate(o.now / 300); C.strokeStyle = rgba(o.k.acc2, .9); C.lineWidth = .9; C.beginPath(); C.ellipse(0, 0, 5.5, 1.6, 0, 0, 7); C.stroke(); C.restore(); };
+
+  // 범퍼: 범퍼카 — 고무 범퍼 링이 차체를 둘러요 · 핀볼 별빛 전구가 돌아가며 켜지고 · 등의 스프링 안테나 공이 통통 · 핀볼 발사기 포
+  B.bumper = o => { const t = o.now, b = Math.abs(Math.sin(t / 240 + o.i));
+    for (const x of [-15, -5, 5, 15]) circ(x, -2.6, 2.6, '#141824', o.edge, .9);
+    rr(-24, -10, 48, 7, 3.5); C.fillStyle = lg(-10, -3, [[0, '#3a3e50'], [.5, '#14161f'], [1, '#05060a']]); C.fill(); C.lineWidth = 1; C.strokeStyle = '#000'; C.stroke();   // 고무 범퍼
+    C.fillStyle = o.k.acc; C.fillRect(-23, -7.2, 46, 1.4); C.fillStyle = 'rgba(255,255,255,.18)'; C.fillRect(-22, -9.4, 44, 1);
+    hullP(o, new Path2D('M-19 -10C-19 -17 -12 -20 -2 -20C10 -20 18 -17 19 -10Z'), -20, -10);
+    for (let k = 0; k < 7; k++) { const a = Math.PI + (k + .5) * Math.PI / 7, x = Math.cos(a) * 15, y = -10 + Math.sin(a) * 7.4, on = (Math.floor(t / 110) - k + 70) % 3 === 0; circ(x, y, 1.1, on ? '#fff6b0' : '#5a4a30'); if (on) glow(x, y, 4, o.k.acc2, .7); }
+    C.fillStyle = '#ffd23a'; C.save(); C.translate(-2, -15); C.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.4 : 3.2, a = -Math.PI / 2 + k * Math.PI / 5; C.lineTo(Math.cos(a) * r, Math.sin(a) * r); } C.fill(); C.restore();
+    C.strokeStyle = '#c8cde0'; C.lineWidth = .9; C.beginPath(); const sx = -12, top = -30 + b * 3; for (let j = 0; j <= 10; j++) C.lineTo(sx + (j % 2 ? 1.4 : -1.4), -19 + (top + 19) * j / 10); C.stroke();
+    circ(sx, top - 2, 2.6, lg(top - 5, top + 1, [[0, shade(o.k.acc2, .5)], [1, shade(o.k.acc2, -.3)]]), o.edge, .8); circ(sx - .8, top - 2.8, .7, 'rgba(255,255,255,.8)'); };
+  R.bumper = o => { const pull = (Math.sin(o.now / 400 + o.i) + 1) / 2;
+    rr(0, -3.4, 18, 6.8, 3.4); C.fillStyle = lg(-3.4, 3.4, [[0, 'rgba(220,240,255,.55)'], [1, 'rgba(80,110,160,.45)']]); C.fill(); C.strokeStyle = o.lite; C.lineWidth = 1; C.stroke();   // 투명 발사관
+    C.strokeStyle = '#c8cde0'; C.lineWidth = .9; C.beginPath(); const e = 4 + pull * 5; for (let j = 0; j <= 8; j++) C.lineTo(1 + e * j / 8, j % 2 ? -2.2 : 2.2); C.stroke();
+    circ(e + 4, 0, 2.6, lg(-2.6, 2.6, [[0, '#ffffff'], [1, '#8a94b0']]), o.edge, .8);
+    C.fillStyle = '#ff4d6a'; C.fillRect(-3, -1.2, 3, 2.4); rr(17, -4.2, 3, 8.4, 1); C.fillStyle = o.k.acc; C.fill(); };
+
+  // 고폭탄: 열차포 — 짧은 선로 위 대차(바퀴는 선로에 고정) · 장갑 포가 · 맵 끝까지 닿는 거대한 포
+  B.explosive = o => {
+    for (let k = 0; k < 7; k++) { C.fillStyle = lg(-2, 0, [[0, '#7a5a3a'], [1, '#3a2a1a']]); C.fillRect(-24 + k * 8, -1.8, 4.5, 1.8); }   // 침목
+    C.fillStyle = steel(-3.2, -1.8); C.fillRect(-26, -3.2, 52, 1.4);   // 선로
+    for (const bx of [-14, 14]) { rr(bx - 9, -9.5, 18, 4.5, 1.2); C.fillStyle = metal; C.fill(); C.strokeStyle = o.edge; C.lineWidth = .9; C.stroke();
+      for (const wx of [bx - 5, bx + 5]) { circ(wx, -5.2, 3, lg(-8, -2, [[0, '#4a5270'], [1, '#141828']]), o.edge, 1); C.save(); C.translate(wx, -5.2); C.rotate(o.now / 1500); C.strokeStyle = '#8a94b0'; C.lineWidth = .7; for (let j = 0; j < 3; j++) { C.rotate(Math.PI / 3); C.beginPath(); C.moveTo(-2.4, 0); C.lineTo(2.4, 0); C.stroke(); } C.restore(); circ(wx, -5.2, .8, '#c8cde0'); } }
+    hullP(o, P([[-24, -9.5], [-24, -15], [-19, -18], [18, -18], [24, -14], [24, -9.5]]), -18, -9.5);
+    hazard(-22, -12.6, 10, 2.2, o.k.acc); hazard(13, -12.6, 9, 2.2, o.k.acc);
+    turP(o, P([[-6, -18], [-3, -26], [16, -26], [18, -18]]), -26, -18); C.fillStyle = 'rgba(0,0,0,.4)'; C.fillRect(-1, -24, 3, 1.2);
+    for (let k = 0; k < 2; k++) { rr(-21 + k * 4, -25, 3.2, 7, 1.6); C.fillStyle = lg(-25, -18, [[0, '#ffd06a'], [1, '#8a5a1a']]); C.fill(); C.fillStyle = '#ff3a3a'; C.fillRect(-21 + k * 4, -25, 3.2, 1.6); }
+    beacon(o, -10, -20, '#ffb020'); };
+  R.explosive = o => { C.fillStyle = steel(-4.6, 4.6); C.fillRect(-2, -4.4, 12, 8.8); C.fillStyle = steel(-3.6, 3.6); C.fillRect(9, -3.4, 22, 6.8);
+    C.fillStyle = '#2a2f44'; [3, 7, 15, 23].forEach(x => C.fillRect(x, -4.6, 1.4, 9.2)); C.fillStyle = 'rgba(255,255,255,.2)'; C.fillRect(-2, -4, 33, 1.1);
+    rr(30, -5, 6, 10, 1.4); C.fillStyle = steel(-5, 5); C.fill(); C.fillStyle = dark; for (let k = 0; k < 3; k++) C.fillRect(31 + k * 1.7, -4, .8, 8);
+    C.strokeStyle = metal; C.lineWidth = 1.6; C.beginPath(); C.moveTo(4, 4.4); C.lineTo(-2, 8); C.stroke(); };
+
+  // ===== 5판: 범퍼 — 기존 전차 형태(궤도 · 차체 · 포탑) 그대로 + 앞뒤 고무 범퍼 · 스프링 안테나 공 · 탱탱볼 포 =====
+  B.bumper = o => { const t = o.now, b = Math.abs(Math.sin(t / 240 + o.i));
+    trk(o, -22, 44, 8.5, 6);
+    hullP(o, P([[-21, -8], [-21, -12], [-17, -15.5], [15, -15.5], [22, -10.5], [22, -8]]), -15.5, -8);
+    for (const [x, w] of [[-25, 5], [20, 5]]) { rr(x, -15, w, 8, 2.5); C.fillStyle = lg(-15, -7, [[0, '#3a3e50'], [.5, '#14161f'], [1, '#05060a']]); C.fill(); C.strokeStyle = '#000'; C.lineWidth = .8; C.stroke(); C.fillStyle = o.k.acc; C.fillRect(x + .6, -11.6, w - 1.2, 1.3); }   // 앞뒤 고무 범퍼
+    for (let k = 0; k < 6; k++) { const on = (Math.floor(t / 130) + k) % 3 === 0, x = -15 + k * 5.6; circ(x, -12.4, .9, on ? '#fff6b0' : '#4a3a28'); if (on) glow(x, -12.4, 3.5, o.k.acc2, .6); }   // 차체 옆 전구
+    turP(o, new Path2D('M-11 -15.5C-11 -22 -6 -25 1 -25C9 -25 13 -21 13 -15.5Z'), -25, -15.5);
+    circ(1, -20, 2.8, lg(-23, -17, [[0, shade(o.k.acc2, .5)], [1, shade(o.k.acc2, -.3)]]), o.edge, .8); circ(.2, -20.8, .7, 'rgba(255,255,255,.8)');   // 포탑의 공 마크
+    const sx = -7, top = -36 + b * 4; C.strokeStyle = o.k.acc; C.lineWidth = 1.2; C.beginPath(); for (let j = 0; j <= 10; j++) C.lineTo(sx + (j % 2 ? 1.8 : -1.8), -24 + (top + 24) * j / 10); C.stroke();   // 스프링 안테나
+    circ(sx, top - 3, 3.4, lg(top - 6.5, top + .5, [[0, shade(o.k.acc2, .5)], [1, shade(o.k.acc2, -.35)]]), o.edge, 1); circ(sx - 1.1, top - 4.2, .9, 'rgba(255,255,255,.8)');
+    C.save(); C.scale(1, .3); C.fillStyle = 'rgba(0,0,0,.2)'; C.beginPath(); C.arc(sx, -26 / .3 + 6, 3 - b, 0, 7); C.restore(); };
+  R.bumper = o => { const s = 1 + .12 * Math.sin(o.now / 200 + o.i);
+    C.fillStyle = steel(-2.4, 2.4); C.fillRect(0, -2.2, 9, 4.4); C.fillStyle = '#2a2f44'; C.fillRect(4, -2.7, 1.4, 5.4);
+    C.strokeStyle = o.k.acc; C.lineWidth = 1.2; C.beginPath(); for (let j = 0; j <= 6; j++) C.lineTo(9 + j * 1.2 * s, j % 2 ? -2.6 : 2.6); C.stroke();   // 포신의 스프링 마디
+    rr(9 + 7.2 * s, -3, 2.4, 6, 1); C.fillStyle = metal; C.fill();
+    const bx = 9 + 7.2 * s + 5.6; circ(bx, 0, 3.4, lg(-3.4, 3.4, [[0, shade(o.k.acc2, .5)], [1, shade(o.k.acc2, -.4)]]), o.edge, 1); circ(bx - 1, -1.2, .9, 'rgba(255,255,255,.85)'); };
+
+  // 피닉스 · 파열탄은 이미 개성 있는 외형이라 그대로 써요
+  const shadowUnder = o => { C.save(); C.scale(1, .22); const g = C.createRadialGradient(0, 0, 2, 0, 0, 28); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); C.fillStyle = g; C.beginPath(); C.arc(0, 0, 28, 0, 7); C.fill(); C.restore(); };   // 발밑 그림자
+  const barrelShine = () => { C.save(); C.globalCompositeOperation = 'source-atop'; C.fillStyle = 'rgba(255,255,255,.18)'; C.fillRect(-2, -6, 40, 2.2); C.restore(); };
+  Object.keys(B).forEach(k => { const f = B[k]; BODY[k] = o => { shadowUnder(o); f(o); }; });
+  Object.keys(R).forEach(k => { const f = R[k]; BARREL[k] = o => { C.save(); C.shadowColor = 'rgba(0,0,0,.45)'; C.shadowBlur = 3; C.shadowOffsetY = 1.5; f(o); C.restore(); }; });
+  window.TANK_LOOK_V2 = true;
+})();
 function paintTank(kind, o) {
   o.k = TK[kind]; o.tp = TPK[kind];
   C.save(); C.rotate(o.tilt); C.lineJoin = 'round'; C.lineCap = 'round';
@@ -3206,7 +3678,7 @@ function drawTank(p, i, deg, active) {
   }
   if (active) { ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 32 + 5 * Math.sin(now / 240), 0, 7); ctx.stroke(); }   // 내 차례 링
   ctx.restore();
-  paintTank(kind, { col, lite: shade(col, .6), edge: shade(col, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0, rv: p.rv | 0 });
+  paintTank(kind, { col, lite: shade(col, .6), edge: shade(col, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0, rv: phxLit(p, i, now) ? 1 : 0 });
   if (isFrozen(p, i)) drawFrozenBlock(p, tilt, now, i);   // 얼어붙은 탱크: 얼음덩이
   ctx.restore();
 
@@ -3273,11 +3745,28 @@ function drawTag(p, i, active) {
   ctx.textBaseline = 'alphabetic';
   // 체력 25마다 1칸: 최대 체력이 100이면 4칸, 125면 5칸… (전체 너비는 그대로, 칸이 늘면 칸 폭이 좁아져요 · 25로 안 나눠떨어지면 마지막 칸이 짧아요)
   const seg = Math.max(1, Math.ceil(mxHp / 25 - 1e-6)), gap = seg > 6 ? 1.5 : 2, unit = (w - gap * (seg - 1)) / mxHp, hc = hp > 60 ? '#3dff7a' : hp > 30 ? '#ffd23a' : '#ff4d4d';
+  const burn = phxLit(p, i, now), fireG = burn ? (() => { const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#d8320c'); g.addColorStop(.5, '#ff7a1e'); g.addColorStop(1, '#ffc23a'); return g; })() : null;
   if (st.mode !== 'bomb') for (let k = 0, sx = x - w / 2; k < seg; k++) {
     const cap = Math.min(25, mxHp - k * 25), sw = unit * cap, f = Math.max(0, Math.min(1, (hpAbs - k * 25) / cap));
     rrect(sx, y + 1, sw, 4.5, Math.min(2, sw / 2)); ctx.fillStyle = 'rgba(4,6,16,.8)'; ctx.fill();
-    if (f > 0) { rrect(sx, y + 1, sw * f, 4.5, Math.min(2, sw * f / 2)); ctx.fillStyle = hc; ctx.fill(); }
+    if (f > 0) { rrect(sx, y + 1, sw * f, 4.5, Math.min(2, sw * f / 2)); ctx.fillStyle = burn ? fireG : hc; ctx.fill(); }
     sx += sw + gap;
+  }
+  if (burn && st.mode !== 'bomb' && hpAbs > 0) {   // 부활한 피닉스: 녹아 흐르는 불빛 체력바 + 체력 끝에서 타오르는 불꽃 (도화선처럼)
+    const fw = (w - gap * (seg - 1)) * hpAbs / mxHp + gap * Math.floor(hpAbs / 25 - 1e-6), ex = x - w / 2 + fw, ey = y + 3.2;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const sh = ((now / 900) % 1) * (fw + 20) - 10;   // 바 위를 지나가는 은은한 빛
+    const sg = ctx.createLinearGradient(x - w / 2 + sh - 10, 0, x - w / 2 + sh + 10, 0); sg.addColorStop(0, 'rgba(255,240,180,0)'); sg.addColorStop(.5, 'rgba(255,240,180,.45)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
+    rrect(x - w / 2, y + 1, fw, 4.5, 2); ctx.fillStyle = sg; ctx.fill();
+    const x0 = x - w / 2, by = y + 2.2, t = now / 1000;
+    const waveY = (xx, amp, sp, off) => by - amp * (.62 + .22 * Math.sin(xx * .16 + t * sp + off) + .16 * Math.sin(xx * .07 - t * sp * .6 + off * 2));   // 느린 사인파 두 개를 겹친 부드러운 물결
+    for (const [amp, sp, off, c0, c1] of [[9, 1.1, i, 'rgba(255,120,30,.55)', 'rgba(255,60,10,0)'], [5.5, 1.6, i + 2, 'rgba(255,225,130,.75)', 'rgba(255,150,40,0)']]) {
+      const g = ctx.createLinearGradient(0, by, 0, by - amp); g.addColorStop(0, c0); g.addColorStop(1, c1);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, by);
+      for (let xx = 0; xx <= fw; xx += 2) { const taper = Math.min(1, xx / 6, (fw - xx) / 6 + .25); ctx.lineTo(x0 + xx, by - (by - waveY(xx, amp, sp, off)) * Math.max(0, taper)); }
+      ctx.lineTo(x0 + fw, by); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   }
   if (p.tank === 'rail') {   // 레일건 충전 단계(최대 3) — 모두에게 보여요
     for (let n = 0; n < RAIL_MAX; n++) { const on = (p.charge || 0) > n, px = x + (n - 1) * 11; ctx.beginPath(); ctx.arc(px, y + 11, 3.6, 0, 7); ctx.fillStyle = on ? '#8fb0ff' : 'rgba(4,6,16,.8)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = on ? '#ffffff' : 'rgba(143,176,255,.6)'; ctx.stroke(); }
@@ -4542,7 +5031,18 @@ const SFX = (() => {
     for (let j = 0; j < 7; j++) ring(V, { t: R(.6, 1.6), f: R(600, 2200), q: 22, d: R(.15, .35), v: R(.1, .22) });   // 쨍 · 덜컹 — 철판이 떨어져요
     debris(V, 10, .5, 1.3, { lo: 400, hi: 2000, v: .25 });
   }
-  function rise(x) { boom(x, 1.4); crackle(x, 1.6); const V = voice(x, .8, 3, .6); nz(V, { t: .05, d: 1.1, ft: 'bandpass', f0: 300, f1: 1900, q: .8, v: .5, at: .5 }); }   // 피닉스 부활: 쾅 + 화르륵 치솟는 소리
+  function rise(x) {   // 피닉스 부활: 재가 빨려 들어가는 '스으읍' → 점화 '훅' → 폭발 '콰앙' + 불사조 울음 → 날갯짓 '화르륵'
+    const V = voice(x, .85, 3.4, .6); if (!V) return;
+    nz(V, { d: .85, ft: 'bandpass', f0: 250, f1: 2600, fd: .8, q: 1.4, v: .38, at: .7 });                 // 재가 소용돌이치며 빨려 들어가요
+    for (let k = 0; k < 8; k++) ring(V, { t: .25 + k * .07, f: 1400 + k * 260, q: 20, d: .06, v: .05 });  // 불씨 '틱틱'
+    tone(V, { t: .55, f0: 60, f1: 180, d: .35, v: .22 });                                               // 점화 '훅'
+    setTimeout(() => { try { boom(x, 1.5); crackle(x, 1.8); } catch (e) {} }, 880);                    // 불기둥 폭발
+    tone(V, { t: .95, f0: 980, f1: 1650, d: .28, v: .11, type: 'sawtooth' });                           // 불사조 울음 (위로 치솟았다가)
+    tone(V, { t: 1.2, f0: 1650, f1: 720, d: .55, v: .1, type: 'sawtooth' });                            //            (길게 내려와요)
+    tone(V, { t: .97, f0: 1470, f1: 2400, d: .24, v: .05, type: 'triangle' });
+    [1.25, 1.75].forEach(t => nz(V, { t, d: .45, ft: 'bandpass', f0: 500, f1: 1400, q: 1.2, v: .32, at: .15 }));   // 날갯짓 '화르륵'
+    nz(V, { t: 2.1, d: 1, ft: 'highpass', f0: 3000, f1: 6000, v: .1, at: .3 });                          // 불씨가 흩날려요
+  }
   function burn(x) { if (ok('burn', 450)) crackle(x, .35); }
 
 
@@ -5289,13 +5789,102 @@ function showDefeat(sub, brief) {   // brief: 게임이 계속돼요 → 잠깐 
     defT.push(setTimeout(() => { d.hidden = true; d.classList.remove('out'); }, 3300));
   }
 }
-function phoenixRise(i, q) {   // 피닉스 부활: 불기둥 + 바닥 불꽃 고리 + 치솟는 불씨
+// ===== 피닉스 부활 연출 (약 2.8초) =====
+// ① 재가 소용돌이치며 탱크로 빨려 들어가요 → ② 가운데에서 불씨가 점화 → ③ 불기둥 폭발 + 땅 위 충격파
+// ④ 불꽃으로 된 불사조가 날개를 활짝 펴고 한 번 날갯짓 → ⑤ 불씨가 되어 흩날리며 사라져요
+const easeO = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
+function drawFeather(x0, y0, ang, len, wid, a, hot) {   // 불꽃 깃털 하나: 뿌리(하얀 노랑) → 끝(붉은색)으로 가늘어지는 잎사귀 모양
+  const ca = Math.cos(ang), sa = Math.sin(ang), x1 = x0 + ca * len, y1 = y0 - sa * len, nx = -sa * wid, ny = -ca * wid;
+  const mx = x0 + ca * len * .45, my = y0 - sa * len * .45;
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, `rgba(255,250,215,${a})`); g.addColorStop(.3, `rgba(255,${200 + hot * 40 | 0},70,${a})`); g.addColorStop(.75, `rgba(255,100,30,${a * .85})`); g.addColorStop(1, 'rgba(220,40,10,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo(mx + nx, my + ny, x1, y1); ctx.quadraticCurveTo(mx - nx * .55, my - ny * .55, x0, y0); ctx.fill();
+}
+function drawPhoenix(x, y, S, open, a, t) {   // 불사조 실루엣: 날개뼈(앞 가장자리) 아래로 깃털이 늘어진 새 날개 · 몸통 · 머리와 볏 · 긴 꼬리깃
+  if (a <= 0) return;
+  const fl = k => Math.sin(t * .3 + k * 1.9) * .06, L = (p, q) => p + (q - p) * open;
+  for (let k = 0; k < 5; k++) {   // 꼬리깃: 아래로 길게 늘어지며 살랑거려요
+    const an = -Math.PI / 2 + (k - 2) * .2 + Math.sin(t * .12 + k) * .08;
+    drawFeather(x, y - 10 * S, an, (70 - Math.abs(k - 2) * 12) * S, 6 * S, a * .85, .2);
+  }
+  for (const sd of [-1, 1]) {
+    const sx = x + sd * 5 * S, sy = y - 32 * S;                                    // 어깨
+    const cx = x + sd * L(14, 34) * S, cy = y - L(70, 78) * S;                     // 날개뼈가 휘는 곳
+    const tx = x + sd * L(22, 92) * S, ty = y - L(86, 60) * S;                     // 날개 끝 (접히면 위로 · 펴지면 옆으로)
+    const bone = u => [(1 - u) * (1 - u) * sx + 2 * (1 - u) * u * cx + u * u * tx, (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * cy + u * u * ty];
+    for (let k = 9; k >= 0; k--) {   // 깃털: 몸 쪽은 아래로, 끝으로 갈수록 바깥쪽으로 길게
+      const u = .12 + k / 9 * .88, [fx, fy] = bone(u);
+      const down = L(-82, -78 + u * 62) * Math.PI / 180 + fl(k);                  // 아래쪽 각도 (오른쪽 날개 기준)
+      const ang = sd > 0 ? down : Math.PI - down;
+      drawFeather(fx, fy, ang, (20 + u * 46) * S * L(.7, 1), (5 + u * 2.5) * S, a * (k % 2 ? .95 : .8), 1 - u);
+    }
+    ctx.strokeStyle = `rgba(255,245,200,${a * .9})`; ctx.lineWidth = 3.2 * S; ctx.lineCap = 'round';   // 날개 앞 가장자리 (가장 뜨거운 선)
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke();
+  }
+  const bg = ctx.createLinearGradient(x, y, x, y - 46 * S);                        // 몸통 (아래가 좁은 물방울)
+  bg.addColorStop(0, 'rgba(255,90,20,0)'); bg.addColorStop(.4, `rgba(255,170,50,${a})`); bg.addColorStop(1, `rgba(255,250,220,${a})`);
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x, y + 4 * S); ctx.quadraticCurveTo(x + 11 * S, y - 26 * S, x, y - 46 * S); ctx.quadraticCurveTo(x - 11 * S, y - 26 * S, x, y + 4 * S); ctx.fill();
+  const hx = x + 2 * S, hy = y - 54 * S;                                            // 머리 · 부리 · 볏
+  const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, 8 * S); hg.addColorStop(0, `rgba(255,255,240,${a})`); hg.addColorStop(.6, `rgba(255,200,80,${a})`); hg.addColorStop(1, 'rgba(255,100,20,0)');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, 8 * S, 0, 7); ctx.fill();
+  ctx.fillStyle = `rgba(255,236,150,${a})`; ctx.beginPath(); ctx.moveTo(hx + 4 * S, hy - 2 * S); ctx.lineTo(hx + 14 * S, hy + 1 * S); ctx.lineTo(hx + 4 * S, hy + 3 * S); ctx.fill();
+  for (let k = 0; k < 3; k++) drawFeather(hx - 2 * S, hy - 4 * S, Math.PI * (.6 + k * .1) + fl(k + 30), (15 + k * 5) * S, 2.6 * S, a * .9, .6);
+}
+function drawRise(w) {
+  const T = w.t, X = w.x, Y = w.y, C = Y - 14 * TS, R = Math.random;
+  const P1 = 50, P2 = 54, P3 = 168;   // P1: 재 모임 끝 · P2: 폭발 순간 · P3: 끝
+  ctx.save();
+  if (T < P2) {   // ① 재 소용돌이 + ② 점화
+    const u = T / P2;
+    ctx.fillStyle = `rgba(20,14,12,${.35 * Math.min(1, u * 2)})`; ctx.beginPath(); ctx.ellipse(X, C, 34 * TS, 26 * TS, 0, 0, 7); ctx.fill();   // 탱크를 감싸는 잿빛 연기
+    for (const p of w.ash) {
+      const k = Math.min(1, u * p.sp), d = p.d * (1 - easeO(k)) * TS, an = p.a + k * 5;
+      const hot = Math.min(1, Math.max(0, (k - .45) * 2));   // 가까워질수록 회색 재 → 붉은 불씨
+      const ax = X + Math.cos(an) * d, ay = C + Math.sin(an) * d * .6;
+      ctx.fillStyle = `rgba(${150 + hot * 105 | 0},${135 + hot * 30 | 0},${125 - hot * 85 | 0},${.9 * (1 - k * .25)})`;
+      ctx.beginPath(); ctx.arc(ax, ay, (p.r + 1) * 1.8 * TS, 0, 7); ctx.fill();
+      if (hot > 0) { ctx.fillStyle = `rgba(255,140,40,${.35 * hot})`; ctx.beginPath(); ctx.arc(ax, ay, (p.r + 1) * 4.5 * TS, 0, 7); ctx.fill(); }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const cu = Math.max(0, (T - 28) / (P2 - 28)), cr = (4 + cu * 22 + Math.sin(T * .9) * 2) * TS;   // 가운데 불씨가 점점 커지며 맥박쳐요
+    if (cu > 0) { const g = ctx.createRadialGradient(X, C, 0, X, C, cr * 2.2); g.addColorStop(0, `rgba(255,255,220,${cu})`); g.addColorStop(.35, `rgba(255,170,50,${cu * .8})`); g.addColorStop(1, 'rgba(255,60,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, C, cr * 2.2, 0, 7); ctx.fill(); }
+  } else {
+    if (!w.boom) {   // ③ 폭발 순간
+      w.boom = true; spawnBoom(X, C, 1.9); FX.flash = Math.max(FX.flash, .4); FX.shake = Math.max(FX.shake, 22);
+    }
+    const u = (T - P2) / (P3 - P2), f = 1 - u;
+    ctx.globalCompositeOperation = 'lighter';
+    const pu = Math.min(1, u * 5), pf = Math.max(0, 1 - u * 1.8), pw = (10 + 34 * pu) * TS * (1 - u * .6);   // 불기둥
+    if (pf > 0) { const gr = ctx.createLinearGradient(0, Y, 0, Y - 230 * TS); gr.addColorStop(0, rgba('#fff2b0', .9 * pf)); gr.addColorStop(.35, rgba('#ff8a2a', .6 * pf)); gr.addColorStop(1, rgba('#ff3a10', 0)); ctx.fillStyle = gr; ctx.fillRect(X - pw / 2, Y - 230 * TS, pw, 230 * TS); }
+    for (let k = 0; k < 2; k++) {   // 땅 위 충격파 고리 2겹
+      const ku = Math.min(1, u * (2.4 - k * .7)), ka = Math.max(0, 1 - ku) * .9;
+      ctx.strokeStyle = rgba(k ? '#ff7a2a' : '#ffd23a', ka); ctx.lineWidth = (5 - k * 2) * TS; ctx.beginPath(); ctx.ellipse(X, Y - 2 * TS, (14 + ku * (150 - k * 30)) * TS, (4 + ku * 20) * TS, 0, 0, 7); ctx.stroke();
+    }
+    const ou = easeO(u / .3), flap = u > .35 && u < .7 ? Math.sin((u - .35) / .35 * Math.PI) * .35 : 0;   // ④ 날개: 펴지고 → 한 번 퍼덕
+    const pa = u < .08 ? u / .08 : u > .72 ? Math.max(0, 1 - (u - .72) / .22) : 1, rise = (8 + u * 40) * TS;
+    const halo = ctx.createRadialGradient(X, C - (80 * TS + rise), 0, X, C - (80 * TS + rise), 210 * TS); halo.addColorStop(0, rgba('#ff9a30', .35 * pa)); halo.addColorStop(1, rgba('#ff3a10', 0));
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(X, C - (80 * TS + rise), 210 * TS, 0, 7); ctx.fill();
+    drawPhoenix(X, C - rise + 30 * TS, 2.5 * TS, Math.max(0, ou - flap), pa, T);
+    for (const p of w.s) {   // ⑤ 불씨: 날개 끝 쪽으로 퍼지며 위로 날아올라요
+      const k = Math.max(0, (T - P2 - p.d) / (P3 - P2 - p.d)); if (k <= 0) continue;
+      const yy = C - (30 + k * 300 * p.v) * TS, xx = X + (Math.sin(k * 5 + p.p) * 14 + p.dx * 1.8 * easeO(k * 1.4)) * TS, kf = 1 - k;
+      ctx.fillStyle = rgba(p.r > .5 ? '#ffd23a' : '#ff7a2a', .95 * kf); ctx.beginPath(); ctx.arc(xx, yy, (1.6 + 3 * p.r) * kf * TS, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore(); w.t += FS;
+}
+const phxShow = {};   // 피닉스: 부활 연출의 불기둥이 터지는 순간(0.9초 뒤)에 외관이 바뀌어요
+const phxLit = (p, i, now = performance.now()) => !!(p && p.tank === 'phoenix' && p.rv && now >= (phxShow[i] || 0));
+function phoenixRise(i, q) {
+  phxShow[i] = performance.now() + 900;   // 피닉스 부활: 불기둥 + 바닥 불꽃 고리 + 치솟는 불씨
   const v = vis[i] || q, R = Math.random;
-  spawnBoom(v.x, v.y - 12 * TS, 1.6); SFX.rise(v.x);
-  FX.flash = Math.max(FX.flash, .55); FX.shake = Math.max(FX.shake, 16);
-  FX.rises.push({ x: v.x, y: v.y, t: 0, l: 90, s: Array.from({ length: 18 }, () => ({ v: .5 + R() * .7, dx: (R() - .5) * 46, p: R() * 6, r: R() })) });
+  SFX.rise(v.x);
+  FX.rises.push({ x: v.x, y: v.y, i, t: 0, l: 168, boom: false,
+    ash: Array.from({ length: 60 }, () => ({ a: R() * 6.283, d: 70 + R() * 90, sp: .8 + R() * .9, r: 1 + R() * 2.4, h: R() })),   // 소용돌이치며 모여드는 재
+    s: Array.from({ length: 34 }, () => ({ v: .4 + R() * .9, dx: (R() - .5) * 120, p: R() * 6, r: R(), d: R() * 40 })) });      // 날아오르는 불씨
   const nm = i === me ? '내' : (q.name || 'P' + (i + 1));
-  showBanner('🔥 불사조 부활!', `${nm} 피닉스가 최대 체력 ${q.maxHp}(으)로 일어났어요 · 이제 화염탄을 쏴요`);
+  setTimeout(() => showBanner('🔥 불사조 부활!', `${nm} 피닉스가 최대 체력 ${q.maxHp}(으)로 일어났어요 · 이제 화염탄을 쏴요`), 950);   // 불기둥이 터지는 순간에 맞춰요
 }
 function revive(i) {   // 드래프트: 파괴된 뒤 다음 탱크로 다시 나왔어요 → '파괴됨' 표시를 지워야 새 탱크가 화면에 그려져요
   if (!dying.has(i)) return;
@@ -5361,15 +5950,7 @@ function drawFx() {
     ctx.restore(); w.t += FS;
   }
   FX.wrecks = FX.wrecks.filter(w => w.t < w.l);
-  for (const w of FX.rises) {   // 피닉스 부활: 불기둥 · 땅 위 불꽃 고리 · 위로 날아오르는 불씨
-    const u = Math.min(1, w.t / w.l), f = 1 - u, pw = (8 + 22 * Math.sin(Math.min(1, u * 2.5) * Math.PI / 2)) * TS;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const gr = ctx.createLinearGradient(0, w.y, 0, w.y - 150 * TS); gr.addColorStop(0, rgba('#ffc040', .8 * f)); gr.addColorStop(.5, rgba('#ff6a2a', .45 * f)); gr.addColorStop(1, rgba('#ff3a10', 0));
-    ctx.fillStyle = gr; ctx.fillRect(w.x - pw / 2, w.y - 150 * TS, pw, 150 * TS);
-    ctx.strokeStyle = rgba('#ffd23a', .85 * f); ctx.lineWidth = 3 * TS; ctx.beginPath(); ctx.ellipse(w.x, w.y - 2 * TS, (10 + u * 95) * TS, (3 + u * 15) * TS, 0, 0, 7); ctx.stroke();
-    w.s.forEach((a, n) => { const yy = w.y - (8 + u * 120 * a.v) * TS, xx = w.x + Math.sin(u * 6 + a.p) * a.dx * TS; ctx.fillStyle = rgba(n % 2 ? '#ffd23a' : '#ff7a2a', .9 * f); ctx.beginPath(); ctx.arc(xx, yy, (1.3 + 2.2 * a.r) * (1 - u * .6) * TS, 0, 7); ctx.fill(); });
-    ctx.restore(); w.t += FS;
-  }
+  for (const w of FX.rises) drawRise(w);
   FX.rises = FX.rises.filter(w => w.t < w.l);
   for (const c of FX.chunks) {   // 날아가는 파편 (땅에 닿으면 튕겨요)
     const f = Math.min(1, (c.l - c.t) / 40);
@@ -6095,6 +6676,7 @@ function hpHud() {
       if (c.em.textContent !== t) c.em.textContent = t; c.d.style.boxShadow = own ? '0 0 16px #ff6a3d' : ''; c.d.style.borderColor = own ? '#ff6a3d' : '';
     }
     const ordering = st.phase === 'order', cls = (st.turn === i && st.winner === -1 && !ordering ? 'turn ' : '') + (hp <= 0 ? 'dead' : '');
+    const brn = phxLit(p, i) && hp > 0; if (brn !== c.brn) { c.brn = brn; c.d.classList.toggle('burn', brn); }
     if (cls !== c.cls) { c.cls = cls; c.d.classList.toggle('turn', cls.includes('turn')); c.d.classList.toggle('dead', cls.includes('dead')); }
     if (c.bo && st.bo) {   // BO5: 이긴 세트 수 (점 + 숫자) · 늘어나면 반짝
       const sc = st.bo.score[i] | 0;
