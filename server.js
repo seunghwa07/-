@@ -29,11 +29,15 @@ app.use((req, res, next) => {
   next();
 });
 // 밖으로 내보내는 파일은 화면이 실제로 쓰는 것만 (서버 코드 · 계정 저장 파일 · package.json 등은 절대 내보내지 않아요)
-const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js' };
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js',
+  '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/icon-maskable-512.png': 'icon-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };   // 앱으로 설치(전체화면)에 필요한 파일들
+const PUBLIC_TYPES = { '/manifest.webmanifest': 'application/manifest+json; charset=utf-8', '/sw.js': 'application/javascript; charset=utf-8' };
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).set('Allow', 'GET, HEAD').end();
   const f = Object.prototype.hasOwnProperty.call(PUBLIC_FILES, req.path) ? PUBLIC_FILES[req.path] : null;
   if (!f) return res.status(404).end();
+  if (PUBLIC_TYPES[req.path]) res.type(PUBLIC_TYPES[req.path]);
+  if (req.path === '/sw.js') res.set('Cache-Control', 'no-cache');
   res.sendFile(f, { root: __dirname, dotfiles: 'deny' }, e => { if (e && !res.headersSent) res.status(e.status || 404).end(); });
 });
 const server = http.createServer(app);
@@ -205,6 +209,7 @@ function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 �
 const VAMP_RATE = .5;                // 흡혈탄: 입힌 피해 대비 회복 비율
 const CLUSTER_N = 8;               // 집속탄 한 번에 나가는 소탄 수
 const ORDER_GO = 3600, ORDER_MS = 15000;   // 순서 정하기: 시작 연출(로딩+등장) 시간 / 조준·발사 제한시간
+const TUT_MS = 90000;   // 튜토리얼 방: 순서 정하기 · 증강 고르기 제한시간 (천천히 읽어도 돼요)
 // 융단 폭격: 가벼운 신호탄(피해 없음)이 날아가 땅에서 조금 구른 뒤, 붉은 연기가 피어나고 위에서 미사일 3발이 수직으로 떨어져요. (시간 단위 = 화면 애니메이션 프레임)
 const CARPET_GLOW = 70, CARPET_GAP = 16, CARPET_FALL = 34, CARPET_SPREAD = 110, CARPET_WIND = 1.6;   // 신호탄은 가벼워서 바람을 1.6배 더 타요
 const CARPET_GRAZE = 13;           // 융단 폭격 미사일에 스쳐 맞았을 때 피해
@@ -353,8 +358,9 @@ function newGame(r) {
   // 순서 정하기: 사람마다 '자기만의 맵'에서, 사람마다 '다른 거리'에 서 있는 목표물을 동시에 한 발씩 쏴요. 목표물에 가장 가깝게 맞힌 순서대로 차례가 정해져요
   g.phase = 'order'; g.order = null; g.oshots = {}; g.target = null;
   buildOrderMaps(r, g);
-  g.orderGoAt = Date.now() + ORDER_GO; g.orderEnd = g.orderGoAt + ORDER_MS;
-  g.orderTimer = setTimeout(() => resolveOrder(r, g), ORDER_GO + ORDER_MS + 1500);   // 시간이 지나면 못 쏜 사람은 꼴찌 처리
+  const ordMs = r.tut ? TUT_MS : ORDER_MS;   // 튜토리얼은 설명을 읽을 시간이 필요해서 제한시간이 길어요
+  g.orderGoAt = Date.now() + ORDER_GO; g.orderEnd = g.orderGoAt + ordMs;
+  g.orderTimer = setTimeout(() => resolveOrder(r, g), ORDER_GO + ordMs + 1500);   // 시간이 지나면 못 쏜 사람은 꼴찌 처리
   g.bt = new Set();   // AI(bot.js)가 예약한 타이머들
   BOT.order(r, g);    // 솔로 모드: AI 도 순서 정하기에서 한 발씩 쏴요
 }
@@ -362,7 +368,7 @@ function newGame(r) {
 function snapshot(r) {
   const g = r.game;
   return {
-    type: 'state', bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, fuelMax: fuelOf(g, g.turn),
+    type: 'state', tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, fuelMax: fuelOf(g, g.turn),
     phase: g.phase, target: g.target, om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     teams: g.players.map(p => p.team),
@@ -473,7 +479,7 @@ function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정�
   clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
   if (!g.recorded) { g.recorded = true; rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
  r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 · 티어 점수
-    if (!sl || sl.bot || !sl.acc || !g.players[i] || !g.players[i].on) return;
+    if (!sl || sl.bot || r.tut || !sl.acc || !g.players[i] || !g.players[i].on) return;   // 튜토리얼 연습판은 전적에 넣지 않아요
     const win = g.mode === 'team' ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
     ACC.record(sl.acc, { win }).then(a => { if (a && sl.ws && sl.ws.acc && sl.ws.acc.id === a.id) { sl.ws.acc = a; send(sl.ws, { type: 'account', acc: ACC.pub(a) }); } }).catch(e => console.error('record', e.message));
   }); }
@@ -1011,8 +1017,9 @@ function startAugment(r, g, who, why = 'start') {
   g.offers = g.players.map((p, i) => (ps.includes(i) ? (why === 'chaos' ? FAUG.chaosOffer(p.tank, p.aug, CHAOS_ALL_CURSE, CHAOS_CURSE_SLOT) : offerFor(g, p)) : []));
   g.pickers = ps.filter(i => g.offers[i].length);
   if (!g.pickers.length) return finishAugment(r, g);
-  g.augTimer = setTimeout(() => finishAugment(r, g), FAUG.PICK_MS + 800);   // 시간이 지나면 못 고른 사람은 랜덤
-  r.slots.forEach((sl, i) => sl && send(sl.ws, { type: 'augment', offers: g.offers[i], lvs: g.offers[i].map(id => FAUG.levelOf((g.players[i] || {}).aug, id) + 1), left: FAUG.PICK_MS, why, round: g.chaosRound || 0, n: g.pickers.length, who: g.pickers }));
+  const pickMs = r.tut ? TUT_MS : FAUG.PICK_MS;   // 튜토리얼 방은 고르는 시간이 길어요
+  g.augTimer = setTimeout(() => finishAugment(r, g), pickMs + 800);   // 시간이 지나면 못 고른 사람은 랜덤
+  r.slots.forEach((sl, i) => sl && send(sl.ws, { type: 'augment', offers: g.offers[i], lvs: g.offers[i].map(id => FAUG.levelOf((g.players[i] || {}).aug, id) + 1), left: pickMs, why, round: g.chaosRound || 0, n: g.pickers.length, who: g.pickers }));
   BOT.augment(r, g);   // AI 는 알아서 골라요
 }
 // ===== 미러전 드래프트: 모두가 같은 후보 카드를 보고 번갈아 한 장씩 가져가요 =====
@@ -1826,14 +1833,16 @@ wss.on('connection', (ws, req) => {
       join(ws, nr, name, icon);
     } else if (m.type === 'solo' && !r) {   // 솔로 모드: 나 + AI 1~5명 (개인전)
       const code = newCode();
-      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true };
+      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true, tut: !!m.tutorial };   // tut: 튜토리얼 연습 방 (AI 1명 · 로비 없이 바로 시작 · 점수 없음)
       rooms.set(code, nr);
       nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);   // 안전장치: 훅을 놓쳐도 AI 차례가 멈추지 않게
       ws.room = nr;
       join(ws, nr, name, icon);
-      const n = Math.max(1, Math.min(MAX - 1, (+m.bots | 0) || 1));
-      for (let k = 0; k < n; k++) addBot(nr, m.level);
+      const n = nr.tut ? 1 : Math.max(1, Math.min(MAX - 1, (+m.bots | 0) || 1));
+      for (let k = 0; k < n; k++) addBot(nr, nr.tut ? 'easy' : m.level);
+      if (nr.tut) nr.slots.forEach(s => { if (s) s.tank = 'basic'; });   // 연습은 기본탄 탱크끼리 (가장 알기 쉬워요)
       toRoom(nr, roomMsg(nr));
+      if (nr.tut) { newGame(nr); toRoom(nr, snapshot(nr)); pushList(); }   // 바로 시작
     } else if (m.type === 'join' && !r) {
       if (joinBlocked(ws.ip)) return send(ws, { type: 'error', msg: '방 코드를 너무 여러 번 틀렸어요. 1분 뒤에 다시 해 주세요' });
       const jc = String(m.code || '').toUpperCase().slice(0, 8), t = /^[A-Z]{4}$/.test(jc) ? rooms.get(jc) : null;

@@ -19,6 +19,9 @@ module.exports = function (X) {
     impossible: { label: '임파서블', sa: .03, sp: .0005, wind: 1, wn: 0, think: [600, 1300], aug: 3, spots: 10, kill: 30, human: 1.5, moveP: 1, fine: true, focus: .6, danger: .5, sharp: true },
   };
   const lvOf = k => LEVELS[k] || LEVELS.normal;
+  // 튜토리얼 연습 상대: 쉬움보다 더 느긋하고 조준도 거칠어서, 처음 해보는 사람이 천천히 배울 수 있어요
+  const TUT_LV = { ...LEVELS.easy, label: '연습', sa: 6, sp: .08, think: [3200, 5200], moveP: .15 };
+  const lvFor = (r, sl) => r.tut ? TUT_LV : lvOf(sl.level);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const gauss = () => { let u = 0; for (let k = 0; k < 4; k++) u += Math.random(); return (u - 2) * 1.73; };   // 평균 0, 표준편차 ≈ 1
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -255,7 +258,7 @@ module.exports = function (X) {
     let best = null;
     for (let a = ang(tgt) - 6; a <= ang(tgt) + 6; a += .1) { const e = railBeam(g, i, a, Math.max(1, ch)); const key = e.s - e.near * .01; if (!best || key > best.key) best = { angle: a, key, s: e.s }; }
     // 몇 단계까지 충전해서 쏠지: 쉬움 = 닿으면 바로 / 보통 = 2단계 이상 / 어려움 = 3단계(확실히 처치할 수 있으면 그 전에)
-    const goal = lv === LEVELS.easy ? want : lv === LEVELS.normal ? Math.max(want, 2) : Math.max(want, 3);
+    const goal = lv.aug === 0 ? want : lv === LEVELS.normal ? Math.max(want, 2) : Math.max(want, 3);
     const killNow = ch >= 1 && foes.some(k => railBeam(g, i, best.angle, ch).kills > 0);
     const fireNow = ch >= 1 && (ch >= Math.min(goal, RAIL_MAX) || (lv === LEVELS.hard && killNow));
     return { fire: fireNow, angle: best.angle, power: 100 };
@@ -282,7 +285,7 @@ module.exports = function (X) {
     const paths = { [toward]: walkPath(g, i, toward, maxSteps), [-toward]: walkPath(g, i, -toward, maxSteps) };
     const out = cur.score <= 0 && Math.abs(nearest.x - p.x) > 700;   // 지금 자리에선 아무도 못 맞혀요 → 사거리 밖이면 일단 다가가요
     const approach = frac => { const path = paths[toward]; return path.length ? path[Math.min(path.length - 1, Math.max(0, Math.round(path.length * frac) - 1))] : null; };
-    if (lv === LEVELS.easy) {   // 쉬움: 사거리 밖이면 느긋하게 다가가고, 아니면 가끔 어슬렁어슬렁 (방향은 가끔 틀려요)
+    if (lv.aug === 0) {   // 쉬움: 사거리 밖이면 느긋하게 다가가고, 아니면 가끔 어슬렁어슬렁 (방향은 가끔 틀려요)
       if (out) return approach(rnd(.4, .8));
       if (Math.random() > lv.moveP) return null;
       const dir = Math.random() < .75 ? toward : -toward, path = paths[dir];
@@ -334,7 +337,7 @@ module.exports = function (X) {
     const i = g.turn, sl = r.slots[i];
     if (!sl || !sl.bot || g.players[i].hp <= 0) return;
     g.botBusy = true;
-    const lv = lvOf(sl.level), ok = () => live(r, g) && g.turn === i && g.phase === 'play' && !g.busy && g.players[i].hp > 0;
+    const lv = lvFor(r, sl), ok = () => live(r, g) && g.turn === i && g.phase === 'play' && !g.busy && g.players[i].hp > 0;
     const done = () => { g.botBusy = false; };
     later(g, rnd(lv.think[0], lv.think[1]), () => {
       if (!ok()) return done();
@@ -384,7 +387,7 @@ module.exports = function (X) {
   function order(r, g) {
     r.slots.forEach((sl, i) => {
       if (!sl || !sl.bot) return;
-      const lv = lvOf(sl.level);
+      const lv = lvFor(r, sl);
       later(g, Math.max(0, g.orderGoAt - Date.now()) + rnd(lv.think[0] * .6, lv.think[1] * 1.3), () => {
         if (!live(r, g) || g.phase !== 'order' || g.oshots[i]) return;
         const og = orderCtx(g, i), om = g.om[i], tx = om.tx, ty = om.terrain[tx];   // 내 개인 맵과 내 목표물
