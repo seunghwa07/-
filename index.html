@@ -7384,6 +7384,7 @@ function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 �
     drawShadowCloud(f, R, fade, now);
   });
   ctx.restore();
+  if (mineIn && !isTurn(me)) mineIn = false;   // 상대 차례에는 시야 차단 없이 원래대로 보여요 (내 차례에만 가려져요)
   if (!mineIn) rp.forEach((p, i) => { if (alive[i] && st.dark.some(f => Math.hypot(p.x - f.x, p.y - 10 - f.y) < f.r)) drawTankOutline(p, i, aimVis[i] ?? aims[i]); });   // 밖에서 보면 어둠 속 탱크는 테두리만 보여요
   if (mineIn) {
     blind = true;
