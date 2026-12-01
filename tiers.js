@@ -1,22 +1,22 @@
 // ===== 티어 점수 규칙 (디자인 캔버스의 '점수 규칙' 보드와 같은 숫자) =====
-// 9티어: 아이언 · 스틸 · 골드 · 코발트 · 다이아 · 오닉스 · 인페르노 · 보이드 (각 III → II → I, 한 단계 100 RP) · APEX (2400 RP 이상)
+// 9티어: 아이언 · 스틸 · 골드 · 코발트 · 다이아 · 오닉스 · 인페르노 · 보이드 (각 I → II → III, 한 단계 100 RP · III 이 가장 높아요) · APEX (2400 RP 이상)
 const TIERS = [
   { key: 'iron', name: '아이언' }, { key: 'steel', name: '스틸' }, { key: 'gold', name: '골드' }, { key: 'cobalt', name: '코발트' },
   { key: 'diamond', name: '다이아' }, { key: 'onyx', name: '오닉스' }, { key: 'inferno', name: '인페르노' }, { key: 'void', name: '보이드' }, { key: 'apex', name: 'APEX' },
 ];
 const APEX_RP = 2400, APEX_I = 8, PLACEMENT = 5;
 // 배치고사 5판: 판마다 상대 AI 의 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인). 이기면 그 판의 점수(rp)를 얻고 지면 0점이에요.
-//   5판을 모두 이기면 100+200+300+400+500 = 1500 RP → 오닉스 III 에서 시작해요. bot: 상대 AI 에게 보여줄 티어 점수 (표시용)
+//   5판을 모두 이기면 100+200+300+400+500 = 1500 RP → 오닉스 I 에서 시작해요. bot: 상대 AI 에게 보여줄 티어 점수 (표시용)
 const PLACE = [
   { lv: 'easy', label: '쉬움', rp: 100, bot: 150 }, { lv: 'normal', label: '보통', rp: 200, bot: 750 }, { lv: 'hard', label: '어려움', rp: 300, bot: 1350 },
   { lv: 'expert', label: '엑스퍼트', rp: 400, bot: 1650 }, { lv: 'insane', label: '인세인', rp: 500, bot: 2000 },
 ];
 const ROMAN = ['', 'I', 'II', 'III'];
 
-function tierOf(rp) {   // → { i: 티어 번호(0~8), key, name, div: 3·2·1 (APEX 는 0), label: '코발트 II' }
+function tierOf(rp) {   // → { i: 티어 번호(0~8), key, name, div: 1·2·3 (3 이 가장 높음 · APEX 는 0), label: '코발트 II' }
   rp = Math.max(0, rp | 0);
   if (rp >= APEX_RP) return { i: APEX_I, key: 'apex', name: 'APEX', div: 0, label: 'APEX', floor: APEX_RP };
-  const i = Math.floor(rp / 300), div = 3 - Math.floor((rp % 300) / 100);
+  const i = Math.floor(rp / 300), div = 1 + Math.floor((rp % 300) / 100);
   return { i, key: TIERS[i].key, name: TIERS[i].name, div, label: TIERS[i].name + ' ' + ROMAN[div], floor: rp - (rp % 100) };
 }
 
@@ -71,8 +71,8 @@ function applyResult(acc, raw, kind, info = {}) {
   acc.rp = after; acc.best = Math.max(acc.best | 0, after);
   acc.placed = Math.min(PLACEMENT, (acc.placed | 0) + 1);
   const ta = tierOf(after);
-  const promo = ta.i > tb.i ? (ta.i === APEX_I ? 'apex' : 'tier') : ta.i === tb.i && ta.div < tb.div ? 'div' : null;
-  const demo = ta.i < tb.i || (ta.i === tb.i && ta.div > tb.div);
+  const promo = ta.i > tb.i ? (ta.i === APEX_I ? 'apex' : 'tier') : ta.i === tb.i && ta.div > tb.div ? 'div' : null;
+  const demo = ta.i < tb.i || (ta.i === tb.i && ta.div < tb.div);
   return { before, after, delta: after - before, tierBefore: tb, tierAfter: ta, promo, demo, placing: Math.max(0, PLACEMENT - acc.placed), justPlaced: placing && acc.placed === PLACEMENT, note, kind };
 }
 

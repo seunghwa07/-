@@ -204,8 +204,8 @@
     { id: 'talon',     tank: 'phoenix', rarity: 'common', icon: '🪶', name: '맹금의 발톱',   desc: '기본탄 피해 ×1.3 (부활 전에 쏘는 포탄)',                       mods: { kindDmg: { basic: 1.3 } } },
     { id: 'ashes',     tank: 'phoenix', rarity: 'common', icon: '🌫️', name: '타고 남은 재',   desc: '화염탄 피해 ×1.25 · 불길 지속 시간 ×1.3 (부활 뒤)',            mods: { kindDmg: { incendiary: 1.25 }, fireMs: 1.3 } },
     { id: 'emberheart', tank: 'phoenix', rarity: 'rare', icon: '❤️‍🔥', name: '불씨의 심장',   desc: '최대 체력 +30 (부활한 뒤에는 절반만 적용돼요)',              mods: { hp: 30 } },
-    { id: 'flamewing', tank: 'phoenix', rarity: 'epic', icon: '🦅', name: '불꽃 날개',     desc: '불길 반경 ×1.4 · 화염탄 피해 ×1.2 (부활 뒤)',                  mods: { area: 1.4, kindDmg: { incendiary: 1.2 } } },
-    { id: 'rebirth',   tank: 'phoenix', rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +40 · 기본탄 피해 ×1.15 · 화염탄 피해 ×1.3', mods: { hp: 40, kindDmg: { basic: 1.15, incendiary: 1.3 } } },
+    { id: 'flamewing', tank: 'phoenix', rarity: 'epic', icon: '🦅', name: '불꽃 날개',     desc: '불길 반경 ×1.25 · 화염탄 피해 ×1.2 (부활 뒤)',                 mods: { area: 1.25, kindDmg: { incendiary: 1.2 } } },
+    { id: 'rebirth',   tank: 'phoenix', rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +40 · 기본탄 피해 ×1.15 · 화염탄 피해 ×1.15', mods: { hp: 40, kindDmg: { basic: 1.15, incendiary: 1.15 } } },
     // ----- 공통 추가 (체력보다 공격·기동 쪽) -----
     { id: 'nimble', tank: null, rarity: 'common', icon: '🐇', name: '경량화', desc: '이동력 ×1.3 · 주는 피해 ×1.05', mods: { fuel: 1.3, dmg: 1.05 } },
     { id: 'sharpshot', tank: null, rarity: 'rare', icon: '🔪', name: '정밀 사격', desc: '주는 피해 ×1.15 · 폭발 범위 ×0.9', mods: { dmg: 1.15, rad: .9 } },

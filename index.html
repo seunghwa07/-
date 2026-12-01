@@ -19,7 +19,7 @@
   :root{--bg:#04061a;--card:#080d28;--bd:#2a3556;--tx:#eef1ff;--sub:#9aa5c8;--in:#10163a;--pri:#8a3d14;--pri2:#c9651f;--btn:#1b2447}
   body.light{--bg:#eef2fb;--card:#fff;--bd:#c9d2ea;--tx:#1a2140;--sub:#5a6485;--in:#f3f6fd;--pri:#e8873a;--pri2:#f5a25d;--btn:#e3e9f8}
   *{box-sizing:border-box}
-  html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
   @supports(height:100dvh){html,body{height:100dvh}}
   #instp{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:90;width:min(92vw,420px);padding:12px 40px 12px 14px;border-radius:16px;background:rgba(8,13,40,.96);border:1.5px solid #8fa8ff;box-shadow:0 8px 28px #000a;color:#eaf0ff;font:700 14px/1.5 'Noto Sans KR',system-ui,sans-serif}
   #instp b{color:#ffe48a}#instp .ix{position:absolute;right:6px;top:6px;width:30px;height:30px;padding:0;border-radius:50%;background:#0d1433;border:1px solid #3a4770;color:#cfd9ff;font-size:14px}
@@ -1450,7 +1450,15 @@
 <script>
 // iOS 사파리는 user-scalable=no 를 무시해서 직접 막아요: 핀치 확대 · 더블탭 확대
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
-(() => { let lt = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lt < 350 && !(e.target.closest && e.target.closest('input,textarea,select'))) e.preventDefault(); lt = n; }, { passive: false }); })();
+(() => {   // 더블탭 확대만 막아요: 같은 자리를 빠르게 두 번 누를 때만 · 버튼 · 카드 같은 눌러야 하는 것들은 연달아 눌러도 그대로 눌려요 (예전엔 350ms 안에 다른 걸 누르면 클릭이 먹혔어요)
+  let lt = 0, lx = -99, ly = -99;
+  document.addEventListener('touchend', e => {
+    const n = Date.now(), t = e.changedTouches && e.changedTouches[0], x = t ? t.clientX : 0, y = t ? t.clientY : 0;
+    const same = Math.hypot(x - lx, y - ly) < 30, tg = e.target && e.target.closest;
+    if (n - lt < 350 && same && !(tg && e.target.closest('input,textarea,select,button,a,label,[onclick],.tk,.acard'))) e.preventDefault();
+    lt = n; lx = x; ly = y;
+  }, { passive: false });
+})();
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 </script>
 <script>
@@ -1817,16 +1825,19 @@ const tankBtns = TANKS.map(([k, n]) => {
 // 끌어서 스크롤: 마우스로 끌어도, 터치로 끌어도 목록이 움직여요 (게임 화면은 터치 스크롤이 막혀 있어서 직접 움직여요)
 // 6px 넘게 끌면 그건 스크롤이라 버튼이 눌리지 않아요 · 손을 떼면 관성으로 조금 더 미끄러져요
 function dragScroll(el) {
-  let sy = 0, st0 = 0, on = false, moved = false, lastY = 0, lastT = 0, v = 0, raf = 0, pid = null;
+  let sx = 0, sy = 0, st0 = 0, on = false, moved = false, lastP = 0, lastT = 0, v = 0, raf = 0, pid = null;
+  // 로비/게임 화면은 세로로 들면 90° 돌아가 있어서, 그때는 화면의 가로 움직임이 목록의 세로 스크롤이에요
+  const rotated = () => { if (el.closest('#lobby')) return innerHeight > innerWidth; const g = el.closest('#game'); return !!(g && g.classList.contains('force-land')); };
+  const pos = e => rotated() ? -e.clientX : e.clientY;
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    cancelAnimationFrame(raf); on = true; moved = false; pid = e.pointerId; sy = lastY = e.clientY; st0 = el.scrollTop; lastT = performance.now(); v = 0;
+    cancelAnimationFrame(raf); on = true; moved = false; pid = e.pointerId; sx = e.clientX; sy = e.clientY; lastP = pos(e); st0 = el.scrollTop; lastT = performance.now(); v = 0;
   });
   el.addEventListener('pointermove', e => {
     if (!on || e.pointerId !== pid) return;
-    const dy = e.clientY - sy;
-    if (!moved && Math.abs(dy) > 6) { moved = true; try { el.setPointerCapture(pid); } catch (er) {} el.style.scrollSnapType = 'none'; }
-    if (moved) { const k = el.getBoundingClientRect().height / (el.offsetHeight || 1) || 1; el.scrollTop = st0 - dy / k; const now = performance.now(); v = (e.clientY - lastY) / Math.max(1, now - lastT) / k; lastY = e.clientY; lastT = now; e.preventDefault(); }
+    const dy = pos(e) - (rotated() ? -sx : sy);
+    if (!moved && Math.abs(dy) > 12) { moved = true; try { el.setPointerCapture(pid); } catch (er) {} el.style.scrollSnapType = 'none'; }   // 손가락이 살짝 떨리는 정도(12px 이하)는 스크롤이 아니라 '누르기'예요
+    if (moved) { const k = el.getBoundingClientRect().height / (el.offsetHeight || 1) || 1; el.scrollTop = st0 - dy / k; const now = performance.now(); v = (pos(e) - lastP) / Math.max(1, now - lastT) / k; lastP = pos(e); lastT = now; e.preventDefault(); }
   }, { passive: false });
   const end = e => {
     if (!on || (e && e.pointerId !== pid)) return; on = false;
@@ -5471,11 +5482,11 @@ const ROMAN = ['', 'I', 'II', 'III'];
 function tierOfRp(rp) {   // 서버의 tiers.js 와 같은 규칙
   rp = Math.max(0, rp | 0);
   if (rp >= 2400) return { i: 8, key: 'apex', name: 'APEX', div: 0, label: 'APEX', lh: 'APEX', col: TIER_LIST[8].col, lo: 2400, hi: 2400 };
-  const i = Math.floor(rp / 300), div = 3 - Math.floor((rp % 300) / 100), lo = rp - (rp % 100);
+  const i = Math.floor(rp / 300), div = 1 + Math.floor((rp % 300) / 100), lo = rp - (rp % 100);
   return { i, key: TIER_LIST[i].key, name: TIER_LIST[i].name, div, label: TIER_LIST[i].name + ' ' + ROMAN[div], lh: TIER_LIST[i].name + chevIcon(div, TIER_LIST[i].col), col: TIER_LIST[i].col, lo, hi: lo + 100 };
 }
 function chevIcon(div, col) {   // 글자 옆에 붙는 작은 V자 계급장 (채운 V 개수 = 단계)
-  const n = 4 - div; let o = '';
+  const n = div; let o = '';
   for (let j = 2; j >= 0; j--) { const y = 1 + j * 5; o += `<path d="M1 ${y} L7 ${y + 4} L13 ${y} L13 ${y + 3} L7 ${y + 7} L1 ${y + 3} Z" fill="${j < n ? col : 'none'}" stroke="${col}" stroke-width="1" stroke-linejoin="round" opacity="${j < n ? 1 : .35}"/>`; }
   return `<svg class="chev" width="14" height="19" viewBox="0 0 14 19" aria-label="${ROMAN[div]}" style="display:inline-block;vertical-align:-3px;margin-left:5px">${o}</svg>`;
 }
@@ -5497,7 +5508,7 @@ const EMB_S = {
 };
 let embN = 0;
 // 엠블럼 SVG 문자열 (디자인 캔버스의 엠블럼과 같은 모양) · opt.mini: 리본 · 빛 장식을 뺀 작은 배지 · opt.spin: 고리가 돌아요
-function chevrons(lv, id, t, y, k) {   // 단계(III·II·I)를 V자 계급장으로: 채워진 V 개수 = 단계 (III 1개 · II 2개 · I 3개)
+function chevrons(lv, id, t, y, k) {   // 단계(I·II·III)를 V자 계급장으로: 채워진 V 개수 = 단계 (I 1개 · II 2개 · III 3개)
   let o = '';
   for (let j = 2; j >= 0; j--) {
     const y0 = y + j * 22 * k, on = j < lv, w = 46 * k, d = 30 * k, th = 12 * k;
@@ -5506,13 +5517,13 @@ function chevrons(lv, id, t, y, k) {   // 단계(III·II·I)를 V자 계급장�
   return lv >= 3 ? `<g style="filter:drop-shadow(0 0 5px ${t.glow})">${o}</g>` : o;
 }
 function emblemSvg(key, div, size, opt = {}) {
-  const t = EMB_T[key] || EMB_T.iron, sh = EMB_S[t.shape], apex = key === 'apex', lv = apex ? 3 : 4 - Math.max(1, Math.min(3, div || 3)), id = 'em' + (++embN);
+  const t = EMB_T[key] || EMB_T.iron, sh = EMB_S[t.shape], apex = key === 'apex', lv = apex ? 3 : Math.max(1, Math.min(3, div || 1)), id = 'em' + (++embN);
   const mini = !!opt.mini, wing = t.wing ? t.wing * (0.86 + 0.07 * lv) : 0, h = Math.round(size * (mini ? 1 : apex ? 1.1 : 1.25));
   const vb = mini ? '-30 -24 220 214' : apex ? '-40 -34 240 262' : '-40 -34 240 300';
   const star = (d) => `<path d="${d}" fill="${t.rim}"/>`;
   const S1 = 'M80 30 L83.5 39 L93 39 L85.5 44.5 L88.5 54 L80 48 L71.5 54 L74.5 44.5 L67 39 L76.5 39 Z', S2a = 'M60 36 L63 43 L70 43 L64.5 47.5 L66.5 54 L60 50 L53.5 54 L55.5 47.5 L50 43 L57 43 Z', S2b = 'M100 36 L103 43 L110 43 L104.5 47.5 L106.5 54 L100 50 L93.5 54 L95.5 47.5 L90 43 L97 43 Z';
   const wingP = `<g transform="translate(22 84) scale(${wing}) translate(-22 -84)"><path d="M22 58 L-18 36 L-8 62 L-24 68 L-4 84 L-18 94 L0 104 L-8 116 L26 110 Z" fill="url(#${id}b)" stroke="${t.rim}" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 66 L-6 54 L4 72 L22 80 Z" fill="#fff" opacity=".28"/></g>`;
-  const numeral = apex ? (opt.rank ? '#' + opt.rank : 'APEX') : ROMAN[div || 3];
+  const numeral = apex ? (opt.rank ? '#' + opt.rank : 'APEX') : ROMAN[div || 1];
   const ribbon = lv >= 3 ? t.c[1] : lv === 2 ? t.c[2] : '#0d1130', rText = lv >= 3 ? (['steel', 'gold', 'diamond'].includes(key) ? '#0a1a22' : '#fff') : t.rim;
   return `<svg width="${size}" height="${h}" viewBox="${vb}" aria-hidden="true" style="overflow:visible;display:block">
 <defs><linearGradient id="${id}b" x1="0" y1="0" x2="${apex ? 1 : 0}" y2="1"><stop offset="0" stop-color="${t.c[0]}"/><stop offset=".5" stop-color="${t.c[1]}"/><stop offset="1" stop-color="${t.c[2]}"/></linearGradient>
@@ -5768,7 +5779,7 @@ function paintTierInfo() {
   const AI = ['쉬움', '쉬움', '보통', '보통', '어려움', '엑스퍼트', '인세인', '인세인', '인세인'];
   const rows = TIER_LIST.map((tl, i) => {
     const apex = tl.key === 'apex', lo = i * 300, on = cur && cur.i === i && !placing;
-    return `<div class="row${on ? ' cur' : ''}${apex ? ' apexrow' : ''}" style="--tc:${tl.col}">${emblemSvg(tl.key, apex ? 0 : 1, 34, { mini: true })}
+    return `<div class="row${on ? ' cur' : ''}${apex ? ' apexrow' : ''}" style="--tc:${tl.col}">${emblemSvg(tl.key, apex ? 0 : 3, 34, { mini: true })}
       <div class="nm">${tl.name}${on ? '<em>나</em>' : ''}</div><div class="ai">랭크 AI · ${AI[i]}</div><div class="rg">${apex ? '2400 RP ~' : lo + ' ~ ' + (lo + 299)}</div></div>`;
   }).reverse().join('');
   let me = '';
@@ -5784,11 +5795,11 @@ function paintTierInfo() {
     <h5>티어 (9단계)</h5><div class="lad">${rows}</div></div>
     <div class="col"><h5>단계 · V자 계급장</h5>
     <div class="divs" style="--tc:${g.col}">
-      <div class="d">${emblemSvg('gold', 3, 66)}<b>III</b>0~99</div>
+      <div class="d">${emblemSvg('gold', 1, 66)}<b>I</b>0~99</div>
       <div class="d">${emblemSvg('gold', 2, 66)}<b>II</b>100~199</div>
-      <div class="d">${emblemSvg('gold', 1, 66)}<b>I</b>200~299</div>
+      <div class="d">${emblemSvg('gold', 3, 66)}<b>III</b>200~299</div>
     </div>
-    <ul style="margin-top:6px"><li><i>${chevIcon(2, '#ffd23a')}</i><span>티어마다 <b>III → II → I</b> 세 단계가 있고, 한 단계는 <b>100 RP</b>예요. 채워진 V가 많을수록 높은 단계예요. I에서 100 RP를 더 모으면 다음 티어로 올라가요.</span></li></ul>
+    <ul style="margin-top:6px"><li><i>${chevIcon(2, '#ffd23a')}</i><span>티어마다 <b>I → II → III</b> 세 단계가 있고, 한 단계는 <b>100 RP</b>예요. 채워진 V가 많을수록 높은 단계예요. III에서 100 RP를 더 모으면 다음 티어로 올라가요.</span></li></ul>
     <h5>점수 얻는 법</h5>
     <ul>
       <li><i>🏆</i><span><b>랭크전</b> · 내 티어에 맞춘 AI와 1:1 · 이기면 <span class="p">+25</span>, 지면 <span class="m">−20</span></span></li>
@@ -5800,7 +5811,7 @@ function paintTierInfo() {
     </ul>
     <h5>보호 규칙</h5>
     <ul>
-      <li><i>🎯</i><span><b>배치고사 5판</b> · 랭크전에서 판마다 AI 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인) · 이기면 100 · 200 · 300 · 400 · 500 RP, 지면 0 · 모두 이기면 오닉스 III 에서 시작해요 · 배치 중에는 AI 솔로로 점수를 받을 수 없어요</span></li>
+      <li><i>🎯</i><span><b>배치고사 5판</b> · 랭크전에서 판마다 AI 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인) · 이기면 100 · 200 · 300 · 400 · 500 RP, 지면 0 · 모두 이기면 오닉스 I 에서 시작해요 · 배치 중에는 AI 솔로로 점수를 받을 수 없어요</span></li>
       <li><i>🛡️</i><span><b>강등 보호</b> · 단계가 내려가기 전 <b>2판</b>, 티어가 내려가기 전 <b>3판</b>은 그 자리에서 버텨요</span></li>
       <li><i>🔰</i><span><b>아이언</b>은 잃는 점수 절반, <b>스틸</b>은 ×0.75</span></li>
     </ul>
