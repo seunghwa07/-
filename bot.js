@@ -125,7 +125,7 @@ module.exports = function (X) {
       let s = 0;
       z.hits.forEach(h => { s += val(ctx, h.i, h.d / g.players[h.i].mods.taken); });
       const near = Math.min(Infinity, ...foesOf(g, i).map(k => Math.abs(g.players[k].x - imp[0])));
-      return { s, near: near + (z.dir === Math.sign(g.players[foesOf(g, i)[0] || 0].x - imp[0]) ? 0 : 250) };
+      return { s, near: kind === 'electro' ? near : near + (z.dir === Math.sign(g.players[foesOf(g, i)[0] || 0].x - imp[0]) ? 0 : 250) };   // 일렉트로는 제자리 감전이라 방향 보정이 없어요
     }
     if (kind === 'cluster') {   // 소탄 8발이 흩어져요: 중심 가까이 떨어지면 점수가 부드럽게 오르는 커널로 평가
       let s = 0, near = Infinity;

@@ -84,17 +84,17 @@ const SHELL = {
   basic: { dmg: 17, rad: CRATER }, incendiary: { dmg: 10, rad: 40 }, cluster: { dmg: 5, rad: 22 }, homing: { dmg: 12, rad: 45 },
   carpet: { dmg: 20, rad: 40 },   // 융단 폭격: 미사일 1발 정통 20 / 스치면 13 (CARPET_GRAZE) 피해 (신호탄 자체는 피해 없음)
   bumper0: { dmg: 20, rad: 52 }, bumper1: { dmg: 12, rad: 42 }, bumper2: { dmg: 8, rad: 34 },   // 범퍼: 첫 탄 20 / 한 번 튄 탄 12 / 두 번 튄 가장 작은 탄 8
-  pierce: { dmg: 14, rad: 30 }, laser: { dmg: 15, rad: 0 },   // 관통탄(기본탄보다 약함 · 맞은 탱크는 드릴로 2×3 추가 피해) / 레이저(직격만 · 기본 15, 벽에 튕길 때마다 +LASER_BONUS)
+  pierce: { dmg: 17, rad: 30 }, laser: { dmg: 15, rad: 0 },   // 관통탄(기본탄과 같은 17 · 맞은 탱크는 드릴로 2×3 추가 피해) / 레이저(직격만 · 기본 15, 벽에 튕길 때마다 +LASER_BONUS)
   sniper: { dmg: 50, rad: 16 },   // 스나이퍼: 작고 가벼운 탄 · 직격 50 = 체력 100의 절반 · 폭발은 아주 작아요
   heavy: { dmg: 38, rad: Math.round(CRATER * Math.sqrt(6)) },   // 광폭탄: 피해 38(기본탄 17의 약 2배), 폭발 면적 6배(반지름 √6배)
   gravity: { dmg: 16, rad: 75 },   // 중력탄: 블랙홀에 끌려온 탱크가 받는 붕괴 폭발 피해 / 붕괴 크레이터 (아래 GRAV_* 와 같은 값)
   rail: { dmg: 0, rad: 0 },        // 레일건: 단계별 값은 RAIL_LV 에 있어요
-  electro: { dmg: 8, rad: 0 },     // 일렉트로: 전깃줄에 닿은 탱크가 틱마다 받는 피해 (아래 ELEC_* 와 같은 값) · 땅은 안 파여요
+  electro: { dmg: 14, rad: 0 },    // 일렉트로: 감전 피해 (아래 ELEC_* 와 같은 값) · 땅은 안 파여요
   shadow: { dmg: 24, rad: 60 },    // 섀도우: 피해 24(기존 15) · 폭발 반경 60(기존 45) + 착탄 자리에 어둠 영역 (아래 SHADOW_* 참고)
   water: { dmg: 26, rad: CRATER },   // 물폭탄: 기본탄(17)보다 센 피해 26 + 착탄 주변에 물 범위가 생겨요 (아래 WATER_* 참고)
   phoenix: { dmg: 17, rad: CRATER },   // 피닉스: 부활 전에는 기본탄과 같은 포탄 · 부활하면 화염탄(소이탄)을 쏴요 (아래 PHX_* 참고)
   vampire: { dmg: 17, rad: CRATER },   // 흡혈탄: 기본탄과 같은 피해·폭발 · 실제로 입힌 피해의 절반만큼 쏜 사람이 회복 (VAMP_RATE)
-  frost: { dmg: 14, rad: 40 },      // 냉각탄: 약한 피해 + 착탄 주변 바닥이 얼어요 (아래 FROST_* 참고)
+  frost: { dmg: 18, rad: 40 },      // 냉각탄: 피해 18(기존 14) + 착탄 주변 바닥이 얼어요 (아래 FROST_* 참고)
   explosive: { dmg: 40, rad: 70 },   // 고폭탄: 피해 40 (기존 34 · 기본탄 17의 2배 남짓) + 조금 더 큰 폭발(반지름 70) · 대신 이동 불가 (fuelOf 참고) · 사거리는 SPEED 참고
   intercept: { dmg: 17, rad: CRATER },   // 요격탄: 탄은 기본탄과 완전히 같아요 · 대신 매 차례 요격 티켓이 설치돼요 (아래 ICPT_* 참고)
   plasma: { dmg: 34, rad: 0 },     // 플라즈마: 가까이서 맞는 최대 피해 (거리에 따라 줄어 맵 맨 끝에서 4 · 아래 PLASMA_* 참고) · 땅은 안 파여요
@@ -136,10 +136,10 @@ const SLOW_ANIM = { heavy: .6, gravity: .6, explosive: EXPL_SPEED };   // 고폭
 // ----- 레일건: 충전(턴 소모) → 직선 관통 빔. 충전 단계(0~3)가 클수록 사거리·굵기(범위)·피해가 커져요. 쏘면 충전은 0으로 초기화 -----
 const RAIL_MAX = 3;
 const RAIL_LV = [   // 단계별: dmg 피해 / len 사거리(px) / wid 빔 반폭=피격 범위(px)
-  { dmg: 12, len: 1500, wid: HIT_R * 1.0 },
-  { dmg: 22, len: 2200, wid: HIT_R * 1.4 },
-  { dmg: 36, len: 3000, wid: HIT_R * 1.9 },
-  { dmg: 56, len: 4200, wid: HIT_R * 2.6 },
+  { dmg: 9, len: 1500, wid: HIT_R * 1.0 },
+  { dmg: 16, len: 2200, wid: HIT_R * 1.4 },
+  { dmg: 27, len: 3000, wid: HIT_R * 1.9 },
+  { dmg: 42, len: 4200, wid: HIT_R * 2.6 },
 ];
 const RAIL_AIM_MIN = -45;       // 레일건은 수평보다 아래(-45°~225°)로도 조준할 수 있어요: 낮은 골짜기의 적도 곧은 빔으로 맞춰야 하니까요
 const RAIL_CHARGE_MS = 1300;   // 충전 연출 시간 (이 뒤에 턴이 넘어가요)
@@ -149,11 +149,11 @@ const GRAV_R = 210, GRAV_DMG = 16, GRAV_CRATER = 75, GRAV_GAP = 46;   // 끌어�
 const GRAV_FRAMES = 150;           // 블랙홀 연출 길이 (화면 프레임) — 클라이언트와 같아야 해요
 const GRAV_MS = GRAV_FRAMES * 1000 / 60 + 200;
 // ----- 일렉트로 · 그라인더: 땅에 닿으면 장판이 생겨 3초 동안 '앞으로(포탄이 날아오던 방향)' 나아가요 -----
-// 일렉트로: 포탄이 상·하 반쪽으로 갈라지고 그 사이에 전깃줄이 생겨요. 줄에 닿은 탱크는 ELEC_TICK 마다 ELEC_DMG 피해
+// 일렉트로: 전기탄이 떨어지면 좁은 범위(ELEC_R) 안의 적이 ELEC_DMG 감전 피해 → 감전된 탱크마다 '가장 가까운 다른 탱크'(쏜 사람 제외)로 전기가 흘러 ELEC_CHAIN_DMG 피해
 // 그라인더: 톱니바퀴가 땅을 타고 굴러가요. 닿아 있는 동안 GRIND_TICK 마다 GRIND_DMG 피해 (탱크마다 최대 GRIND_HITS 번), 너무 가파른 벽을 만나면 그 자리에서 멈춰요
 // 이동 경로와 피해는 발사 순간 서버가 한 번에 계산해서 보내요. (탱크는 움직이지 않고, 지형도 안 변하니까 결과가 같아요) 아래 값은 클라이언트(index.html)에도 필요한 것만 같이 보내요
 const ZONE_STEP = 50;                                                    // 장판 위치를 기록하는 간격(ms)
-const ELEC_MS = 3000, ELEC_SPEED = 280, ELEC_H = 240, ELEC_W = 55, ELEC_TICK = 300, ELEC_DMG = 8, ELEC_HITS = 2;   // 지속 / 이동 속도(px/s) / 전깃줄 길이(px) / 닿는 폭(px) / 피해 간격(ms · 느려졌어요) / 틱당 피해 / 탱크 하나가 전기장 한 번에 맞는 횟수(2번)
+const ELEC_R = 110, ELEC_DMG = 14, ELEC_CHAIN_R = Infinity, ELEC_CHAIN_DMG = 8, ELEC_CHAIN_DELAY = 280, ELEC_MS = 1300;   // 일렉트로: 감전 범위(px · 좁아요) / 감전 피해 / 방전이 닿는 최대 거리(제한 없음 = 가장 가까운 탱크) / 방전 피해 / 방전이 번지는 시간차(ms) / 연출 길이
 const GRIND_MS = 3000, GRIND_SPEED = 220, GRIND_R = 34, GRIND_HIT = GRIND_R + 16, GRIND_DMG = 3, GRIND_TICK = 100, GRIND_HITS = 6, GRIND_CLIMB = 1.7;   // 지속 / 이동 속도 / 톱니바퀴 반지름 / 피격 거리 / 틱당 피해 / 피해 간격(ms) / 탱크 하나가 한 번에 맞는 최대 횟수(6번 = 최대 18) / 오를 수 있는 최대 기울기(높이÷거리)
 const DIRECT = HIT_R + 8;          // 이 거리 안이면 직격 → 전체 피해
 const SNIPER_G = .3, SNIPER_HIT = HIT_R * .55, SNIPER_ANIM = 1.8;   // 스나이퍼탄: 중력 30% / 피격 범위 55%(작아서 맞추기 어려워요) / 화면에서 날아가는 속도 배율(빨라요)
@@ -166,7 +166,7 @@ const DRILL_TICK = 2, DRILL_N = 3, DRILL_MS = 850;   // 관통탄 드릴: 맞은
 const LASER_HIT = HIT_R * 1.9;     // 레이저 판정 범위: 기본 판정의 약 1.9배 (빔이 굵은 만큼 넓게)
 const MAX_CLIMB = 90;              // 한 걸음(6px)당 최대 오르막 높이 → 약 86° 경사까지 (거의 수직 절벽만 막혀요)
 const FIRE_R = 170, FIRE_MS = 3000, BURN_TICK = 500, BURN_DMG = 2;
-const PHX_REVIVE_HP = .5, PHX_FIRE_DMG = 1.25;   // 피닉스: 부활하면 최대 체력이 절반(체력도 그만큼 가득) · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.25 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
+const PHX_REVIVE_HP = 50, PHX_FIRE_DMG = 1.25;   // 피닉스: 부활하면 최대 체력·체력이 50 으로 고정 (부활 전에 먹은 체력 증강은 사라지고, 부활 뒤에 고른 체력 증강만 더해져요) · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.25 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
 const FROST_R = 150, FROST_TURNS = 3;   // 냉각탄: 얼음 바닥 반경(px) / 얼음이 남아 있는 차례 수 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동 불가(발사는 가능)
 const ICE_GAP = 70, ICE_FUEL = 2;   // 얼음 바닥 위: 이동 간격 70ms(기본 30~40ms 대비 절반 속도) / 한 걸음당 연료 2배
 const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q) - f.y) < f.r);
@@ -486,13 +486,14 @@ function rateLeave(r, i) {   // 점수가 걸린 판(AI 와 하는 랭크전 · 
   const n = g.players.filter(p => p.on).length;
   applyRp(sl, TIERS.baseDelta({ kind, n, left: true, aiMul: 1 }), kind, { left: true, n });
 }
-// 피닉스: 쓰러지는 순간 딱 한 번 부활해요 (체력은 최대 체력의 절반). 체력이 0이 되는 모든 경로(포탄·불길·전기장…)가 checkEnd 를 거치니 여기서 한 번에 처리해요.
+// 피닉스: 쓰러지는 순간 딱 한 번 부활해요 (체력은 50 고정). 체력이 0이 되는 모든 경로(포탄·불길·전기장…)가 checkEnd 를 거치니 여기서 한 번에 처리해요.
 function phoenixRise(g) {
   g.players.forEach(p => {
     if (!p.on || p.tank !== 'phoenix' || p.hp > 0 || p.revived) return;
     p.lostFrac += Math.max(0, p.lastHp) / p.maxHp;   // 쓰러지기 전까지 입은 피해는 증강 지급 계산에 그대로 세요
     p.revived = true; p.revN = (p.revN | 0) + 1;
-    p.maxHp = Math.max(1, Math.ceil(p.maxHp * PHX_REVIVE_HP));   // 부활하면 최대 체력 자체가 절반이 되고, 그 최대 체력만큼 가득 채워 일어나요
+    p.revHp0 = p.mods.hp;   // 부활 순간까지 쌓인 체력 증강 합계: 이만큼은 무시하고, 이후에 늘어난 만큼만 50 에 더해요
+    p.maxHp = PHX_REVIVE_HP;   // 부활 체력은 항상 50 (체력 증강을 얼마나 먹었든 같아요)
     p.hp = p.lastHp = p.maxHp;
     p.frz = 0;
   });
@@ -958,7 +959,7 @@ function finishSwap(r, g) {
     p.res = p.res.filter(k => k !== kind); p.tank = kind; done[i] = kind;
     p.aug = p.aug.filter(id => (FAUG.byId[id] || {}).tank === null);   // 공통 증강만 이어져요 (탱크 전용 증강은 사라져요)
     p.mods = FAUG.calc(p.aug); p.maxHp = 100 + p.mods.hp; p.hp = p.maxHp; p.lastHp = p.hp; p.lostFrac = 0; p.augTaken = 0;   // 새 탱크는 체력을 가득 채우고 나와요
-    p.charge = kind === 'rail' ? p.mods.charge0 : 0; p.frz = 0; p.elem = 0; p.icN = 1; p.revived = false;   // 피닉스는 새로 나올 때마다 부활 기회가 다시 생겨요
+    p.charge = kind === 'rail' ? p.mods.charge0 : 0; p.frz = 0; p.elem = 0; p.icN = 1; p.revived = false; p.revHp0 = 0;   // 피닉스는 새로 나올 때마다 부활 기회가 다시 생겨요
     p.turret = kind === 'intercept' ? { x: p.x, y: tankY(g, p) } : null; p.ticket = p.turret ? 1 : 0;
   });
   g.phase = 'play'; endBusy(g);
@@ -1123,8 +1124,7 @@ function applyAug(p, id) {   // 증강 하나를 붙이고 능력치·체력을 
   if (p.tank === 'rail') p.charge = Math.max(p.charge || 0, p.mods.charge0);   // 예열 코일: 바로 충전 1단계
   if (p.tank === 'intercept') p.ticket = p.turret ? 1 : 0;
   if (p.zero) { p.lastHp = p.hp; return; }   // 제로 포인트: 체력은 언제나 1
-  const sc = p.revived ? PHX_REVIVE_HP : 1;   // 부활한 피닉스는 체력 증강도 절반만 받아요 (최대 체력이 절반이니까)
-  p.maxHp = p.revived ? Math.max(1, Math.ceil((100 + p.mods.hp) * sc)) : 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + Math.round((p.mods.hp - before) * sc)));   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
+  p.maxHp = p.revived ? Math.max(1, PHX_REVIVE_HP + p.mods.hp - (p.revHp0 || 0)) : 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.mods.hp - before)));   // 부활한 피닉스: 50 + 부활 뒤에 늘어난 체력 증강 (그대로 적용)   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
   const heal = FAUG.modsAt(id, FAUG.levelOf(p.aug, id)).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
   if (heal) p.hp = Math.min(p.maxHp, p.hp + heal);                            // 응급 수리: 즉시 회복
   p.lastHp = p.hp;                                                           // 증강으로 바뀐 체력은 '피해'로 세지 않아요
@@ -1350,31 +1350,53 @@ function gravityWell(g, shooter, impact) {
 }
 
 // 일렉트로 · 그라인더 장판의 3초 이동과 피해를 미리 계산해요. 증강(fireMs)으로 지속 시간이 늘어나요.
+// 일렉트로: 착탄 지점 좁은 범위의 적을 감전시키고, 감전된 탱크마다 가장 가까운 다른 탱크(쏜 사람 제외 · 아군 제외 · 이미 감전된 탱크 제외)로 전기를 흘려요
+function electroBurst(g, shooter, impact) {
+  const m = g.players[shooter].mods, R = ELEC_R * m.area, ix = impact[0], iy = impact[1], hits = [], shocked = [], taken = new Set();
+  g.players.forEach((q, i) => {
+    if (i === shooter || q.hp <= 0 || isAlly(g, shooter, i)) return;
+    const qy = tankY(g, q), d = Math.max(0, Math.hypot(q.x - ix, qy - iy) - HIT_R * (q.mods.size - 1));   // 거대화: 몸이 큰 만큼 가깝게 쳐요
+    if (d > R) return;
+    const hp0 = q.hp; q.hp = Math.max(0, q.hp - scaleDmg(g, shooter, i, ELEC_DMG, 'electro'));
+    shocked.push(i); taken.add(i);
+    hits.push({ i, t: 0, x: q.x, y: Math.round(qy), d: hp0 - q.hp, from: null });
+  });
+  shocked.forEach(i => {
+    const a = g.players[i], ay = tankY(g, a);
+    const cands = g.players.map((q, k) => ({ k, q, dist: Math.hypot(q.x - a.x, tankY(g, q) - ay) }))
+      .filter(c => c.k !== shooter && c.k !== i && c.q.hp > 0 && !isAlly(g, shooter, c.k) && !taken.has(c.k) && c.dist <= ELEC_CHAIN_R)
+      .sort((p, q) => p.dist - q.dist);
+    const c = cands[0]; if (!c) return;
+    taken.add(c.k);
+    const qy = tankY(g, c.q), hp0 = c.q.hp; c.q.hp = Math.max(0, c.q.hp - scaleDmg(g, shooter, c.k, ELEC_CHAIN_DMG, 'electro'));
+    hits.push({ i: c.k, t: ELEC_CHAIN_DELAY, x: c.q.x, y: Math.round(qy), d: hp0 - c.q.hp, from: i, fx: a.x, fy: Math.round(ay) });
+  });
+  const lastOf = {}; hits.forEach((h, j) => { lastOf[h.i] = j; }); hits.forEach((h, j) => { h.last = lastOf[h.i] === j; });
+  return { kind: 'electro', dir: 1, ms: ELEC_MS, step: ZONE_STEP, R: Math.round(R), path: [[Math.round(ix), Math.round(iy)], [Math.round(ix), Math.round(iy)]], hits };
+}
+// 그라인더 장판의 3초 이동과 피해를 미리 계산해요. 증강(fireMs)으로 지속 시간이 늘어나요.
 function zoneRun(g, shooter, impact, vx, kind) {
-  const el = kind === 'electro', ms = Math.round((el ? ELEC_MS : GRIND_MS) * g.players[shooter].mods.fireMs), n = Math.max(1, Math.floor(ms / ZONE_STEP));
-  const dir = vx >= 0 ? 1 : -1, sp = (el ? ELEC_SPEED : GRIND_SPEED) * ZONE_STEP / 1000;
+  if (kind === 'electro') return electroBurst(g, shooter, impact);
+  const ms = Math.round(GRIND_MS * g.players[shooter].mods.fireMs), n = Math.max(1, Math.floor(ms / ZONE_STEP));
+  const dir = vx >= 0 ? 1 : -1, sp = GRIND_SPEED * ZONE_STEP / 1000;
   const ty = x => g.terrain[Math.max(0, Math.min(W - 1, Math.round(x)))];
   let x = Math.max(20, Math.min(W - 20, impact[0])), wy = ty(x) - 2;   // wy: 톱날의 현재 높이 (벽을 만나면 속도만큼씩 타고 올라가요)
   const path = [], hits = [], next = g.players.map(() => 0), cnt = g.players.map(() => 0);
   for (let k = 0; k <= n; k++) {
     const t = k * ZONE_STEP;
-    const y = el ? ty(x) : wy;   // 톱날은 중심이 땅 높이에 오도록 반쯤 박혀서 굴러가요
+    const y = wy;   // 톱날은 중심이 땅 높이에 오도록 반쯤 박혀서 굴러가요
     path.push([Math.round(x), Math.round(y)]);
     g.players.forEach((q, i) => {
       if (q.hp <= 0 || isAlly(g, shooter, i) || t < next[i]) return;
       const qy = tankY(g, q);
-      if (!(el ? segDist(x, y - ELEC_H, x, y, q.x, qy) < ELEC_W : Math.hypot(x - q.x, y - qy) < GRIND_HIT)) return;
+      if (!(Math.hypot(x - q.x, y - qy) < GRIND_HIT)) return;
       const hp0 = q.hp;
-      q.hp = Math.max(0, q.hp - scaleDmg(g, shooter, i, el ? ELEC_DMG : GRIND_DMG, kind));
-      cnt[i]++; next[i] = cnt[i] >= (el ? ELEC_HITS : GRIND_HITS) ? Infinity : t + (el ? ELEC_TICK : GRIND_TICK);   // 전기는 ELEC_TICK 간격으로 딱 2번, 톱날은 GRIND_TICK 간격으로 닿아 있는 동안 최대 GRIND_HITS 번 지져요
+      q.hp = Math.max(0, q.hp - scaleDmg(g, shooter, i, GRIND_DMG, kind));
+      cnt[i]++; next[i] = cnt[i] >= GRIND_HITS ? Infinity : t + GRIND_TICK;   // 톱날은 GRIND_TICK 간격으로 닿아 있는 동안 최대 GRIND_HITS 번 지져요
       hits.push({ i, t, x: q.x, y: Math.round(qy), d: hp0 - q.hp });
     });
     if (k < n) {
-      if (el) {
-        const nx = x + dir * sp;
-        if (nx < 20 || nx > W - 20) continue;                                    // 맵 끝에서 멈춰요
-        x = nx;
-      } else {   // 톱니바퀴: 1px 씩 땅을 따라 굴러가요. 가파른 벽을 만나면 이동 속도(sp)만큼씩 벽을 타고 올라간 뒤 계속 가요 (벽 높이 제한 없음)
+      {   // 톱니바퀴: 1px 씩 땅을 따라 굴러가요. 가파른 벽을 만나면 이동 속도(sp)만큼씩 벽을 타고 올라간 뒤 계속 가요 (벽 높이 제한 없음)
         let B = sp;
         while (B > 0) {
           const nx = x + dir;
@@ -1388,7 +1410,7 @@ function zoneRun(g, shooter, impact, vx, kind) {
     }
   }
   const lastOf = {}; hits.forEach((h, j) => { lastOf[h.i] = j; }); hits.forEach((h, j) => { h.last = lastOf[h.i] === j; });   // 탱크별 마지막 타격 (쓰러지는 연출용)
-  return { kind, dir, ms: n * ZONE_STEP, step: ZONE_STEP, h: ELEC_H, r: GRIND_R, path, hits };
+  return { kind, dir, ms: n * ZONE_STEP, step: ZONE_STEP, r: GRIND_R, path, hits };
 }
 
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)

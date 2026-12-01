@@ -1511,7 +1511,7 @@ let me = -1, st = null, anim = null, boom = null, fresh = true, rooms = [], curG
 const aims = [90, 90, 90, 90], my = { angle: 90, power: 50 };
 const TEAMC = ['#3d8bff', '#ff3b5c'], TEAMN = ['A팀', 'B팀'];   // 팀전에서는 팀 색으로 통일해요
 const pc = i => (st && st.mode === 'team' && st.teams && st.teams[i] != null ? TEAMC[st.teams[i]] : COLORS[i]);
-const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄보다 약간 약함 · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 12/22/36/56'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '포탄이 땅에 닿으면 상·하로 갈라져 전깃줄이 생겨요 · 전깃줄(전기장)이 3초 동안 앞으로 나아가며 · 닿은 탱크는 0.3초 간격으로 8 피해씩 딱 2번(총 16) 맞아요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 14'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 최대 체력이 절반이 되어 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
+const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄과 같음(17) · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 9/16/27/42 · 조준 중 화면(시야) 이동 불가'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '전기탄이 떨어진 자리 좁은 범위 안의 적은 감전 피해 14 · 감전된 탱크에서 가장 가까운 다른 탱크(나 제외)로 전기가 흘러 피해 8을 더 줘요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 18'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 50(고정)으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
 const TN = Object.fromEntries(TANKS.map(t => [t[0], t[1]])); TN.burster = '파열탄';   // 파열탄: 분열탄의 두 번째 모드 (에스컬레이션에서도 나와요)
 const ZERO_NO_TANKS = ['plasma', 'echo', 'rail', 'homing'];   // 제로 포인트에서 못 쓰는 탱크 (서버와 같아요)
 const BURST_SEC = 2.5;   // 파열탄이 터지기까지 걸리는 시간(초) — 서버(server.js)의 BURST_SEC 와 같아야 해요
@@ -6850,38 +6850,45 @@ function zonePos(A) {
   const z = A.zone, P = z.path, u = clamp(A.zt / z.step, 0, P.length - 1), i = u | 0, a = P[i], b = P[Math.min(P.length - 1, i + 1)], f = u - i;
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
-// 일렉트로: 땅에 닿은 포탄이 위·아래 반쪽으로 갈라지고, 그 사이에 번쩍이는 전깃줄이 생긴 채 앞으로 나아가요
+// 일렉트로: 전기탄이 터지면 땅 위로 반구형 전기장이 퍼지고(지형 아래는 가려져요), 번개는 지면을 타고 흘러요. 감전된 탱크에서 가장 가까운 다른 탱크까지도 땅을 따라 이어져요
+function elStroke(pts, col, w, a) {   // 번개 한 줄 (넓은 빛 + 색 + 하얀 심지)
+  const path = () => { ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); };
+  path(); ctx.strokeStyle = rgba(col, .22 * a); ctx.lineWidth = w * 4; ctx.stroke();
+  path(); ctx.strokeStyle = rgba(col, .65 * a); ctx.lineWidth = w * 1.6; ctx.stroke();
+  path(); ctx.strokeStyle = `rgba(255,255,255,${.9 * a})`; ctx.lineWidth = Math.max(1, w * .6); ctx.stroke();
+}
+function elGround(xa, xb, lift, amp, col, w, a) {   // 지면을 따라 흐르는 번개: 땅 높이 + 살짝 위에서 지글거려요 (양 끝은 땅에 붙어요)
+  const T = st.terrain, gy = xx => T[clamp(Math.round(xx), 0, W - 1)], L = Math.abs(xb - xa);
+  if (L < 2) return;
+  const n = Math.max(3, Math.min(90, L / 10 | 0)), pts = [];
+  for (let k = 0; k <= n; k++) { const u = k / n, xx = xa + (xb - xa) * u; pts.push([xx, gy(xx) - lift - Math.random() * amp * Math.sin(u * Math.PI)]); }
+  elStroke(pts, col, w, a);
+}
 function drawElectro(A) {
-  const z = A.zone, t = A.zt, P = z.path, [x, y] = zonePos(A), COL = TK.electro.acc, H = z.h;
-  if (x + 160 < VX0 || x - 160 > VX1) return;
-  const open = clamp(t / 320, 0, 1), eo = 1 - Math.pow(1 - open, 3), fade = clamp((z.ms - t) / 350, 0, 1);
-  const yb = y - 12, yt = yb - (H - 24) * eo;   // 아래 반쪽(그릇) / 위 반쪽(돔)의 자르는 면 높이
-  const idx = clamp(t / z.step, 0, P.length - 1) | 0, i0 = Math.max(0, idx - 14);
+  const z = A.zone, t = A.zt, [x, y] = zonePos(A), COL = TK.electro.acc, R = z.R || 110;
+  const T = st.terrain, gy = xx => T[clamp(Math.round(xx), 0, W - 1)];
+  const fade = clamp((z.ms - t) / 350, 0, 1), open = clamp(t / 260, 0, 1), eo = 1 - Math.pow(1 - open, 3);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); for (let j = i0; j <= idx; j++) j === i0 ? ctx.moveTo(P[j][0], P[j][1] - 2) : ctx.lineTo(P[j][0], P[j][1] - 2); ctx.lineTo(x, y - 2);   // 지나온 땅: 지져진 자국
-  ctx.strokeStyle = rgba(COL, .3 * fade); ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${.55 * fade})`; ctx.lineWidth = 2; ctx.stroke();
-  const gg = ctx.createRadialGradient(x, y, 0, x, y, 90); gg.addColorStop(0, rgba(COL, .5 * fade)); gg.addColorStop(1, rgba(COL, 0));
-  ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(x, y, 90, 34, 0, 0, 7); ctx.fill();   // 바닥 빛
-  const wire = (amp, w, c, a) => {
-    ctx.beginPath(); ctx.moveTo(x, yb);
-    for (let k = 1; k < 14; k++) { const u = k / 14; ctx.lineTo(x + (Math.random() - .5) * 2 * amp * Math.sin(u * Math.PI), yb + (yt - yb) * u); }
-    ctx.lineTo(x, yt); ctx.strokeStyle = rgba(c, a * fade); ctx.lineWidth = w; ctx.stroke();
-  };
-  if (eo > .03) {
-    wire(30, 16, COL, .16); wire(20, 6, COL, .5); wire(16, 3, '#ffffff', .85); wire(24, 1.6, '#e8ffb0', .7);
-    for (let b = 0; b < 3; b++) {   // 줄에서 옆으로 튀는 곁가지 번개
-      const by = yb + (yt - yb) * Math.random(), d = Math.random() < .5 ? -1 : 1; let bx = x, byy = by;
-      ctx.beginPath(); ctx.moveTo(bx, byy); for (let q = 0; q < 4; q++) { bx += d * (6 + Math.random() * 9); byy += (Math.random() - .5) * 16; ctx.lineTo(bx, byy); }
-      ctx.strokeStyle = rgba(COL, .6 * fade * eo); ctx.lineWidth = 1.6; ctx.stroke();
-    }
+  if (x + R * 2 > VX0 && x - R * 2 < VX1) {
+    ctx.save();   // 지형 위쪽만 보이게 잘라요 → 전기장이 언덕·골짜기 모양을 그대로 따라가요
+    const xa = x - R * 1.4, xb = x + R * 1.4;
+    ctx.beginPath(); ctx.moveTo(xa, gy(xa)); for (let xx = xa; xx <= xb; xx += 6) ctx.lineTo(xx, gy(xx)); ctx.lineTo(xb, gy(xb)); ctx.lineTo(xb, y - R * 2.5); ctx.lineTo(xa, y - R * 2.5); ctx.closePath(); ctx.clip();
+    const gg = ctx.createRadialGradient(x, y, 0, x, y, R * 1.15); gg.addColorStop(0, rgba(COL, .5 * fade)); gg.addColorStop(.7, rgba(COL, .16 * fade)); gg.addColorStop(1, rgba(COL, 0));
+    ctx.fillStyle = gg; ctx.fillRect(xa, y - R * 2.5, xb - xa, R * 2.5 + 400);   // 반구형 빛
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1, R * eo), 0, 7); ctx.strokeStyle = rgba(COL, .85 * fade * (1 - open * .45)); ctx.lineWidth = 3; ctx.stroke();   // 퍼져 나가는 고리 (지형에 잘려 반원)
+    ctx.restore();
+    ctx.beginPath(); for (let xx = x - R * eo; xx <= x + R * eo; xx += 6) xx === x - R * eo ? ctx.moveTo(xx, gy(xx) - 2) : ctx.lineTo(xx, gy(xx) - 2);   // 지면이 달아오른 띠
+    ctx.strokeStyle = rgba(COL, .5 * fade); ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${.6 * fade})`; ctx.lineWidth = 1.6; ctx.stroke();
+    if (t < 700) for (let k = 0; k < 4; k++) { const d = Math.random() < .5 ? -1 : 1; elGround(x, x + d * R * eo * (.45 + Math.random() * .55), 3, 14, COL, 1.4, fade); }   // 지면을 타고 번지는 스파크
   }
-  [yb, yt].forEach((cy, n) => { const g = ctx.createRadialGradient(x, cy, 0, x, cy, 36); g.addColorStop(0, rgba(COL, .75 * fade)); g.addColorStop(1, rgba(COL, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, 36, 0, 7); ctx.fill(); });
-  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade;
-  [[yb, 0, Math.PI], [yt, Math.PI, 2 * Math.PI]].forEach(([cy, a0, a1]) => {   // 갈라진 포탄 반쪽: 아래는 그릇, 위는 돔 (잘린 면이 서로 마주 봐요)
-    ctx.beginPath(); ctx.arc(x, cy, 12, a0, a1); ctx.closePath(); ctx.fillStyle = '#0d1022'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = COL; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.fillRect(x - 8, cy - 1.2, 16, 2.4);
+  z.hits.forEach(h => {
+    if (t < h.t || t > h.t + 900) return;
+    const a = clamp(1 - (t - h.t - 450) / 380, 0, 1) * fade || 0, hy = gy(h.x);
+    if (h.from == null) elGround(x, h.x, 6, 16, COL, 2.2, Math.min(1, a + .35));   // 착탄 지점 → 감전된 탱크 (땅을 타고)
+    else { const L = Math.abs(h.x - h.fx), u = clamp((t - h.t) / clamp(L / 5, 160, 520), 0, 1); elGround(h.fx, h.fx + (h.x - h.fx) * u, 7, 22, COL, 2.6, Math.min(1, a + .35)); }   // 감전된 탱크 → 가장 가까운 탱크 (땅을 타고 뻗어가요)
+    const g = ctx.createRadialGradient(h.x, hy - 14, 0, h.x, hy - 14, 46); g.addColorStop(0, rgba(COL, .7 * a)); g.addColorStop(1, rgba(COL, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, hy - 14, 46, 0, 7); ctx.fill();   // 맞은 탱크가 번쩍
   });
-  ctx.globalAlpha = 1; ctx.restore();
+  ctx.globalCompositeOperation = 'source-over'; ctx.restore();
 }
 // 그라인더: 땅을 타고 굴러가는 톱니바퀴 (굴러간 거리에 맞춰 돌고, 멈추면 제자리에서 갈아요)
 function drawGrinder(A, dtMs) {
@@ -6989,7 +6996,7 @@ function specHud(force) {   // 관전 막대 · 조작 버튼 숨기기 (매 프
 }
 $('spl').onclick = () => specCycle(-1); $('spr').onclick = () => specCycle(1);
 $('spa').onclick = () => { spv.mode = 'auto'; specHud(true); };
-const laserTurn = () => canAct() && (st.players[me].tank === 'laser' || st.players[me].tank === 'rail' || st.players[me].tank === 'plasma' || st.players[me].tank === 'echo');   // 레일건도 아주 멀리 쏴서 시야 이동을 같이 써요
+const laserTurn = () => canAct() && (st.players[me].tank === 'laser' || st.players[me].tank === 'plasma' || st.players[me].tank === 'echo');   // 레일건은 너프로 시야 이동(드래그)을 쓸 수 없어요
 cv.addEventListener('pointerdown', e => {
   if (!laserTurn() && !spectating()) return;
   look.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dist: 0 }; cv.setPointerCapture(e.pointerId);
