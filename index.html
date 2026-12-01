@@ -1511,7 +1511,7 @@ let me = -1, st = null, anim = null, boom = null, fresh = true, rooms = [], curG
 const aims = [90, 90, 90, 90], my = { angle: 90, power: 50 };
 const TEAMC = ['#3d8bff', '#ff3b5c'], TEAMN = ['A팀', 'B팀'];   // 팀전에서는 팀 색으로 통일해요
 const pc = i => (st && st.mode === 'team' && st.teams && st.teams[i] != null ? TEAMC[st.teams[i]] : COLORS[i]);
-const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄과 같음(17) · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 9/16/27/42 · 조준 중 화면(시야) 이동 불가'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '전기탄이 떨어진 자리 좁은 범위 안의 적은 감전 피해 14 · 감전된 탱크에서 가장 가까운 다른 탱크(나 제외)로 전기가 흘러 피해 8을 더 줘요 · 1대1이면 흘러갈 상대가 없어서 대신 하늘에서 번개가 내리쳐 피해 8을 더 줘요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 18'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 50(고정)으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
+const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄과 같음(17) · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 9/16/27/42 · 조준 중 화면(시야) 이동 불가'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '전기탄이 떨어진 자리 좁은 범위 안의 적은 감전 피해 14 · 감전된 탱크에서 가장 가까운 다른 탱크(나 제외)로 전기가 흘러 피해 8을 더 줘요 · 1대1이면 흘러갈 상대가 없어서 대신 하늘에서 번개가 내리쳐 피해 8을 더 줘요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 18'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 50(고정)으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['cactus', '캑터스', '동그란 선인장 탄을 쏴요 · 폭발 피해 14 · 맞은 탱크에는 선인장이 박혀서 3차례 동안 자기 차례가 올 때마다 가시 피해 5 (가시로는 쓰러지지 않아요) · 다시 맞히면 박힌 차례가 처음부터 다시 세져요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
 const TN = Object.fromEntries(TANKS.map(t => [t[0], t[1]])); TN.burster = '파열탄'; TN.teleport = '텔레포트탄';   // 텔레포트탄: 보급에서만 나와요   // 파열탄: 분열탄의 두 번째 모드 (에스컬레이션에서도 나와요)
 const ZERO_NO_TANKS = ['plasma', 'echo', 'rail', 'homing'];   // 제로 포인트에서 못 쓰는 탱크 (서버와 같아요)
 const BURST_SEC = 2.5;   // 파열탄이 터지기까지 걸리는 시간(초) — 서버(server.js)의 BURST_SEC 와 같아야 해요
@@ -1714,7 +1714,7 @@ function onMsg(m) {
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
@@ -1828,7 +1828,7 @@ function preview(c, id) {
   x.lineWidth = 1.4; x.strokeStyle = TC.lite(.6); x.stroke(E);
 }
 // ---- 대기실 (1280×720 디자인 무대) ----
-const TANKC = { teleport: '#c08aff', basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
+const TANKC = { cactus: '#6fd24a', teleport: '#c08aff', basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
 // ---------- 가벼운 모드: 프레임이 계속 느리면 번짐(shadowBlur) 효과를 꺼서 부드럽게 해요 (메인 화면 캔버스에만 적용) ----------
 let LITE = false;
 (() => {
@@ -2086,7 +2086,7 @@ function apply(m) {
   if (m.fires) { const now = performance.now(); m.fires.forEach(f => { f.at = now; }); }   // 남은 시간을 화면에서 줄여가요
   if (m.type === 'room') { cancelAnimationFrame(chaosRaf); chaosT.forEach(clearTimeout); $('chaos').hidden = true; }
   if (m.type === 'room') { closeBoPick(); iceSeen.clear(); fresh = true; curGid = null; tourSt = null; closeTour(); champT.forEach(clearTimeout); $('champ').hidden = true; show('room'); renderRoom(); return; }
-  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; iceSeen.clear(); closeBoPick(); lastBombN = 0; }
+  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
   show('game');
   if (m.phase === 'order') { const n = performance.now(); m.goAt = n + m.orderGo; m.endAt = n + m.orderLeft; }
   if (fresh) {
@@ -2327,10 +2327,11 @@ var JOYT = null, joyKind = null, joyFi0 = null;
     element: c => `<circle cx="12" cy="5.6" r="3.2" fill="${c}"/><circle cx="5.6" cy="12" r="3.2" ${st_(c)}/><circle cx="18.4" cy="12" r="3.2" ${st_(c)}/><circle cx="12" cy="18.4" r="3.2" fill="${c}"/>`,
     escalation: c => `<path d="M3 19l6-6 4 4 8-10" ${st_(c)}/><path d="M15 7h6v6" ${st_(c)}/><circle cx="6" cy="6" r="1.6" fill="${c}"/><circle cx="11" cy="4.6" r="1.1" fill="${c}"/>`,
     plasma: c => `<circle cx="5" cy="12" r="3" fill="${c}"/><path d="M9.6 10.6L21.4 4.4v15.2L9.6 13.4z" fill="${c}"/>`,
+    cactus: c => `<path d="M10 21.2V5.4a2 2 0 0 1 4 0v15.8z" fill="${c}"/><path d="M10 14.6H7.8a2.4 2.4 0 0 1-2.4-2.4V8.8a1.5 1.5 0 0 1 3 0v2.8H10z" fill="${c}"/><path d="M14 12h1.8a1.6 1.6 0 0 0 1.6-1.6V7.6a1.5 1.5 0 0 1 3 0v2.9a4.3 4.3 0 0 1-4.3 4.3H14z" fill="${c}"/><path d="M3.5 21.6h17" ${st_(c)}/>`,
     echo: c => `<circle cx="4.6" cy="12" r="2.3" fill="${c}"/><path d="M9 7.6a6.4 6.4 0 0 1 0 8.8M13.2 4.6a10.8 10.8 0 0 1 0 14.8M17.6 2a15 15 0 0 1 0 20" ${st_(c)}/>`,
   };
   const FX = { incendiary: 'flick', electro: 'flick', laser: 'pulse', rail: 'pulse', gravity: 'pulse', plasma: 'pulse', echo: 'pulse', escalation: 'pulse', frost: 'pulse', intercept: 'pulse', explosive: 'flick', burster: 'pulse', grinder: '', phoenix: 'flick' };
-  const SHAPE = { incendiary: 'flame', cluster: 'burst6', homing: 'oct', heavy: 'hex', pierce: 'diamond', laser: 'star4', carpet: 'squircle', bumper: 'circle', sniper: 'diamond', rail: 'hex', gravity: 'circle', electro: 'spark8', grinder: 'gear', frost: 'snow', vampire: 'drop', water: 'circle', shadow: 'circle', explosive: 'blast8', intercept: 'shield', plasma: 'plasma6', echo: 'squircle', escalation: 'star4', element: 'circle', splitter: 'burst6', burster: 'blast8', phoenix: 'flame' };
+  const SHAPE = { cactus: 'spark8', incendiary: 'flame', cluster: 'burst6', homing: 'oct', heavy: 'hex', pierce: 'diamond', laser: 'star4', carpet: 'squircle', bumper: 'circle', sniper: 'diamond', rail: 'hex', gravity: 'circle', electro: 'spark8', grinder: 'gear', frost: 'snow', vampire: 'drop', water: 'circle', shadow: 'circle', explosive: 'blast8', intercept: 'shield', plasma: 'plasma6', echo: 'squircle', escalation: 'star4', element: 'circle', splitter: 'burst6', burster: 'blast8', phoenix: 'flame' };
   JOYT = { SH, ICON, FX, SHAPE };
 })();
 const joyRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -3618,7 +3619,9 @@ BODY.phoenix = function (o) {
   }
   C.restore();
 };
-TK.escalation = { acc: '#ffb347', acc2: '#ff4d6a' }; TPK.escalation = TPK.basic; BARREL.escalation = BARREL.basic; BODY.escalation = BODY.basic;   // 에스컬레이션: 차체는 기본 탱크와 같고 포인트 색만 달라요
+TK.escalation = { acc: '#ffb347', acc2: '#ff4d6a' }; TPK.escalation = TPK.basic; BARREL.escalation = BARREL.basic; BODY.escalation = BODY.basic;
+TK.cactus = { acc: '#8fe35a', acc2: '#ff7ab8' };   // 🌵 캑터스: 선인장 초록 + 분홍 꽃
+TPK.cactus = { hull: new Path2D('M-21 -7L-21 -12.5L-16 -16L15 -16L22 -11L22 -7Z'), turret: new Path2D('M-10 -16C-10 -24 -5 -27.5 1 -27.5C8 -27.5 12 -23 12 -16Z') };   // 에스컬레이션: 차체는 기본 탱크와 같고 포인트 색만 달라요
 // ===== 탱크 외형 2판: 탱크마다 개성에 맞는 차대(바퀴·궤도·호버·다리·고정대) + 차체 + 포신 =====
 // 기준: 오른쪽을 보는 탱크 · 땅이 y=0 · 위로 갈수록 y 가 작아져요 · 포신은 (8, -19.5) 에서 조준 방향으로 그려져요
 // 차체 기본색은 플레이어 색(o.col) · 포인트 색은 탱크마다(o.k.acc / o.k.acc2)
@@ -4050,6 +4053,45 @@ TK.escalation = { acc: '#ffb347', acc2: '#ff4d6a' }; TPK.escalation = TPK.basic;
     rr(9 + 7.2 * s, -3, 2.4, 6, 1); C.fillStyle = metal; C.fill();
     const bx = 9 + 7.2 * s + 5.6; circ(bx, 0, 3.4, lg(-3.4, 3.4, [[0, shade(o.k.acc2, .5)], [1, shade(o.k.acc2, -.4)]]), o.edge, 1); circ(bx - 1, -1.2, .9, 'rgba(255,255,255,.85)'); };
 
+  // 캑터스: 사막 전차 — 모래색 흙받기 궤도 · 세로 골이 진 선인장 차체에 가시가 송송 · 둥근 통선인장 포탑 위에 분홍 꽃이 하늘하늘 · 옆으로 뻗은 선인장 팔 안테나
+  const spineTuft = (x, y, a, n = 3, len = 2) => { C.strokeStyle = 'rgba(255,248,214,.9)'; C.lineWidth = .5; C.beginPath(); for (let k = 0; k < n; k++) { const b = a + (k - (n - 1) / 2) * .55; C.moveTo(x, y); C.lineTo(x + Math.cos(b) * len, y + Math.sin(b) * len); } C.stroke(); circ(x, y, .45, '#fff3c4'); };
+  const cacGreen = (y0, y1) => lg(y0, y1, [[0, '#9be86a'], [.5, '#4fae3a'], [1, '#22641f']]);
+  B.cactus = o => { const t = T(o);
+    trk(o, -22, 44, 8.5, 6);
+    C.fillStyle = lg(-9, -6, [[0, '#d9b77a'], [1, '#8a6a3a']]); rr(-23, -9.6, 46, 2.6, 1.3); C.fill();   // 모래색 흙받기
+    const hp = P([[-21, -8], [-21, -12.5], [-16, -16], [15, -16], [22, -11], [22, -8]]);
+    hullP(o, hp, -16, -8);
+    C.save(); C.clip(hp); C.strokeStyle = 'rgba(0,30,0,.35)'; C.lineWidth = .9; for (let x = -16; x <= 16; x += 5) { C.beginPath(); C.moveTo(x, -16); C.quadraticCurveTo(x - .8, -12, x - .4, -8); C.stroke(); }
+    C.strokeStyle = 'rgba(255,255,255,.14)'; for (let x = -15; x <= 17; x += 5) { C.beginPath(); C.moveTo(x, -15.6); C.quadraticCurveTo(x - .8, -12, x - .4, -8.4); C.stroke(); } C.restore();   // 선인장 골
+    for (let x = -14; x <= 16; x += 5) spineTuft(x - .4, -16.2, -Math.PI / 2);   // 차체 윗면 가시
+    spineTuft(-21.4, -11, Math.PI); spineTuft(22.4, -10, 0);
+    // 선인장 팔 안테나 (포탑 뒤)
+    const ax = -14, aw = 3.6; C.lineCap = 'round';
+    C.strokeStyle = '#123a12'; C.lineWidth = aw + 1.6; C.beginPath(); C.moveTo(-7, -22); C.lineTo(ax, -22); C.lineTo(ax, -33); C.stroke();
+    C.strokeStyle = cacGreen(-34, -20); C.lineWidth = aw; C.beginPath(); C.moveTo(-7, -22); C.lineTo(ax, -22); C.lineTo(ax, -33); C.stroke();
+    C.strokeStyle = 'rgba(255,255,255,.3)'; C.lineWidth = .7; C.beginPath(); C.moveTo(ax - .8, -23); C.lineTo(ax - .8, -32.5); C.stroke();
+    spineTuft(ax - 2, -28, Math.PI, 2, 1.8); spineTuft(ax + 2, -31, 0, 2, 1.8); spineTuft(ax, -34.6, -Math.PI / 2, 3, 1.8);
+    // 통선인장 포탑
+    const tp = new Path2D('M-10 -16C-10 -24 -5 -27.5 1 -27.5C8 -27.5 12 -23 12 -16Z');
+    turP(o, tp, -27.5, -16);
+    C.save(); C.clip(tp); C.strokeStyle = 'rgba(0,30,0,.4)'; C.lineWidth = .8; for (const dx of [-6, -1.5, 3.5, 8]) { C.beginPath(); C.moveTo(1 + dx * .25, -27.5); C.quadraticCurveTo(1 + dx * 1.15, -22, 1 + dx, -16); C.stroke(); } C.restore();
+    for (const [x, y, a] of [[-6.5, -22, -2.4], [-1.5, -26, -1.8], [4, -26.4, -1.3], [9, -22.5, -.7]]) spineTuft(x, y, a, 3, 1.9);
+    // 분홍 꽃 (살랑살랑)
+    C.save(); C.translate(1, -28); C.rotate(Math.sin(t * 2 + o.i) * .12);
+    for (let k = 0; k < 6; k++) { C.save(); C.rotate(k * Math.PI / 3 + t * .2); C.fillStyle = k % 2 ? o.k.acc2 : shade(o.k.acc2, .35); C.beginPath(); C.ellipse(0, -2.6, 1.5, 2.8, 0, 0, 7); C.fill(); C.restore(); }
+    circ(0, 0, 1.4, '#ffe066'); C.restore();
+    glow(1, -28, 6, o.k.acc2, .35);
+  };
+  R.cactus = o => { const t = o.now / 1000;
+    C.fillStyle = steel(-3, 3); C.fillRect(-1, -3, 6, 6); C.fillStyle = '#2a2f44'; C.fillRect(3, -3.4, 1.2, 6.8);   // 쇠 고리
+    const bp = new Path2D(); bp.roundRect ? bp.roundRect(4.5, -3.1, 16, 6.2, 3.1) : bp.rect(4.5, -3.1, 16, 6.2);
+    C.fillStyle = lg(-3.1, 3.1, [[0, '#a6ee74'], [.5, '#4fae3a'], [1, '#1f5a1c']]); C.fill(bp); C.strokeStyle = '#123a12'; C.lineWidth = .9; C.stroke(bp);   // 초록 선인장 포신
+    C.strokeStyle = 'rgba(0,30,0,.4)'; C.lineWidth = .7; C.beginPath(); C.moveTo(5.5, -1); C.lineTo(20, -1); C.moveTo(5.5, 1.2); C.lineTo(20, 1.2); C.stroke();   // 골
+    for (let x = 7; x <= 18; x += 3.6) { spineTuft(x, -3.2, -Math.PI / 2, 2, 1.7); spineTuft(x + 1.8, 3.2, Math.PI / 2, 2, 1.7); }
+    rr(19.6, -3.8, 3, 7.6, 1.2); C.fillStyle = lg(-3.8, 3.8, [[0, '#e6c88a'], [1, '#7a5a2a']]); C.fill(); C.strokeStyle = o.edge; C.lineWidth = .7; C.stroke();   // 모래색 포구
+    const pf = .5 + .5 * Math.sin(t * 3 + o.i); circ(23.4, 0, 1.2 + .3 * pf, o.k.acc2); glow(23.4, 0, 4, o.k.acc2, .3 + .3 * pf);   // 포구의 꽃봉오리
+  };
+
   // 피닉스 · 파열탄은 이미 개성 있는 외형이라 그대로 써요
   const shadowUnder = o => { C.save(); C.scale(1, .22); const g = C.createRadialGradient(0, 0, 2, 0, 0, 28); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); C.fillStyle = g; C.beginPath(); C.arc(0, 0, 28, 0, 7); C.fill(); C.restore(); };   // 발밑 그림자
   const barrelShine = () => { C.save(); C.globalCompositeOperation = 'source-atop'; C.fillStyle = 'rgba(255,255,255,.18)'; C.fillRect(-2, -6, 40, 2.2); C.restore(); };
@@ -4083,6 +4125,7 @@ function drawTank(p, i, deg, active) {
   if (active) { ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 32 + 5 * Math.sin(now / 240), 0, 7); ctx.stroke(); }   // 내 차례 링
   ctx.restore();
   paintTank(kind, { col: bcol, lite: shade(bcol, .6), edge: shade(bcol, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0, rv: phxLit(p, i, now) ? 1 : 0 });
+  if (p.th > 0 && p.hp > 0) { try { drawThorn(p, i, dir, tilt, now); } catch (e) { console.error('thorn', e); } } else thornT[i] = 0;   // 🌵 박힌 선인장
   if (isFrozen(p, i)) drawFrozenBlock(p, tilt, now, i);   // 얼어붙은 탱크: 얼음덩이
   ctx.restore();
 
@@ -4327,7 +4370,7 @@ function lzMix(base, L) {   // 세기 단계(소수) → 색 (단계 사이를 �
   return [0, 1, 2].map(c => Math.round(a[c] + (b[c] - a[c]) * t));
 }
 function drawLaser(an) {
-  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), hf = hi | 0, TAIL = 36, col = pc(an.by) || '#ffffff', now = performance.now();
+  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), hf = hi | 0, TAIL = 36, col = shellCol(an), now = performance.now();
   const f = an.i < n ? 1 : Math.max(0, 1 - (an.i - (n - 1)) / TAIL);   // 끝난 뒤 사라지는 정도
   const w = (.3 + .7 * f) * (1 + .06 * Math.sin(now / 35));            // 살짝 일렁이는 굵기
   const flare = (x, y, r, a) => {
@@ -4398,7 +4441,7 @@ function drawLaser(an) {
 
 // 레일건: 쏘는 순간 직선으로 번쩍 뻗는 빔. 충전 단계가 클수록 굵고 길고 번개가 더 요동쳐요. 머리가 끝에 닿으면 전체가 한꺼번에 가늘어지며 사라져요.
 function drawRail(an) {
-  const P = an.path, n = P.length, lv = an.lv || 0, hi = Math.min(an.i, n - 1), hf = hi | 0, TAIL = 44 + lv * 8, col = pc(an.by) || '#ffffff', now = performance.now();
+  const P = an.path, n = P.length, lv = an.lv || 0, hi = Math.min(an.i, n - 1), hf = hi | 0, TAIL = 44 + lv * 8, col = shellCol(an), now = performance.now();
   const f = an.i < n ? 1 : Math.max(0, 1 - (an.i - (n - 1)) / TAIL), wid = RAIL_WF[lv] * 20 * TS * (an.wmul || 1), w = (.3 + .7 * f) * (1 + .05 * Math.sin(now / 30));
   const flare = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.3, rgba(col, .75 * a)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -4420,7 +4463,7 @@ function drawRail(an) {
 }
 
 function drawEcho(an) {   // 에코: 포구에서 30° 부채꼴로 음파 고리가 퍼져 나가요. 지형(벽)을 그대로 통과하고, 멀수록 옅어져요(피해 감소) · 머리가 끝까지 가면 서서히 사라져요
-  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), TAIL = 45, now = performance.now(), col = pc(an.by) || '#ffffff', ec = an.echo, half = ec.half || ECHO_HALF, MIN = ec.min != null ? ec.min : .2, RNG = ec.range || ECHO_RANGE;
+  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), TAIL = 45, now = performance.now(), col = shellCol(an), ec = an.echo, half = ec.half || ECHO_HALF, MIN = ec.min != null ? ec.min : .2, RNG = ec.range || ECHO_RANGE;
   const f = an.i < n ? 1 : Math.max(0, 1 - (an.i - (n - 1)) / TAIL), a0 = P[0], b = P[n - 1], full = Math.hypot(b[0] - a0[0], b[1] - a0[1]) || 1, dx = (b[0] - a0[0]) / full, dy = (b[1] - a0[1]) / full, ang = Math.atan2(dy, dx);
   const L = full * Math.min(1, hi / (n - 1)), grow = Math.min(1, an.i / 8), SEG = 28;
   if (L < 4) return;
@@ -4447,7 +4490,7 @@ function drawEcho(an) {   // 에코: 포구에서 30° 부채꼴로 음파 고�
 }
 
 function drawPlasma(an) {   // 플라즈마: 포구에서 15° 부채꼴로 뿜어져 나가요. 지형(벽)에 막힌 광선만 거기서 멈추고 나머지는 끝까지 나아가요 · 머리가 끝까지 가면 서서히 사라져요 · 멀수록 옅어요(피해 감소)
-  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), TAIL = 55, now = performance.now(), col = pc(an.by) || '#ffffff', pl = an.plasma, half = pl.half || PLASMA_HALF, tn = Math.tan(half), prof = pl.prof && pl.prof.length > 1 ? pl.prof : null, MIN = pl.min != null ? pl.min : .08;
+  const P = an.path, n = P.length, hi = Math.min(an.i, n - 1), TAIL = 55, now = performance.now(), col = shellCol(an), pl = an.plasma, half = pl.half || PLASMA_HALF, tn = Math.tan(half), prof = pl.prof && pl.prof.length > 1 ? pl.prof : null, MIN = pl.min != null ? pl.min : .08;
   const f = an.i < n ? 1 : Math.max(0, 1 - (an.i - (n - 1)) / TAIL), a0 = P[0], b = P[n - 1], full = Math.hypot(b[0] - a0[0], b[1] - a0[1]) || 1, dx = (b[0] - a0[0]) / full, dy = (b[1] - a0[1]) / full, nx = -dy, ny = dx;
   const L = full * Math.min(1, hi / (n - 1)), grow = Math.min(1, an.i / 10), SEG = 40;
   if (L < 4) return;
@@ -4563,6 +4606,11 @@ function pierceFx(A, s, an) {   // 관통탄: 땅속을 드릴로 파고 지나�
   FX.shake = Math.max(FX.shake, 2.2);
 }
 
+function shellCol(an) {   // 포탄 색: 팀전은 팀 색 · 나머지 모드는 쏜 탄 종류(=탱크)의 고유 색 (탱크 차체 색과 같아요)
+  if (st && st.mode === 'team') return pc(an.by) || '#ffffff';
+  const k = an.kind === 'phoenix' && st && st.players[an.by] && st.players[an.by].rv ? 'phoenix' : an.kind;
+  return TANKC[k] || TANKC[st && st.players[an.by] && st.players[an.by].tank] || pc(an.by) || '#ffffff';
+}
 function drawShell(an) {   // an: { path, i, by, kind, small, big }
   if (ELK[an.kind] != null) { drawElemShell(an); return; }   // 엘리먼트 원소탄
   if (an.kind === 'laser') { drawLaser(an); return; }
@@ -4592,7 +4640,7 @@ function drawShell(an) {   // an: { path, i, by, kind, small, big }
     ctx.lineWidth = .9 * Z; ctx.strokeStyle = 'rgba(255,240,255,.95)'; ctx.stroke();   // 가장 안쪽 하얀 선
     ctx.restore(); return;
   }
-  let col = an.kind === 'incendiary' ? '#ff8a1e' : an.kind === 'frost' ? '#a8e6ff' : an.kind === 'water' ? '#7ad8ff' : an.kind === 'vampire' ? '#ff3b5c' : (pc(an.by) || '#ffffff'), red = 0;
+  let col = shellCol(an), red = 0;
   if (an.dud) {   // 불발: 날아가는 도중 점점 붉게 달아올라 깜빡여요
     red = Math.max(0, Math.min(1, (idx / Math.max(1, an.path.length - 1) - .12) / .5));
     col = mixHex(col, '#ff1f1f', red);
@@ -4718,6 +4766,13 @@ const SHAPE = (() => {   // 관통탄 촉과 같은 결: 플레이어 색 네온
       const W2 = 'rgba(255,255,255,.95)', ink = '#0b1026', out = (lw = 1.3) => { ctx.lineWidth = lw; ctx.strokeStyle = W2; ctx.stroke(); }, fin = (x, y, sx, sy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - sx, y + sy); ctx.lineTo(x - sx * .2, y); ctx.closePath(); };
       ctx.fillStyle = ink; ctx.fillRect(-9, -4.5, 3, 9); ctx.fillStyle = c; ctx.fillRect(-9, -4.5, 3, 1.4); ctx.fillRect(-9, 3.1, 3, 1.4);
       ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.8, 0, 0, 7); ctx.fillStyle = '#dfe5f2'; ctx.fill(); out(); ctx.fillStyle = c; ctx.fillRect(-2, -3.6, 2, 7.2); ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(7, 0, 1.4, 0, 7); ctx.fill(); },
+    cactus(c, t) {   // 캑터스: 짧은 가시 6개가 돋은 동그란 선인장 공 · 골 하나가 굴러가요
+      const G2 = '#6fd24a'; ctx.save(); ctx.rotate(t / 160);
+      const p = new Path2D(); p.arc(0, 0, 5.8, 0, 7); neon(p, G2, 14);
+      inner(p, () => { const x = 6 - ph(t, 2) * 12; ctx.beginPath(); ctx.ellipse(x * .4, 0, 1.6, 5.8, 0, 0, 7); ctx.stroke(); });
+      rim(p);
+      ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.2; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 6.4, Math.sin(a) * 6.4); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); ctx.stroke(); }
+      ctx.restore(); },
     teleport(c, t) {   // 텔레포트탄 (보급): 소용돌이 포털 구슬 · 두 팔이 빙글빙글
       const C2 = '#c08aff', p = new Path2D(); p.arc(0, 0, 5.4, 0, 7); neon(p, C2, 16); rim(p);
       ctx.save(); ctx.rotate(t / 90); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; for (let k = 0; k < 2; k++) { ctx.rotate(Math.PI); ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, 1.6); ctx.stroke(); } ctx.restore();
@@ -4778,9 +4833,10 @@ function drawHomingShell(an) {
   const col = an.tgt != null && st && st.players[an.tgt] ? pc(an.tgt) : '#9aa4c8', tris = an.dual ? [HTRI[an.hk ? 1 : 0]] : HTRI;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.globalCompositeOperation = 'lighter';
-  for (let j = 12; j >= 1; j--) {   // 노린 탱크 색 꼬리
+  const tcol = shellCol(an);
+  for (let j = 12; j >= 1; j--) {   // 꼬리: 유도탄 고유 색 (노린 탱크 색은 탄 테두리에 남아요)
     const p0 = ptAt(an.path, Math.max(0, idx - j - 1)), p1 = ptAt(an.path, Math.max(0, idx - j)), f = 1 - j / 13;
-    ctx.strokeStyle = rgba(col, .55 * f); ctx.lineWidth = (1.5 + 4 * f) * Z * (an.dual ? .7 : 1); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    ctx.strokeStyle = rgba(tcol, .55 * f); ctx.lineWidth = (1.5 + 4 * f) * Z * (an.dual ? .7 : 1); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
   }
   ctx.translate(pt[0], pt[1]); ctx.rotate(ang); ctx.scale(Z * 1.25, Z * 1.25);
   const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, 20); gl.addColorStop(0, rgba(col, .45)); gl.addColorStop(1, rgba(col, 0));
@@ -5452,6 +5508,7 @@ const SFX = (() => {
     if (k === 'eearth') { boom(x, 1.5); const V = voice(x, .9, 3); nz(V, { t: .08, d: 1.4, brown: true, f0: 350, f1: 60, v: .8, at: .15 }); debris(V, 12, .2, 1.1, { lo: 300, hi: 1600, v: .3 }); return; }   // 땅이 솟으며 쿠르릉 + 돌 우수수
     if (k === 'ewind') { boom(x, .9); const V = voice(x, .8, 3); nz(V, { d: 1.8, ft: 'bandpass', f0: 350, f1: 900, q: 2.2, v: .55, at: .3, hold: .8 }); nz(V, { d: 1.8, brown: true, f0: 250, v: .4, at: .3, hold: .8 }); return; }   // 회오리바람이 휘몰아쳐요
     if (k === 'frost') { boom(x, .7); const V = voice(x, .85, 2.5, .45); nz(V, { d: .05, ft: 'highpass', f0: 4000, v: .8 }); for (let j = 0; j < 6; j++) ring(V, { t: R(0, .35), f: R(2500, 6500), q: 30, d: R(.08, .2), v: R(.15, .35) }); debris(V, 6, .05, .6, { lo: 3000, hi: 7000, v: .2 }); return; }   // 얼음이 쩌억 갈라지며 부서져요
+    if (k === 'cactus') { boom(x, .85); const V = voice(x, .75, 2.2); thump(V, { t: .04, f0: 170, f1: 80, d: .3, v: .45 }); for (let j = 0; j < 12; j++) nz(V, { t: R(.05, .45), d: R(.008, .025), ft: 'highpass', f0: R(3500, 7000), v: R(.15, .4) }); nz(V, { t: .03, d: .35, ft: 'bandpass', f0: 2600, f1: 5200, q: 2, v: .3, at: .02 }); return; }   // 쑥 솟는 '퉁' + 가시가 사방으로 피융피융
     if (k === 'shadow') { boom(x, .8); const V = voice(x, .7, 3, .6); nz(V, { t: .1, d: 1.5, brown: true, f0: 160, f1: 400, v: .5, at: .7 }); return; }   // 낮게 웅웅 번지는 어둠
     if (k === 'laser') {   // 맞은 자리가 '치이익' 타 들어가요 · 탱크에 맞으면 철판이 달궈지며 '쩡' (반사될수록 세져서 더 크게)
       const b = Math.min(4, (s.lbn || []).filter(q => q > 0).length), V = voice(x, .55 + .08 * b, 1.6, .3);
@@ -5467,6 +5524,7 @@ const SFX = (() => {
     if (k === 'pierce') return boom(x, (s.hit == null ? 1 : .8) * (s.small ? .6 : 1));
     boom(x, { homing: 1.3, heavy: 3.4, explosive: 2 }[k] || 1.5);
   }
+  function prick(x) { const V = voice(x, .6, 1); for (let j = 0; j < 5; j++) nz(V, { t: j * .045 + R(0, .02), d: R(.01, .02), ft: 'highpass', f0: R(4000, 7000), v: R(.25, .45) }); ring(V, { t: .02, f: 1500, q: 18, d: .2, v: .18 }); }   // 따끔따끔
   function dud(x) { const V = voice(x, .55); thump(V, { f0: 140, f1: 70, d: .15, v: .5 }); nz(V, { d: .12, f0: 900, v: .35 }); nz(V, { t: .05, d: .6, ft: 'bandpass', f0: 1100, f1: 500, q: .8, v: .25, at: .05 }); debris(V, 4, .05, .2); }   // 털썩 + 피식 — 불발
   function crackle(x, n = 1) { const V = voice(x, .6, 2.5); for (let j = 0; j < Math.round(9 * n); j++) nz(V, { t: R(0, .9 * n + .1), d: R(.006, .025), ft: 'highpass', f0: R(1500, 5000), v: R(.15, .45) }); nz(V, { d: 1 * n + .3, brown: true, f0: 500, v: .35, at: .1 }); }   // 화르륵 타닥타닥
   function splash(x, n = 1) { boom(x, .7 * n); const V = voice(x, .9, 2.5); nz(V, { d: .08, f0: 1500, v: .7 }); nz(V, { t: .02, d: .7 * n, ft: 'bandpass', f0: 2000, f1: 600, q: .5, v: .7, at: .01 }); for (let j = 0; j < 9; j++) nz(V, { t: R(.15, .9), d: R(.015, .04), ft: 'bandpass', f0: R(1500, 4500), q: 3, v: R(.06, .18) }); }   // 촤아악 + 물방울 후두둑
@@ -5665,7 +5723,7 @@ const SFX = (() => {
   }
   const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); Object.keys(eng).forEach(stopMove); } paintSet(); };
   const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
-  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, get muted() { return muted; }, setMuted };
+  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, prick, get muted() { return muted; }, setMuted };
 })();
 
 
@@ -7356,6 +7414,8 @@ function drawShadowCloud(f, R, fade, now) {
   }
   ctx.restore();
 }
+let blind = false;   // 내 탱크가 어둠 영역 안에 있어서 시야가 가려진 상태
+const darkSeen = new Map();   // 어둠 영역 id → 처음 보인 시각 (처음 나타날 때만 번져 나가는 연출)
 function drawNeonRim() {   // 어둠 속 시야: 지형 채움·배경은 가려지고 윗선 네온 튜브만 남아요 (buildScene의 윗선과 같은 굵기·색)
   if (!TC || !edgePath) return;
   const vx0 = VX0 / K - 20, vx1 = VX1 / K + 20, strokeAll = () => edgePath.forEach(e => { if (e.x1 >= vx0 && e.x0 <= vx1) ctx.stroke(e.p); });
@@ -7368,8 +7428,6 @@ function drawNeonRim() {   // 어둠 속 시야: 지형 채움·배경은 가려
   ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.95)'; strokeAll();
   ctx.restore();
 }
-let blind = false;   // 내 탱크가 어둠 영역 안에 있어서 시야가 가려진 상태
-const darkSeen = new Map();   // 어둠 영역 id → 처음 보인 시각 (처음 나타날 때만 번져 나가는 연출)
 function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 영역이 검게 칠해지고 그 안의 탱크는 테두리만 보여요 · 영역 안에 들어간 탱크의 주인은 시야가 가려져 화면이 까매지고 지형 윗선 네온 테두리와 자기 탱크만 보여요 (관전 중엔 원래대로)
   blind = false;
   if (!st || !st.dark || !st.dark.length) return;
@@ -7425,6 +7483,56 @@ function drawTornado(front) {   // 🌪️ 회오리: 땅에서 하늘로 넓어
       ctx.fillStyle = `rgba(235,255,248,${(.35 + .5 * (1 - u)) * fade})`; ctx.beginPath(); ctx.arc(cxAt(u) + Math.cos(a) * w, gy - u * H + sin * w * .2, 1.6 + 2.2 * (1 - u), 0, 7); ctx.fill();
     }
   });
+  ctx.restore();
+}
+
+// ===== 🌵 캑터스: 동그란 선인장 탄 · 맞은 탱크에 선인장이 박혀서 몇 차례 동안 찔려요 =====
+const thornT = [];   // 탱크마다 선인장이 박힌 순간 (톡 박히는 연출용)
+const THORN_AT = [-9, -27];   // 탱크 좌표계에서 선인장이 박히는 자리 (포탑 뒤쪽 위)
+function cactusBurst(x, y) {   // 착탄: 가시와 초록 조각이 사방으로 튀어요
+  FX.spines = FX.spines || [];
+  for (let k = 0; k < 18; k++) { const a = -Math.PI * (k / 17), sp = 5 + Math.random() * 5; FX.spines.push({ x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 22 + Math.random() * 10, w: .8 }); }
+  for (let k = 0; k < 8; k++) { const a = -Math.PI * Math.random(), sp = 2 + Math.random() * 4; FX.spines.push({ x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, t: 0, life: 36, chip: true, r: Math.random() * 6 }); }
+}
+function paintThornBall(r, now, seed) {   // 탱크에 박힌 선인장: 날아가는 캑터스 탄과 똑같은 모양 (초록 네온 공 · 흰 테두리 · 흰 가시 6개 · 굴러가는 골) · r 은 공 반지름
+  const c = ctx, k = r / 5.8, G2 = '#6fd24a'; c.save(); c.scale(k, k); c.lineCap = 'round';
+  c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 0, 0, 0, 14); g.addColorStop(0, rgba(G2, .55)); g.addColorStop(1, rgba(G2, 0)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.restore();
+  const p = new Path2D(); p.arc(0, 0, 5.8, 0, 7); c.fillStyle = rgba(G2, .95); c.fill(p);
+  c.save(); c.clip(p); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; const x = 6 - ((now / 1000 * 1.2 + seed * .37) % 1) * 12; c.beginPath(); c.ellipse(x * .4, 0, 1.6, 5.8, 0, 0, 7); c.stroke(); c.restore();
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.92)'; c.stroke(p);
+  for (let n = 0; n < 6; n++) { const a = n / 6 * Math.PI * 2 + seed; c.beginPath(); c.moveTo(Math.cos(a) * 6.4, Math.sin(a) * 6.4); c.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); c.stroke(); }
+  c.restore();
+}
+function drawThorn(p, i, dir, tilt, now) {   // 탱크에 박힌 선인장 (탱크 좌표계 · TS 배율 안) · 톡 박히며 통통 · 남은 차례는 꽃잎 점
+  if (!thornT[i]) thornT[i] = now;
+  const u = Math.min(1, (now - thornT[i]) / 420), pop = u < 1 ? 1 + Math.sin(u * Math.PI) * .45 - (1 - u) * .6 : 1;
+  ctx.save(); ctx.rotate(tilt); ctx.translate(THORN_AT[0] * dir, THORN_AT[1]); ctx.rotate(Math.sin(now / 380 + i) * .06 - .2 * dir); ctx.scale(pop, pop);
+  paintThornBall(7.5, now, i);
+  ctx.restore();
+}
+function prickFx(f, q) { setTimeout(() => prickNow(f, q), 750); }   // 방금 쏜 탄의 피해 숫자와 겹치지 않게 조금 뒤에
+function prickNow(f, q) {   // 자기 차례 시작: 박힌 선인장의 가시가 따끔 · 다 끝나면 툭 떨어져요
+  const v = vis[f.i] || q, cx = v.x + THORN_AT[0] * (aims[f.i] > 90 ? -1 : 1) * TS, cy = v.y + THORN_AT[1] * TS;
+  FX.spines = FX.spines || [];
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, sp = 3 + Math.random() * 2; FX.spines.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 14, w: .7, nog: true }); }
+  if (f.d > 0) FX.floats.push({ x: v.x, y: v.y - 150, t: 0, txt: '🌵 따끔! -' + f.d + (f.left > 0 ? ` (${f.left}번 남음)` : ' · 툭!'), big: false });
+  FX.shake = Math.max(FX.shake, 2.5); SFX.prick(v.x); if (f.d > 0) SFX.clang(v.x, f.d);
+  if (f.left <= 0) FX.spines.push({ x: cx, y: cy, vx: (Math.random() - .5) * 3, vy: -4, t: 0, life: 55, ball: true, r: 0 });   // 다 끝난 선인장이 툭 떨어져요
+}
+function drawSpines() {   // 날아가는 가시 (빛나는 바늘) · 초록 조각 · 떨어지는 선인장
+  const L = FX.spines; if (!L || !L.length) return;
+  ctx.save(); ctx.lineCap = 'round';
+  for (let k = L.length - 1; k >= 0; k--) {
+    const p = L[k]; p.t += FS; if (p.t < 0) continue;
+    if (p.t > p.life) { L.splice(k, 1); continue; }
+    p.x += p.vx * FS; p.y += p.vy * FS; if (!p.nog) p.vy += (p.chip || p.ball ? .35 : .12) * FS;
+    const a = Math.min(1, (p.life - p.t) / 8);
+    if (p.ball) { ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.r += .12 * FS); ctx.scale(TS, TS); paintThornBall(7.5, performance.now(), 0); ctx.restore(); continue; }
+    if (p.chip) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r += .2 * FS); ctx.fillStyle = `rgba(95,190,60,${a})`; ctx.fillRect(-3 * Z, -1.6 * Z, 6 * Z, 3.2 * Z); ctx.restore(); continue; }
+    const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, len = 12 * Z * p.w;
+    ctx.strokeStyle = `rgba(160,255,110,${.35 * a})`; ctx.lineWidth = 4 * Z; ctx.beginPath(); ctx.moveTo(p.x - ux * len, p.y - uy * len); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,250,215,${a})`; ctx.lineWidth = 1.4 * Z; ctx.beginPath(); ctx.moveTo(p.x - ux * len * .8, p.y - uy * len * .8); ctx.lineTo(p.x + ux * 2 * Z, p.y + uy * 2 * Z); ctx.stroke();
+  }
   ctx.restore();
 }
 function drawWater() {   // 물 범위: 서버의 원형 범위 안에서 '땅 위쪽'만 물로 차올라요 — 밑면이 지형을 따라가고(경사·구덩이에 고여요), 수면은 출렁이며 · 깊이 그라데이션 + 물결 + 빛무늬 + 거품
@@ -7780,6 +7888,7 @@ function draw() {
       else if (s.impact && A.kind === 'burster') { if (s.sub) spawnBoom(s.impact[0], s.impact[1], .5); else { spawnBoom(s.impact[0], s.impact[1], 2.1); spawnBoom(s.impact[0], s.impact[1] - 10, 1.2); elFx('shock', s.impact[0], s.impact[1]); FX.shake = Math.max(FX.shake, 14); FX.flash = Math.max(FX.flash, .22); } }   // 파열탄: 큰 폭발 + 충격파 고리 · 작은 탄 착탄
       else if (s.impact && A.kind === 'splitter') { if (s.sub) spawnBoom(s.impact[0], s.impact[1], .55); else { spawnBoom(s.impact[0], s.impact[1], 1.6); spawnBoom(s.impact[0], s.impact[1] - 8, .9); FX.shake = Math.max(FX.shake, 10); FX.flash = Math.max(FX.flash, .12); } }   // 분열탄: 3초 뒤 터짐 · 작은 탄 착탄
       else if (s.impact && ELK[A.kind] != null) elemImpact(A, s);   // 엘리먼트: 원소마다 다른 착탄 연출
+      else if (s.impact && A.kind === 'cactus') { cactusBurst(s.impact[0], s.impact[1]); spawnBoom(s.impact[0], s.impact[1], .75); FX.shake = Math.max(FX.shake, 6); }   // 캑터스: 선인장이 솟으며 가시가 사방으로
       else if (s.impact && A.kind === 'water') { waterBurst(s.impact[0], s.impact[1]); spawnBoom(s.impact[0], s.impact[1], .9); }   // 물폭탄: 물보라가 사방으로 튀어요
       else if (s.impact && A.kind === 'frost') { frostBurst(s.impact[0], s.impact[1]); spawnBoom(s.impact[0], s.impact[1], .55); }   // 냉각탄: 얼음 파편이 사방으로 튀어요
       else if (s.impact && A.kind === 'pierce') spawnBoom(s.impact[0], s.impact[1], (s.hit == null ? 1 : .8) * (s.small ? .6 : 1));
@@ -7826,6 +7935,7 @@ function draw() {
   drawFx();
   drawFrostFx();
   drawWaterFx();
+  try { drawSpines(); } catch (e) { console.error('spines', e); }
   drawElemFx();
   drawLockOn();
   drawDrainFx();

@@ -206,6 +206,12 @@
     { id: 'emberheart', tank: 'phoenix', rarity: 'rare', icon: '❤️‍🔥', name: '불씨의 심장',   desc: '최대 체력 +20 (부활한 뒤에 고르면 그대로 적용돼요)',              mods: { hp: 20 } },
     { id: 'flamewing', tank: 'phoenix', rarity: 'epic', icon: '🦅', name: '불꽃 날개',     desc: '불길 반경 ×1.25 · 화염탄 피해 ×1.2 (부활 뒤)',                 mods: { area: 1.25, kindDmg: { incendiary: 1.2 } } },
     { id: 'rebirth',   tank: 'phoenix', rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +30 · 기본탄 피해 ×1.15 · 화염탄 피해 ×1.15', mods: { hp: 30, kindDmg: { basic: 1.15, incendiary: 1.15 } } },
+    // ----- 🌵 캑터스 (turns: 선인장이 박혀 있는 차례 +N · rad: 폭발 범위 = 선인장이 박히는 범위) -----
+    { id: 'needles',   tank: 'cactus', rarity: 'common', icon: '📍', name: '바늘 가시',     desc: '캑터스 피해 ×1.2 (착탄 · 가시 모두)',                    mods: { kindDmg: { cactus: 1.2 } } },
+    { id: 'sprawl',    tank: 'cactus', rarity: 'common', icon: '🌿', name: '퍼지는 씨앗',   desc: '폭발 범위 ×1.3 (선인장이 더 넓게 박혀요)',               mods: { rad: 1.3 } },
+    { id: 'perennial', tank: 'cactus', rarity: 'rare', icon: '🪴', name: '다년생',         desc: '선인장이 박혀 있는 차례 +2 (3 → 5)',                    mods: { turns: 2 } },
+    { id: 'desertking', tank: 'cactus', rarity: 'epic', icon: '🏜️', name: '사막의 왕',    desc: '박혀 있는 차례 +1 · 폭발 범위 ×1.2 · 캑터스 피해 ×1.25',  mods: { turns: 1, rad: 1.2, kindDmg: { cactus: 1.25 } } },
+    { id: 'saguaro',   tank: 'cactus', rarity: 'legendary', icon: '🌵', name: '거대 사와로', desc: '박혀 있는 차례 +2 · 폭발 범위 ×1.3 · 캑터스 피해 ×1.4', mods: { turns: 2, rad: 1.3, kindDmg: { cactus: 1.4 } } },
     // ----- 공통 추가 (체력보다 공격·기동 쪽) -----
     { id: 'nimble', tank: null, rarity: 'common', icon: '🐇', name: '경량화', desc: '이동력 ×1.3 · 주는 피해 ×1.05', mods: { fuel: 1.3, dmg: 1.05 } },
     { id: 'sharpshot', tank: null, rarity: 'rare', icon: '🔪', name: '정밀 사격', desc: '주는 피해 ×1.15 · 폭발 범위 ×0.9', mods: { dmg: 1.15, rad: .9 } },
@@ -295,6 +301,7 @@
     echo: [{ fall: .8 }, { arc: 1.1 }, { kindDmg: { echo: 1.1 } }],
     splitter: [{ rad: 1.1 }, { kindDmg: { splitter: 1.1 } }],
     phoenix: [{ fireMs: 1.2 }, { area: 1.15 }, { kindDmg: { incendiary: 1.1 } }],
+    cactus: [{ turns: 1 }, { rad: 1.1 }, { kindDmg: { cactus: 1.1 } }],
     burster: [{ rad: 1.1 }, { kindDmg: { burster: 1.1 } }],
     element: [{ kindDmg: ALLK }, { push: 1.15 }, { mound: 1.15 }],
     escalation: [{ rad: 1.1 }, { dmg: 1.05 }, { fuel: 1.1 }],
@@ -347,10 +354,10 @@
   const levelOf = (have, id) => Math.min(maxLv(id), (have || []).reduce((c, x) => c + (x === id ? 1 : 0), 0));   // 지금 몇 단계인지 (0 = 없음)
 
   // ----- 단계별 설명 문구 (효과를 ' · ' 로 이어요 — 카드가 이걸 줄 단위로 나눠요) -----
-  const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄' };
+  const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
   const ELEM_KEYS = ['efire', 'efrag', 'ewater', 'eearth', 'ewind'];
   const AREA_KO = { incendiary: '화염 범위', frost: '얼음 범위', water: '물 범위', shadow: '어둠 영역 반경', electro: '감전 범위' };
-  const TURN_KO = { frost: '얼음 바닥이 남는 차례', water: '물 범위가 남는 차례', shadow: '어둠 영역이 남는 차례' };
+  const TURN_KO = { frost: '얼음 바닥이 남는 차례', water: '물 범위가 남는 차례', shadow: '어둠 영역이 남는 차례', cactus: '선인장이 박혀 있는 차례' };
   const TIME_KO = { incendiary: '불길 지속 시간', electro: '전기장 지속 시간', grinder: '톱니바퀴가 굴러가는 시간' };
   const ARC_DEG = { plasma: 15, echo: 30 };
   const n2 = v => String(r2(v));

@@ -142,6 +142,7 @@ module.exports = function (X) {
       if (kind === 'incendiary' && d < FIRE_R * m.area) s += val(ctx, k, 10 * m.fireMs * m.dmg * (m.kindDmg.incendiary || 1));
       if (kind === 'frost' && d < FROST_R * m.area && k !== i) s += val(ctx, k, 7);
       if (kind === 'water' && d < WATER_R * m.area && k !== i) s += val(ctx, k, 4);
+      if (kind === 'cactus' && d < (40 * m.rad + 20) && k !== i) s += val(ctx, k, 13 * m.dmg * (m.kindDmg.cactus || 1));   // 🌵 박힌 선인장이 3차례 동안 찌를 몫
     });
     return { s, near: e.near };
   }

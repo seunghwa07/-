@@ -51,7 +51,7 @@ const rooms = new Map();
 
 // ---------- 탱크(포탄) 종류 ----------
 // dmg: 직격 피해 (기본탄 17 → 정통으로 6발 맞으면 HP 100 파괴), rad: 폭발(크레이터) 크기
-const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter', 'phoenix'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
+const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter', 'phoenix', 'cactus'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
 const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element' && k !== 'phoenix').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
 const BO_WIN = 3;
 const isBoMode = m => m === 'bo3' || m === 'banpick';   // 세트제 모드 (BO5 · BO5 밴픽)
@@ -105,6 +105,7 @@ const SHELL = {
   ewind: { dmg: 22, rad: CRATER },    // 엘리먼트 🌪️ 돌풍탄: 직격 22 · 바람을 안 받고, 착탄 지점에 회오리가 생겨 그 안의 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)
   splitter: { dmg: 16, rad: 70 }, splitter2: { dmg: 8, rad: 30 },
   burster: { dmg: 20, rad: 100 }, burster2: { dmg: 6, rad: 32 },   // 파열탄: 큰 폭발 20 (반경 100) + 사방으로 날아가는 작은 탄 10발 각 6   // 분열탄: 분열될 때 폭발 16 (반경 70) + 작은 탄 6발 각 8 (흩어져 떨어지며 터져요)
+  cactus: { dmg: 14, rad: 40 },    // 🌵 캑터스: 동그란 선인장 탄 · 폭발 14 + 맞은 탱크에 선인장이 박혀 몇 차례 동안 가시 피해 (아래 CACTUS_* 참고)
   grinder: { dmg: 3, rad: 0 },     // 그라인더: 톱니바퀴에 닿은 탱크가 틱마다 받는 피해 (아래 GRIND_* 와 같은 값) · 땅은 안 파여요
 };
 // ----- 엘리먼트: 버튼 하나로 불→물→흙→바람을 돌려 고르고 쏴요 (players[i].elem: 0~3) -----
@@ -172,6 +173,7 @@ const ICE_GAP = 70, ICE_FUEL = 2;   // 얼음 바닥 위: 이동 간격 70ms(기
 const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q) - f.y) < f.r);
 // 물폭탄: 착탄 주변에 물 범위가 WATER_TURNS 차례 동안 남아요. 그 범위 안의 (적) 탱크가 쏘는 포탄은 WATER_DUD 확률로 불발(날아가다 사라짐)
 const SHADOW_LIFT = 0.6;   // 어둠 영역 중심을 땅에서 반경의 60% 만큼 위로 올려요 (땅속에 박혀 보이지 않게)
+const CACTUS_TICK = 5, CACTUS_TURNS = 3;   // 🌵 캑터스: 선인장이 박힌 탱크가 자기 차례를 시작할 때마다 받는 가시 피해 / 박혀 있는 차례 수
 const SHADOW_R = 200, SHADOW_TURNS = 4;   // 섀도우: 어둠 영역 반경(px) / 남아 있는 차례 수 — 영역 안은 지형과 다른 탱크가 안 보이고 자기 탱크만 보여요 (화면 연출이라 서버는 위치만 기억해요)
 const WATER_R = 200, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
 const inWater = (g, i) => { const q = g.players[i]; return (g.water || []).some(z => !isAlly(g, z.by, i) && Math.hypot(q.x - z.x, tankY(g, q) - z.y) < z.r); };
@@ -247,7 +249,7 @@ const fuelOf = (g, i) => g.players[i].tank === 'explosive' ? 0 : Math.round(FUEL
 const iceList = g => (g.ice || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left }));
 const darkList = g => (g.dark || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
 const waterList = g => (g.water || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
-const turnMsg = g => ({ type: 'turn', tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), dark: darkList(g) });
+const turnMsg = g => ({ type: 'turn', tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
 
 // ----- 튕김 링: 2~3개가 떠 있다가 2~5턴 뒤에 사라지고, 다른 자리에 새로 나타나요 -----
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
@@ -416,7 +418,7 @@ function snapshot(r) {
     teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -646,6 +648,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
     if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
     if (kind !== 'pierce' && x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 다 뚫려 있어도 맵 바닥(y=H)이 바닥 역할을 해요 → 사라지지 않고 바닥에 착탄
     if (t % 4 === 0) path.push([x, y]);
+    if ((x < 0 || x >= W) && y <= H && kind !== 'homing' && g.phase !== 'order') { x = x < 0 ? 0 : W - 1; impact = [x, y]; break; }   // 맵 양끝 벽에 닿으면 그 자리에서 터져요 (유도탄은 예전처럼 · 순서 정하기는 그대로)
     if (x < 0 || x >= W || y > H) { out = true; break; }
     if (kind !== 'pierce' && (y >= g.terrain[Math.floor(x)] || (kind === 'sniper' && (py + y) / 2 >= g.terrain[Math.floor((px + x) / 2)]))) { impact = [x, y]; break; }   // 관통탄은 땅을 그냥 통과해요 (스나이퍼탄은 빨라서 걸음 중간도 검사)
     if (!free && g.players.some((q, i) => q.hp > 0 && (i !== shooter || t > 40) && !isAlly(g, shooter, i) &&
@@ -699,7 +702,7 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
       bx += bvx * dt; by += bvy * dt;
       if (t % 4 === 0) sub.push([bx, by]);
       if (bx >= 0 && bx < W && by > H) by = H;   // 바닥까지 뚫린 곳에서도 맵 바닥에 착탄해요
-      if (bx < 0 || bx >= W) { gone = true; break; }
+      if (bx < 0 || bx >= W) { bx = bx < 0 ? 0 : W - 1; imp = [bx, by]; break; }   // 작은 탄도 맵 양끝 벽에 닿으면 터져요
       if (by >= Math.min(H, g.terrain[Math.floor(bx)]) || (t > 6 && g.players.some((q, i) => q.hp > 0 && !isAlly(g, shooter, i) && Math.hypot(bx - q.x, by - tankY(g, q)) < HIT_R * q.mods.size))) { imp = [bx, by]; break; }
     }
     if (!imp && cfg.life && !gone) imp = [bx, by];   // 파열탄 파편: 부딪히지 않고 끝까지 날아가면 그 자리 허공에서 터져요
@@ -722,6 +725,7 @@ function bumperFlight(g, shooter, angle, power) {
       if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
       if (x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 뚫려 있어도 맵 바닥에서 착탄/튕김
       if (t % 4 === 0) path.push([x, y]);
+      if ((x < 0 || x >= W) && y <= H) { x = x < 0 ? 0 : W - 1; impact = [x, y]; hitTank = true; break; }   // 맵 양끝 벽에 닿으면 튀지 않고 그 자리에서 터져요
       if (x < 0 || x >= W || y > H) break;
       if (y >= g.terrain[Math.floor(x)]) { impact = [x, y]; break; }
       if (g.players.some((q, i) => q.hp > 0 && (i !== shooter || splits.length > 0 || t > 40) && !isAlly(g, shooter, i) && Math.hypot(x - q.x, y - tankY(g, q)) < BUMPER_HIT)) { impact = [x, y]; hitTank = true; break; }
@@ -795,6 +799,7 @@ function explode(g, shooter, impact, kind, delay = 0, mul = 1) {   // mul: 이 �
     const d = Math.max(0, Math.hypot(q.x - impact[0], tankY(g, q) - impact[1]) - HIT_R * (q.mods.size - 1)), before = q.hp;   // 거대화: 몸이 큰 만큼 가깝게 쳐요
     q.hp = Math.max(0, q.hp - scaleDmg(g, shooter, i, kind === 'carpet' ? (d <= direct ? dmg : d < Math.max(reach, direct + 20) ? CARPET_GRAZE : 0) : dmgAt(dmg, d, reach, direct), kind, mul));   // 융단 폭격: 정통 20 / 스치면 일정하게 13
     if (i !== shooter) drained += before - q.hp;
+    if (kind === 'cactus' && before > q.hp && q.hp > 0) q.thorn = { left: CACTUS_TURNS + g.players[shooter].mods.turns, by: shooter };   // 🌵 맞은 탱크에 선인장이 박혀요 (또 맞으면 차례 수가 처음부터)
   });
   if (kind === 'vampire') { const sp = g.players[shooter]; if (sp.hp > 0 && drained > 0) sp.hp = Math.min(sp.maxHp, sp.hp + Math.round(drained * (VAMP_RATE + sp.mods.drain))); }   // 입힌 피해의 절반을 회복 (최대 체력까지)
   if (kind === 'frost') {   // 냉각탄: 착탄 주변 바닥이 얼고, 그 위에 있는 (적) 탱크는 자기 다음 차례에 이동할 수 없어요
@@ -1177,6 +1182,17 @@ function advance(r, from) {   // 다음 차례로 넘겨요
   g.ice = (g.ice || []).map(q => ({ ...q, left: q.left - 1 })).filter(q => q.left > 0);   // 얼음 바닥은 몇 차례 뒤에 녹아요
   g.dark = (g.dark || []).map(q => ({ ...q, left: q.left - 1 })).filter(q => q.left > 0);   // 어둠 영역도 몇 차례 뒤에 걷혀요
   g.water = (g.water || []).map(q => ({ ...q, left: q.left - 1 })).filter(q => q.left > 0);   // 물 범위도 몇 차례 뒤에 마르고 사라져요
+  g.prickFx = null;   // 🌵 선인장이 박힌 탱크: 자기 차례를 시작할 때마다 가시에 찔려요 (정해진 차례 수가 지나면 떨어져요 · 가시로는 쓰러지지 않아요)
+  if (tp.thorn) {
+    if (tp.hp <= 0) tp.thorn = null;
+    else {
+      const d = g.mode === 'bomb' ? 0 : Math.min(tp.hp - 1, scaleDmg(g, tp.thorn.by, g.turn, CACTUS_TICK, 'cactus'));
+      if (d > 0) tp.hp -= d;
+      tp.thorn.left--;
+      g.prickFx = [{ i: g.turn, d: Math.max(0, d), hp: tp.hp, left: tp.thorn.left }];
+      if (tp.thorn.left <= 0) tp.thorn = null;
+    }
+  }
   g.fallFx = null;   // 🌪️ 회오리: 몇 차례 뒤에 걷혀요 · 그때 떠 있던 탱크는 떨어져서 피해를 입어요 (쓰러지지는 않아요)
   if (g.tornado && g.tornado.length) {
     const was = g.players.map(q => liftOf(g, q) > 0), old = g.tornado, falls = [];
