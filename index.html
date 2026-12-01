@@ -1455,7 +1455,7 @@ document.addEventListener('touchmove', e => { if (e.touches && e.touches.length 
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const cv = $('c'), ctx = cv.getContext('2d'), W = FMAP.W, H = FMAP.H, K = FMAP.K, TS = FMAP.TS, Z = 1.6, TGS = 1.9, VW = 2000, VH = 1200, MPP = 10;   // VW×VH: 카메라가 비추는 월드 범위, MPP: 1m = 10px
+const cv = $('c'), ctx = cv.getContext('2d', { alpha: false }), W = FMAP.W, H = FMAP.H, K = FMAP.K, TS = FMAP.TS, Z = 1.6, TGS = 1.9, VW = 2000, VH = 1200, MPP = 10;   // VW×VH: 카메라가 비추는 월드 범위, MPP: 1m = 10px
 const COLORS = ['#3d8bff', '#ff3b5c', '#2fe86a', '#ffb41f', '#b86bff', '#2fe0d8'];   // 네온 배경에서 잘 보이는 밝은 색
 const ICONS = [['🪖', '탱크'], ['🐸', '개구리'], ['🚀', '우주선'], ['🐱', '고양이'], ['🤖', '로봇'], ['🦖', '공룡']];
 const MAPS = FMAP.MAPS, RANDOM = FMAP.PUBLIC;   // 일반 맵 개수 = '랜덤' 번호 (그 뒤는 레이저·스나이퍼 전용 맵)
@@ -1778,6 +1778,14 @@ function preview(c, id) {
 }
 // ---- 대기실 (1280×720 디자인 무대) ----
 const TANKC = { basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
+// ---------- 가벼운 모드: 프레임이 계속 느리면 번짐(shadowBlur) 효과를 꺼서 부드럽게 해요 (메인 화면 캔버스에만 적용) ----------
+let LITE = false;
+(() => {
+  const P = CanvasRenderingContext2D.prototype, db = Object.getOwnPropertyDescriptor(P, 'shadowBlur'), dc = Object.getOwnPropertyDescriptor(P, 'shadowColor');
+  if (!db || !dc || !db.set || !dc.set) return;
+  Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get() { return db.get.call(this); }, set(v) { db.set.call(this, LITE ? 0 : v); } });
+  Object.defineProperty(ctx, 'shadowColor', { configurable: true, get() { return dc.get.call(this); }, set(v) { dc.set.call(this, LITE ? 'rgba(0,0,0,0)' : v); } });
+})();
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 const CROWN = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="currentColor" aria-label="방장" role="img"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"></path></svg>`;
@@ -6916,6 +6924,7 @@ function setWind(w) {
   $('wt').textContent = a;
 }
 // 바람 줄기: 바람 방향으로 흐르는 얇은 선 (세기가 셀수록 많고 길고 빨라요 · 포탄 뒤에 그려져서 시야를 안 가려요)
+const windGrad = new Map();   // 바람 줄무늬 그라데이션 재사용 (매 프레임 새로 만들면 느려져요)
 function drawWindFx(now) {
   const w = st.wind || 0, a = Math.abs(w); if (!a) return;
   const n = 8 + a * 3, dir = w < 0 ? -1 : 1, rngX = VX1 - VX0, rngY = VY1 - VY0, sp = (.05 + a * .035) * dir;
@@ -6925,8 +6934,9 @@ function drawWindFx(now) {
     let u = (k * .6180339 + now / 1000 * sp * (.6 + (k % 5) * .18)) % 1; if (u < 0) u += 1;
     const x = VX0 + u * rngX, y = VY0 + (((k * .7548776) % 1) * .8 + .04) * rngY + Math.sin(now / 650 + k * 1.7) * 9;
     const len = (26 + (k % 4) * 13) * (.5 + a * .12) * K, al = Math.sin(u * Math.PI) * (.1 + a * .028);
-    const g = ctx.createLinearGradient(x, y, x - dir * len, y); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`);
-    ctx.strokeStyle = g; ctx.lineWidth = (1.2 + (k % 3) * .5) * K * 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dir * len, y); ctx.stroke();
+    const gk = col + '|' + Math.round(len) + '|' + dir; let g = windGrad.get(gk);
+    if (!g) { g = ctx.createLinearGradient(0, 0, -dir * len, 0); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`); if (windGrad.size > 80) windGrad.clear(); windGrad.set(gk, g); }
+    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = al; ctx.strokeStyle = g; ctx.lineWidth = (1.2 + (k % 3) * .5) * K * 1.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-dir * len, 0); ctx.stroke(); ctx.restore();
   }
   ctx.restore();
 }
@@ -7413,8 +7423,8 @@ function draw() {
   ctx.imageSmoothingQuality = 'low';
   { const sx0 = Math.max(0, VX0), sx1 = Math.min(W, VX1), sy0 = Math.max(0, VY0), sy1 = Math.min(H, VY1);   // 월드 밖은 그리지 않아요
     if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(sceneCv, sx0 * S, sy0 * S, (sx1 - sx0) * S, (sy1 - sy0) * S, sx0, sy0, sx1 - sx0, sy1 - sy0); }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  twink.forEach(s => { const sx = s.x * K; if (sx < VX0 - 20 || sx > VX1 + 20) return; ctx.fillStyle = `rgba(255,255,255,${.12 + .55 * Math.abs(Math.sin(now / 1000 * s.sp + s.ph))})`; ctx.beginPath(); ctx.arc(s.x * K, s.y * K, s.r * K, 0, 7); ctx.fill(); });
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff';
+  twink.forEach(s => { const sx = s.x * K; if (sx < VX0 - 20 || sx > VX1 + 20) return; ctx.globalAlpha = .12 + .55 * Math.abs(Math.sin(now / 1000 * s.sp + s.ph)); ctx.beginPath(); ctx.arc(s.x * K, s.y * K, s.r * K, 0, 7); ctx.fill(); });
   if (TC && edgePath) { ctx.globalAlpha = .08 + .07 * Math.sin(now / 450); ctx.strokeStyle = TC.glow(1); ctx.lineWidth = 14; ctx.save(); ctx.scale(K, K); const vx0 = VX0 / K - 20, vx1 = VX1 / K + 20; edgePath.forEach(e => { if (e.x1 >= vx0 && e.x0 <= vx1) ctx.stroke(e.p); }); ctx.restore(); }   // 숨쉬는 지형 빛
   ctx.restore();
 
@@ -7533,7 +7543,7 @@ function draw() {
   drawOffscreen();
 }
 // 프레임 시간을 재서 애니메이션 속도를 맞추고, 계속 느리면 화면 해상도를 한 단계씩 낮춰요
-let lastT = 0, slow = 0, qLock = 0, drawErr = 0, wdA = null, wdT = 0, lastErrMsg = '';
+let lastT = 0, dtAvg = 0, slow = 0, qLock = 0, drawErr = 0, wdA = null, wdT = 0, lastErrMsg = '';
 function forceFinishAnim(why) {   // 연출이 끝나지 않고 멈췄을 때: 연출을 버리고 서버가 보낸 최신 상태로 바로 넘어가요 (게임이 멈춘 채로 남지 않게)
   const A = anim; if (!A) return;
   console.error('forceFinishAnim', why);
@@ -7545,7 +7555,9 @@ function forceFinishAnim(why) {   // 연출이 끝나지 않고 멈췄을 때: �
 (function loop(t) {
   requestAnimationFrame(loop);   // 먼저 다음 프레임을 예약해요: 이 프레임에서 에러가 나도 화면이 영영 멈추지 않게
   const dt = lastT ? Math.min(100, t - lastT) : 16.667; lastT = t;
-  FS = Math.min(4, Math.max(.25, dt / 16.667));
+  dtAvg = dtAvg ? dtAvg + (Math.min(dt, 50) - dtAvg) * .12 : dt;   // 최근 프레임 시간의 평균
+  const dtUse = dt > dtAvg * 2.2 + 8 ? dtAvg * 1.6 : dt;          // 혼자 튄 프레임은 한꺼번에 몰아 움직이지 않고 완만하게 따라가요 (계속 느리면 평균이 올라가서 그대로 반영돼요)
+  FS = Math.min(4, Math.max(.25, dtUse / 16.667));
   try { draw(); drawErr = 0; }
   catch (e) {
     if (String(e) !== lastErrMsg) { lastErrMsg = String(e); console.error('draw', e); }
@@ -7560,7 +7572,7 @@ function forceFinishAnim(why) {   // 연출이 끝나지 않고 멈췄을 때: �
   if (!$('game').hidden && document.visibilityState === 'visible') {
     slow = dt > 26 ? slow + 1 : Math.max(0, slow - 1);
     if (qLock > 0) qLock--;
-    if (slow > 45 && !qLock && SV > .75) { slow = 0; qLock = 180; QCAP = Math.max(.75, SV - .25); layout(); }
+    if (slow > 45 && !qLock) { slow = 0; qLock = 180; if (!LITE) LITE = true; else if (SV > .75) { QCAP = Math.max(.75, SV - .25); layout(); } }
   }
 })(0);
 
