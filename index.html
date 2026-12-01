@@ -7356,12 +7356,24 @@ function drawShadowCloud(f, R, fade, now) {
   }
   ctx.restore();
 }
+function drawNeonRim() {   // 어둠 속 시야: 지형 채움·배경은 가려지고 윗선 네온 튜브만 남아요 (buildScene의 윗선과 같은 굵기·색)
+  if (!TC || !edgePath) return;
+  const vx0 = VX0 / K - 20, vx1 = VX1 / K + 20, strokeAll = () => edgePath.forEach(e => { if (e.x1 >= vx0 && e.x0 <= vx1) ctx.stroke(e.p); });
+  ctx.save(); ctx.scale(K, K); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.globalCompositeOperation = 'lighter';
+  [[30, .04], [18, .07], [10, .12]].forEach(([w, a]) => { ctx.lineWidth = w; ctx.strokeStyle = TC.glow(a); strokeAll(); });   // 번지는 빛
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.lineWidth = 6; ctx.strokeStyle = TC.glow(.35); strokeAll();
+  ctx.lineWidth = 3; ctx.strokeStyle = TC.rim; strokeAll();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.95)'; strokeAll();
+  ctx.restore();
+}
 let blind = false;   // 내 탱크가 어둠 영역 안에 있어서 시야가 가려진 상태
 const darkSeen = new Map();   // 어둠 영역 id → 처음 보인 시각 (처음 나타날 때만 번져 나가는 연출)
-function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 영역이 검게 칠해지고 그 안의 탱크는 테두리만 보여요 · 영역 안에 들어간 탱크의 주인은 시야가 완전히 가려져 화면이 온통 까매지고, 자기 탱크만 보여요
+function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 영역이 검게 칠해지고 그 안의 탱크는 테두리만 보여요 · 영역 안에 들어간 탱크의 주인은 시야가 가려져 화면이 까매지고 지형 윗선 네온 테두리와 자기 탱크만 보여요 (관전 중엔 원래대로)
   blind = false;
   if (!st || !st.dark || !st.dark.length) return;
-  const now = performance.now(), mp = me >= 0 && alive[me] ? rp[me] : null;
+  const now = performance.now(), mp = me >= 0 && alive[me] && !spectating() ? rp[me] : null;   // 관전 중에는 시야 차단 없이 원래대로 보여요
   let mineIn = false;
   ctx.save();
   st.dark.forEach(f => {
@@ -7376,6 +7388,7 @@ function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 �
   if (mineIn) {
     blind = true;
     ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(VX0 - 80, VY0 - 80, VX1 - VX0 + 160, VY1 - VY0 + 160); ctx.restore();   // 시야 차단: 지형·다른 탱크·배경이 전부 가려져요
+    drawNeonRim();   // 단, 지형 윗선의 네온 테두리만은 보여요
     drawTank(mp, me, aimVis[me] ?? aims[me], isTurn(me)); drawTag(mp, me, isTurn(me));
     ctx.save(); ctx.textAlign = 'center'; ctx.font = `bold ${22 * Z}px sans-serif`; ctx.lineWidth = 5 * Z; ctx.strokeStyle = '#000'; ctx.fillStyle = 'rgba(176,124,255,.95)';
     ctx.strokeText('어둠 속 · 시야 차단', mp.x, mp.y - 110 * Z); ctx.fillText('어둠 속 · 시야 차단', mp.x, mp.y - 110 * Z); ctx.restore();
