@@ -253,8 +253,8 @@ const turnMsg = g => ({ type: 'turn', tor: tornadoList(g), lift: g.players.map(q
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
 const SUP_ROUNDS = 2, SUP_MIN_TURNS = 4, SUP_KEEP_ROUNDS = 3;   // 살아 있는 탱크 수 × SUP_ROUNDS 차례마다 (최소 SUP_MIN_TURNS 차례) 새 상자 · 안 먹으면 SUP_KEEP_ROUNDS 바퀴 뒤 사라져요
 const SUP_R = 40, SUP_HEAL = 30, SUP_DBL = 2;               // 획득 거리(px) · 회복량 · 피해 배율 (한 번 쏠 때만)
-const SUP_POOL = ESC_POOL.concat('rail', 'element').filter(k => k !== 'basic');   // 보급탄 후보: 에스컬레이션 후보 + 레일건(3단계 충전 상태로) + 엘리먼트(불·물·땅·바람 중 무작위)
-const SUP_W = { heal: 4, dbl: 3, ammo: 3 };                 // 상자 안 내용물 확률 가중치
+const SUP_POOL = ESC_POOL.concat('rail', 'element', 'teleport').filter(k => k !== 'basic');   // + 텔레포트탄: 보급에서만 나오는 탄 (떨어진 자리로 내 탱크가 순간이동)   // 보급탄 후보: 에스컬레이션 후보 + 레일건(3단계 충전 상태로) + 엘리먼트(불·물·땅·바람 중 무작위)
+const SUP_W = { heal: 4, dbl: 3, ammo: 3, aug: 2 };                 // aug: 증강 하나를 3개 중에서 골라요                 // 상자 안 내용물 확률 가중치
 const SUP_NO_MODES = ['zero', 'bomb', 'laser', 'sniper'];   // 한 방 / 피해 없는 / 전용 맵 모드에서는 보급이 의미 없어서 빼요
 const crateOf = g => g.crate ? { id: g.crate.id, x: g.crate.x, left: g.crate.left, fresh: !!g.crate.fresh } : null;
 const supplyOn = g => !SUP_NO_MODES.includes(g.mode) && !(g.tm && g.tm.seed) && g.phase !== 'order';
@@ -278,15 +278,17 @@ function pickCrate(r, g, i) {   // i번 탱크가 상자를 먹었어요: 내용
   const ammoPool = SUP_POOL.filter(k => k !== p.tank && !(k === 'burster' && p.tank === 'splitter'));   // 레일건·엘리먼트까지 모든 탄이 나와요
   const bag = Object.keys(SUP_W).flatMap(k => Array(SUP_W[k]).fill(k));
   let t = bag[Math.floor(Math.random() * bag.length)];
-  if (t === 'ammo' && (isBot(r, i) || g.mode === 'escalation' || !ammoPool.length)) t = Math.random() < .5 ? 'heal' : 'dbl';   // AI 는 다른 탱크 포탄을 못 써요 · 에스컬레이션은 이미 매번 포탄이 바뀌어요
+  if (t === 'ammo' && (isBot(r, i) || g.mode === 'escalation' || !ammoPool.length)) t = Math.random() < .5 ? 'heal' : 'dbl';
+  if (t === 'aug' && (g.mode === 'chaos' || !offerFor(g, p).length)) t = 'heal';   // 더 고를 증강이 없거나 카오스(강제 증강 모드)면 회복으로   // AI 는 다른 탱크 포탄을 못 써요 · 에스컬레이션은 이미 매번 포탄이 바뀌어요
   const ev = { type: 'crate', ev: 'pick', id: c.id, i, t };
   if (t === 'heal') {
     const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp;   // 회복 전에 입은 피해는 증강 지급 계산에 먼저 세요
     const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + SUP_HEAL); p.lastHp = p.hp; ev.amt = p.hp - b;
   } else if (t === 'dbl') p.dbl = true;
-  else { p.sup = ammoPool[Math.floor(Math.random() * ammoPool.length)]; ev.kind = p.sup; }
+  else if (t === 'ammo') { p.sup = ammoPool[Math.floor(Math.random() * ammoPool.length)]; ev.kind = p.sup; }
   ev.hp = p.hp; ev.dbl = !!p.dbl; ev.sup = p.sup || null;
   toRoom(r, ev);
+  if (t === 'aug') { g.crateFuel = g.fuel; setTimeout(() => { if (r.game === g && g.winner === -1 && g.phase === 'play' && !g.busy) startAugment(r, g, [i], 'crate'); else if (r.game === g) g.crateOwed = (g.crateOwed || []).concat(i); }, 600); }   // 🃏 증강 상자: 잠깐 뒤 그 사람만 증강 3개 중 하나를 골라요 (이동 중이던 연료는 그대로)
 }
 function tickRings(g, init) {
   if (!init) { g.rings.forEach(q => q.ttl--); g.rings = g.rings.filter(q => q.ttl > 0); }
@@ -930,6 +932,7 @@ function resolveShot(r, g) {
 function afterShot(r, g, skipAdvance) {
   if (!skipAdvance) { advance(r, g.turn); if (startSwap(r, g, 'turn')) return; }   // 차례가 넘어갈 때 불길 피해로 쓰러질 수도 있어요
   if (chaosTick(r, g)) return;   // 카오스 서든데스: 몇 턴마다 강제 증강 룰렛
+  if (g.crateOwed && g.crateOwed.length) { const k = g.crateOwed.shift(); if (g.players[k] && g.players[k].on && g.players[k].hp > 0) { g.crateFuel = null; startAugment(r, g, [k], 'crate'); return; } }   // 쏘는 중에 먹은 보급 증강
   if (startMid(r, g)) return;   // 체력바 한 칸이 깎인 플레이어가 있으면 증강을 먼저 고르고, 끝나면 다음 차례를 알려요
   toRoom(r, turnMsg(g)); BOT.turn(r, g);   // 다음이 AI 차례면 생각을 시작해요
 }
@@ -1152,10 +1155,11 @@ function finishAugment(r, g) {
   });
   g.phase = 'play'; endBusy(g);
   if (mid && (!g.players[g.turn].on || g.players[g.turn].hp <= 0)) advance(r, g.turn);   // 고르는 동안 차례인 사람이 나갔다면 넘겨요
-  g.fuel = g.frozen || liftOf(g, g.players[g.turn]) > 0 ? 0 : fuelOf(g, g.turn);   // 증강을 고르고 나서도 얼어붙은 · 떠 있는 탱크는 여전히 이동할 수 없어요
+  g.fuel = g.frozen || liftOf(g, g.players[g.turn]) > 0 ? 0 : g.augWhy === 'crate' && g.crateFuel != null ? g.crateFuel : fuelOf(g, g.turn);   // 보급 증강은 이동하던 연료를 그대로 이어요 · 증강을 고르고 나서도 얼어붙은 · 떠 있는 탱크는 여전히 이동할 수 없어요
   toRoom(r, { type: 'augdone', picks: g.picks, lvs: Object.fromEntries(Object.entries(g.picks).map(([i, id]) => [i, FAUG.levelOf(g.players[i].aug, id)])) });
   toRoom(r, snapshot(r));
   if (mid && startMid(r, g)) return;   // 아직 못 받은 선택권이 남았으면 이어서 한 번 더
+  if (g.crateOwed && g.crateOwed.length) { const k = g.crateOwed.shift(); if (g.players[k] && g.players[k].on && g.players[k].hp > 0) { g.crateFuel = g.fuel; startAugment(r, g, [k], 'crate'); return; } }   // 미뤄 둔 보급 증강
   toRoom(r, turnMsg(g)); BOT.turn(r, g);
 }
 
@@ -1471,10 +1475,11 @@ function fireKind(r, shooter, angle, power, kind) {
   else shells = [flight(g, shooter, angle, power, kind)];
 
   if (shells.length === 1 && shells[0].fizzled) dud = true;
+  let tele = null;
   const icpt = wet ? [] : intercepts(g, shooter, shells);   // 요격탄 탱크의 티켓이 있으면 범위 안 포탄 한 발을 50%로 요격   // 맴돌다 사라진 포탄도 불발로 처리
   // 클라이언트 애니메이션(약 60프레임/초)이 끝나 폭발이 보일 때쯤 불길이 시작되도록 맞춰요
   const elFrags = [];
-  shells.forEach(s => { if (ELEMS.includes(kind)) { if (s.impact) el = elemHit(g, shooter, s, kind, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, elFrags); } else if (kind === 'pierce') { if (s.impact) drill(g, shooter, s, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, s.mul || 1); } else if (kind === 'laser') { if (s.hit != null) g.players[s.hit].hp = g.mode === 'laser' ? 0 /* 레이저 모드: 한 방에 즉사 */ : Math.max(0, g.players[s.hit].hp - scaleDmg(g, shooter, s.hit, SHELL.laser.dmg + LASER_BONUS * (s.bounces | 0), 'laser')); }   /* 튕긴 만큼 세져요 */ else if (kind === 'gravity') { if (s.impact && !grav) grav = gravityWell(g, shooter, s.impact); } else if (kind === 'electro' || kind === 'grinder') { if (s.impact && !zone) zone = zoneRun(g, shooter, s.impact, s.vx, kind); } else if (s.impact) explode(g, shooter, s.impact, kind === 'bumper' ? 'bumper' + s.gen : kind === 'splitter' ? (s.sub ? 'splitter2' : 'splitter') : kind === 'burster' ? (s.sub ? 'burster2' : 'burster') : kind, Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[kind] || 1) * FMAP.SHOT_SPEED)) + 300, s.mul || 1); });
+  shells.forEach(s => { if (kind === 'teleport') { if (s.impact && !tele) tele = teleportTo(r, g, shooter, s); } else if (ELEMS.includes(kind)) { if (s.impact) el = elemHit(g, shooter, s, kind, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, elFrags); } else if (kind === 'pierce') { if (s.impact) drill(g, shooter, s, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, s.mul || 1); } else if (kind === 'laser') { if (s.hit != null) g.players[s.hit].hp = g.mode === 'laser' ? 0 /* 레이저 모드: 한 방에 즉사 */ : Math.max(0, g.players[s.hit].hp - scaleDmg(g, shooter, s.hit, SHELL.laser.dmg + LASER_BONUS * (s.bounces | 0), 'laser')); }   /* 튕긴 만큼 세져요 */ else if (kind === 'gravity') { if (s.impact && !grav) grav = gravityWell(g, shooter, s.impact); } else if (kind === 'electro' || kind === 'grinder') { if (s.impact && !zone) zone = zoneRun(g, shooter, s.impact, s.vx, kind); } else if (s.impact) explode(g, shooter, s.impact, kind === 'bumper' ? 'bumper' + s.gen : kind === 'splitter' ? (s.sub ? 'splitter2' : 'splitter') : kind === 'burster' ? (s.sub ? 'burster2' : 'burster') : kind, Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[kind] || 1) * FMAP.SHOT_SPEED)) + 300, s.mul || 1); });
   shells.push(...elFrags);   // 🔥 불꽃 파편 (화면에서 원래 포탄 경로 끝에서 이어서 튀어요)
   if (g.fires.length) startBurn(r);
 
@@ -1483,7 +1488,7 @@ function fireKind(r, shooter, angle, power, kind) {
     g.busy = true;
     g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
   }
-  return { type: 'shot', by: shooter, angle, kind, dud, wet, grav, zone, icpt, el, beam: kind === 'laser' ? g.players[shooter].mods.beam : 1, lzr: kind === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: kind === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: kind === 'homing' && shells.length > 1, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
+  return { type: 'shot', by: shooter, angle, kind, dud, wet, grav, zone, icpt, el, tele, beam: kind === 'laser' ? g.players[shooter].mods.beam : 1, lzr: kind === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: kind === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: kind === 'homing' && shells.length > 1, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
 }
 
 function join(ws, r, name, icon) {
@@ -1676,6 +1681,19 @@ function doCharge(r, i) {   // 레일건 충전: 이번 턴이 끝나요
   toRoom(r, { type: 'charged', by: i, charge: p.charge });
   toRoom(r, snapshot(r));
   return true;
+}
+// 🌀 텔레포트탄 (보급 전용): 피해 없이, 떨어진 자리로 내 탱크가 순간이동해요 · 탱크에 맞으면 그 옆에 내려요
+const TELE_EDGE = 30;
+function teleportTo(r, g, i, s) {
+  const p = g.players[i], from = p.x;
+  let x = Math.round(s.impact[0]);
+  const hq = g.players.findIndex((q, k) => k !== i && q.on && q.hp > 0 && Math.hypot(q.x - s.impact[0], tankY(g, q) - s.impact[1]) < HIT_R * 1.6 * q.mods.size);   // 탱크에 맞았으면 그 옆으로
+  if (hq >= 0) x = Math.round(g.players[hq].x + (from < g.players[hq].x ? -46 : 46));
+  if (g.walls) for (const w of g.walls) if (x > w[0] - 8 && x < w[1] + 8) x = Math.abs(x - w[0]) < Math.abs(x - w[1]) ? w[0] - 10 : w[1] + 10;   // 벽 속에는 안 들어가요
+  x = Math.max(TELE_EDGE, Math.min(W - TELE_EDGE, x));
+  p.x = x; p.y = tankY(g, p);
+  if (g.crate && Math.abs(p.x - g.crate.x) <= SUP_R) { const c = g.crate; setTimeout(() => { if (r.game === g && g.crate === c) pickCrate(r, g, i); }, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 200); }   // 상자 위로 순간이동하면 그대로 획득
+  return { i, from, to: x };
 }
 function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은 다른 탱크의 탄을 한 발 쏴요 (에스컬레이션과 같은 방식)
   const p = r.game.players[shooter], kind = p.sup; p.sup = null;
