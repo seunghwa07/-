@@ -1353,6 +1353,7 @@ function gravityWell(g, shooter, impact) {
 // 일렉트로: 착탄 지점 좁은 범위의 적을 감전시키고, 감전된 탱크마다 가장 가까운 다른 탱크(쏜 사람 제외 · 아군 제외 · 이미 감전된 탱크 제외)로 전기를 흘려요
 function electroBurst(g, shooter, impact) {
   const m = g.players[shooter].mods, R = ELEC_R * m.area, ix = impact[0], iy = impact[1], hits = [], shocked = [], taken = new Set();
+  const duel = g.players.filter(q => q.hp > 0).length === 2;   // 1대1: 쏘기 전에 살아 있는 탱크가 나 + 적 1명뿐 (슬롯은 항상 최대 인원만큼 있어서 hp 로 세요)
   g.players.forEach((q, i) => {
     if (i === shooter || q.hp <= 0 || isAlly(g, shooter, i)) return;
     const qy = tankY(g, q), d = Math.max(0, Math.hypot(q.x - ix, qy - iy) - HIT_R * (q.mods.size - 1));   // 거대화: 몸이 큰 만큼 가깝게 쳐요
@@ -1368,7 +1369,7 @@ function electroBurst(g, shooter, impact) {
       .sort((p, q) => p.dist - q.dist);
     const c = cands[0];
     if (!c) {   // 1대1: 전기가 흘러갈 다른 탱크가 없어요 → 대신 하늘에서 번개가 감전된 탱크 위로 내리쳐요
-      if (g.players.length === 2 && a.hp > 0) {
+      if (duel && a.hp > 0) {
         const hp0 = a.hp; a.hp = Math.max(0, a.hp - scaleDmg(g, shooter, i, ELEC_BOLT_DMG, 'electro'));
         hits.push({ i, t: ELEC_BOLT_DELAY, x: a.x, y: Math.round(ay), d: hp0 - a.hp, from: null, bolt: true });
       }
