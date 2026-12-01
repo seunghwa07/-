@@ -86,7 +86,7 @@ const SHELL = {
   bumper0: { dmg: 20, rad: 52 }, bumper1: { dmg: 12, rad: 42 }, bumper2: { dmg: 8, rad: 34 },   // 범퍼: 첫 탄 20 / 한 번 튄 탄 12 / 두 번 튄 가장 작은 탄 8
   pierce: { dmg: 14, rad: 30 }, laser: { dmg: 15, rad: 0 },   // 관통탄(기본탄보다 약함 · 맞은 탱크는 드릴로 2×3 추가 피해) / 레이저(직격만 · 기본 15, 벽에 튕길 때마다 +LASER_BONUS)
   sniper: { dmg: 50, rad: 16 },   // 스나이퍼: 작고 가벼운 탄 · 직격 50 = 체력 100의 절반 · 폭발은 아주 작아요
-  heavy: { dmg: 68, rad: Math.round(CRATER * Math.sqrt(6)) },   // 광폭탄: 피해 4배(기본탄 17의 4배), 폭발 면적 6배(반지름 √6배)
+  heavy: { dmg: 38, rad: Math.round(CRATER * Math.sqrt(6)) },   // 광폭탄: 피해 38(기본탄 17의 약 2배), 폭발 면적 6배(반지름 √6배)
   gravity: { dmg: 16, rad: 75 },   // 중력탄: 블랙홀에 끌려온 탱크가 받는 붕괴 폭발 피해 / 붕괴 크레이터 (아래 GRAV_* 와 같은 값)
   rail: { dmg: 0, rad: 0 },        // 레일건: 단계별 값은 RAIL_LV 에 있어요
   electro: { dmg: 8, rad: 0 },     // 일렉트로: 전깃줄에 닿은 탱크가 틱마다 받는 피해 (아래 ELEC_* 와 같은 값) · 땅은 안 파여요
@@ -253,6 +253,7 @@ const turnMsg = g => ({ type: 'turn', tor: tornadoList(g), lift: g.players.map(q
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
 const SUP_ROUNDS = 2, SUP_MIN_TURNS = 4, SUP_KEEP_ROUNDS = 3;   // 살아 있는 탱크 수 × SUP_ROUNDS 차례마다 (최소 SUP_MIN_TURNS 차례) 새 상자 · 안 먹으면 SUP_KEEP_ROUNDS 바퀴 뒤 사라져요
 const SUP_R = 40, SUP_HEAL = 30, SUP_DBL = 2;               // 획득 거리(px) · 회복량 · 피해 배율 (한 번 쏠 때만)
+const SUP_POOL = ESC_POOL.concat('rail', 'element').filter(k => k !== 'basic');   // 보급탄 후보: 에스컬레이션 후보 + 레일건(3단계 충전 상태로) + 엘리먼트(불·물·땅·바람 중 무작위)
 const SUP_W = { heal: 4, dbl: 3, ammo: 3 };                 // 상자 안 내용물 확률 가중치
 const SUP_NO_MODES = ['zero', 'bomb', 'laser', 'sniper'];   // 한 방 / 피해 없는 / 전용 맵 모드에서는 보급이 의미 없어서 빼요
 const crateOf = g => g.crate ? { id: g.crate.id, x: g.crate.x, left: g.crate.left, fresh: !!g.crate.fresh } : null;
@@ -274,7 +275,7 @@ function tickSupply(g) {   // 차례가 넘어갈 때마다 부르는 보급 타
 function pickCrate(r, g, i) {   // i번 탱크가 상자를 먹었어요: 내용물은 이 순간 정해져요
   const c = g.crate, p = g.players[i]; if (!c || !p) return;
   g.crate = null;
-  const ammoPool = ESC_POOL.filter(k => k !== 'basic' && k !== p.tank && !(k === 'burster' && p.tank === 'splitter'));
+  const ammoPool = SUP_POOL.filter(k => k !== p.tank && !(k === 'burster' && p.tank === 'splitter'));   // 레일건·엘리먼트까지 모든 탄이 나와요
   const bag = Object.keys(SUP_W).flatMap(k => Array(SUP_W[k]).fill(k));
   let t = bag[Math.floor(Math.random() * bag.length)];
   if (t === 'ammo' && (isBot(r, i) || g.mode === 'escalation' || !ammoPool.length)) t = Math.random() < .5 ? 'heal' : 'dbl';   // AI 는 다른 탱크 포탄을 못 써요 · 에스컬레이션은 이미 매번 포탄이 바뀌어요
@@ -1648,7 +1649,12 @@ function doCharge(r, i) {   // 레일건 충전: 이번 턴이 끝나요
 }
 function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은 다른 탱크의 탄을 한 발 쏴요 (에스컬레이션과 같은 방식)
   const p = r.game.players[shooter], kind = p.sup; p.sup = null;
-  const out = fireKind(r, shooter, (kind === 'plasma' || kind === 'echo') ? angle : Math.min(180, Math.max(0, angle)), power, kind);
+  let k = kind, e = -1;
+  if (k === 'element') { e = Math.floor(Math.random() * ELEMS.length); k = ELEMS[e]; }   // 엘리먼트 보급탄: 원소는 쏠 때 무작위
+  if (k === 'rail') p.charge = Math.max(p.charge || 0, 2);   // 레일건 보급탄: 충전 없이 바로 2단계로 발사 (쏜 뒤 충전은 원래대로)
+  const out = fireKind(r, shooter, (k === 'plasma' || k === 'echo') ? angle : Math.min(180, Math.max(0, angle)), power, k);
+  if (k === 'rail' && p.tank !== 'rail') p.charge = 0;
+  if (e >= 0) out.elem = e;
   out.sup = true; return out;
 }
 function doFire(r, i, angle, power, useSup) {
