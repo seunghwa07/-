@@ -153,7 +153,7 @@ const GRAV_MS = GRAV_FRAMES * 1000 / 60 + 200;
 // 그라인더: 톱니바퀴가 땅을 타고 굴러가요. 닿아 있는 동안 GRIND_TICK 마다 GRIND_DMG 피해 (탱크마다 최대 GRIND_HITS 번), 너무 가파른 벽을 만나면 그 자리에서 멈춰요
 // 이동 경로와 피해는 발사 순간 서버가 한 번에 계산해서 보내요. (탱크는 움직이지 않고, 지형도 안 변하니까 결과가 같아요) 아래 값은 클라이언트(index.html)에도 필요한 것만 같이 보내요
 const ZONE_STEP = 50;                                                    // 장판 위치를 기록하는 간격(ms)
-const ELEC_R = 110, ELEC_DMG = 14, ELEC_CHAIN_R = Infinity, ELEC_CHAIN_DMG = 8, ELEC_CHAIN_DELAY = 280, ELEC_MS = 1300;   // 일렉트로: 감전 범위(px · 좁아요) / 감전 피해 / 방전이 닿는 최대 거리(제한 없음 = 가장 가까운 탱크) / 방전 피해 / 방전이 번지는 시간차(ms) / 연출 길이
+const ELEC_R = 110, ELEC_DMG = 14, ELEC_CHAIN_R = Infinity, ELEC_CHAIN_DMG = 8, ELEC_CHAIN_DELAY = 280, ELEC_MS = 1300, ELEC_BOLT_DMG = 8, ELEC_BOLT_DELAY = 420;   // 일렉트로: 감전 범위(px · 좁아요) / 감전 피해 / 방전이 닿는 최대 거리(제한 없음 = 가장 가까운 탱크) / 방전 피해 / 방전이 번지는 시간차(ms) / 연출 길이
 const GRIND_MS = 3000, GRIND_SPEED = 220, GRIND_R = 34, GRIND_HIT = GRIND_R + 16, GRIND_DMG = 3, GRIND_TICK = 100, GRIND_HITS = 6, GRIND_CLIMB = 1.7;   // 지속 / 이동 속도 / 톱니바퀴 반지름 / 피격 거리 / 틱당 피해 / 피해 간격(ms) / 탱크 하나가 한 번에 맞는 최대 횟수(6번 = 최대 18) / 오를 수 있는 최대 기울기(높이÷거리)
 const DIRECT = HIT_R + 8;          // 이 거리 안이면 직격 → 전체 피해
 const SNIPER_G = .3, SNIPER_HIT = HIT_R * .55, SNIPER_ANIM = 1.8;   // 스나이퍼탄: 중력 30% / 피격 범위 55%(작아서 맞추기 어려워요) / 화면에서 날아가는 속도 배율(빨라요)
@@ -1366,7 +1366,14 @@ function electroBurst(g, shooter, impact) {
     const cands = g.players.map((q, k) => ({ k, q, dist: Math.hypot(q.x - a.x, tankY(g, q) - ay) }))
       .filter(c => c.k !== shooter && c.k !== i && c.q.hp > 0 && !isAlly(g, shooter, c.k) && !taken.has(c.k) && c.dist <= ELEC_CHAIN_R)
       .sort((p, q) => p.dist - q.dist);
-    const c = cands[0]; if (!c) return;
+    const c = cands[0];
+    if (!c) {   // 1대1: 전기가 흘러갈 다른 탱크가 없어요 → 대신 하늘에서 번개가 감전된 탱크 위로 내리쳐요
+      if (g.players.length === 2 && a.hp > 0) {
+        const hp0 = a.hp; a.hp = Math.max(0, a.hp - scaleDmg(g, shooter, i, ELEC_BOLT_DMG, 'electro'));
+        hits.push({ i, t: ELEC_BOLT_DELAY, x: a.x, y: Math.round(ay), d: hp0 - a.hp, from: null, bolt: true });
+      }
+      return;
+    }
     taken.add(c.k);
     const qy = tankY(g, c.q), hp0 = c.q.hp; c.q.hp = Math.max(0, c.q.hp - scaleDmg(g, shooter, c.k, ELEC_CHAIN_DMG, 'electro'));
     hits.push({ i: c.k, t: ELEC_CHAIN_DELAY, x: c.q.x, y: Math.round(qy), d: hp0 - c.q.hp, from: i, fx: a.x, fy: Math.round(ay) });
