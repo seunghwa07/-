@@ -456,7 +456,7 @@
 
   /* 컨트롤 크기는 화면 높이에 맞춰 자동 조절 */
   #game{--g:#00bf63;--gl:#4dffa8;--bk:#050a08}
-  .pad,#fire,#charge,#elem,#fuel,#rd,#pw{--s:clamp(96px,calc(var(--ch) * .36),150px);--hh:clamp(66px,calc(var(--ch) * .22),96px);--mw:calc(var(--hh) * 2.3);--aw:calc(var(--s) * 1.15);--fw:calc(var(--s) * .74);--m:max(14px,env(safe-area-inset-left,0px));--b:max(14px,env(safe-area-inset-bottom,0px));--bw:6px}
+  .pad,#fire,#charge,#elem,#sup,#fuel,#rd,#pw{--s:clamp(96px,calc(var(--ch) * .36),150px);--hh:clamp(66px,calc(var(--ch) * .22),96px);--mw:calc(var(--hh) * 2.3);--aw:calc(var(--s) * 1.15);--fw:calc(var(--s) * .74);--m:max(14px,env(safe-area-inset-left,0px));--b:max(14px,env(safe-area-inset-bottom,0px));--bw:6px}
 
   /* ---------- 조이스틱: 유리(글래스) 패널 + 민트 포인트 ---------- */
   #game{--ac:#5dffb0;--ac2:#b9ffdf;--ac3:#1fbf7d;--acd:#05241a;--acr:93,255,176;--nr:77,210,255;--nlr:130,225,255;--neon:#4dd2ff;--kshape:circle(50%);--kin:34%;--kglyph:var(--ac);--kmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12'/%3E%3C/svg%3E");--kbg:linear-gradient(150deg,#fff,#dbe6e0 55%,#aebdb6);--glass:rgba(12,20,17,.62);--line:rgba(255,255,255,.16)}
@@ -578,6 +578,38 @@
   #charge:active:not(:disabled) .fi,#charge:active:not(:disabled) b{filter:none;text-shadow:none}
   #charge:disabled{filter:grayscale(.85) brightness(.6)}
   @media (max-width:640px){#charge,#elem{right:calc(var(--m) + var(--aw) + 10px + var(--fw) + 12px)}}
+  #sup{position:absolute;right:calc(var(--m) + var(--aw) + 22px + var(--fw) * .08);bottom:calc(var(--b) + 6px + var(--fw) + 12px);width:calc(var(--fw) * .84);height:calc(var(--fw) * .84);padding:0;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#fff;touch-action:manipulation;z-index:5;
+    border:2px solid #ffb81f;background:radial-gradient(circle at 50% 30%,rgba(255,184,31,.5) 0,rgba(10,12,26,.72) 64%,rgba(6,8,20,.82) 100%);
+    box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 14px #ffb81f,0 0 30px rgba(255,184,31,.3),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .08s,filter .2s,border-color .2s}
+  #sup[hidden]{display:none}
+  #sup .si{font-size:clamp(20px,calc(var(--ch) * .07),32px);line-height:1;filter:drop-shadow(0 0 6px #ffb81f)}
+  #sup b{font-size:clamp(10px,calc(var(--ch) * .03),14px);font-weight:900;letter-spacing:.06em;color:#ffe48a;text-shadow:0 0 6px #ffb81f}
+  #sup small{font-size:clamp(9px,calc(var(--ch) * .028),13px);font-weight:700;opacity:.92;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #sup:active{transform:scale(.94)}
+  #sup.off{filter:grayscale(.85) brightness(.65);border-color:#667;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+  /* 📦 보급탄 팝업: 얻은 탄을 확인하고 바로 사용 / 나중에 */
+  #supp{position:absolute;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;background:rgba(3,5,16,.62);backdrop-filter:blur(3px);font-family:'Noto Sans KR',system-ui,sans-serif;color:#eaf0ff;animation:mpfade .2s ease both}
+  #supp[hidden]{display:none}
+  #supp .spb{position:relative;box-sizing:border-box;width:min(92vw,400px);max-height:94vh;overflow:auto;padding:clamp(12px,2.6vh,20px) clamp(14px,3vw,22px);border-radius:20px;background:linear-gradient(180deg,#1a2147,#0b1030);border:2px solid #ffb81f;box-shadow:0 0 34px rgba(255,184,31,.35),0 24px 60px #000c;display:flex;flex-direction:column;gap:clamp(8px,1.8vh,14px);animation:tpin .3s cubic-bezier(.2,1.4,.4,1) both}
+  #supp .sph{display:flex;align-items:center;gap:10px}
+  #supp .spi{font-size:clamp(26px,6vh,38px);filter:drop-shadow(0 0 8px #ffb81f)}
+  #supp h3{margin:0;font-size:clamp(16px,3.6vh,22px);font-weight:900;color:#ffe48a;text-shadow:0 0 12px rgba(255,184,31,.55)}
+  #supp .sph p{margin:2px 0 0;font-size:12px;color:#9fb0dc}
+  #supp .sph>div{flex:1;min-width:0}
+  #supp .spx{flex:none;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #3a4770;background:#0d1433;color:#cfd9f5;font-size:15px;cursor:pointer}
+  #supp .spm{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,184,31,.08);border:1px solid rgba(255,184,31,.4)}
+  #supp .spc{flex:none;width:clamp(84px,22vw,120px);display:flex;align-items:center;justify-content:center}
+  #supp .spc canvas{width:100% !important;height:auto !important}
+  #supp .spd{display:flex;flex-direction:column;gap:4px;min-width:0}
+  #supp .spd b{font-size:clamp(16px,3.4vh,20px);font-weight:900;color:#fff}
+  #supp .spd span{font-size:12.5px;line-height:1.45;color:#c9d3f2}
+  #supp .spf{display:flex;gap:8px}
+  #supp .spf button{flex:1;height:clamp(38px,6.4vh,46px);border-radius:12px;font:900 15px 'Noto Sans KR',sans-serif;cursor:pointer;border:1px solid #3a4770;background:#0d1433;color:#cfd9f5}
+  #supp .spf button.use{flex:1.6;border-color:#ffb81f;background:linear-gradient(180deg,#ffd45a,#ff9f1a);color:#2a1700;box-shadow:0 0 16px rgba(255,184,31,.45)}
+  #supp .spf button.off{border-color:#ff7a7a;color:#ff9a9a;background:rgba(255,90,90,.1)}
+  #supp .sps{text-align:center;font-size:12px;font-weight:700;color:#9fe6ff;min-height:1.2em}
+  @media (max-width:640px){#sup{right:calc(var(--m) + var(--aw) + 10px + var(--fw) * .08)}}
 
   /* ---------- 상태 표시 ---------- */
   #rd{display:none !important}   /* 화면 위 가운데 정보칸은 시야를 가려서 없앴어요 (각도·파워는 조이스틱, 증강은 🎒 팝업) */
@@ -644,7 +676,7 @@
   #spec .sc span{font-size:15px;font-weight:900;color:var(--c,#fff);text-shadow:0 0 8px color-mix(in srgb,var(--c,#fff) 60%,transparent);white-space:nowrap}
   #spec small{flex-basis:100%;text-align:center;font-size:11px;color:#7f8fbf}
   @keyframes specin{0%{opacity:0;transform:translate(-50%,16px)}100%{opacity:1;transform:translate(-50%,0)}}
-  #game.spec .pad,#game.spec #fire,#game.spec #charge,#game.spec #elem,#game.spec #pw{display:none !important}
+  #game.spec .pad,#game.spec #fire,#game.spec #charge,#game.spec #elem,#game.spec #sup,#game.spec #pw{display:none !important}
   #defeat.out{opacity:0;transition:opacity .8s ease}
   /* BO5: 세트 사이 탱크 고르기 */
   #bop{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(3,5,16,.78);backdrop-filter:blur(5px);font-family:'Noto Sans KR',system-ui,sans-serif;color:#eaf0ff;animation:mpfade .25s ease both}
@@ -1370,6 +1402,7 @@
   <div id="am" class="pad" data-l="조준"><div class="glass"></div><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
   <button id="fire"><svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><b>발사</b></button>
   <button id="elem" hidden title="원소 바꾸기 (E)"><span class="ei">🔥</span><b>불</b><span class="ed"><i></i><i></i><i></i><i></i></span></button>
+  <button id="sup" hidden title="보급탄 사용 / 해제 (Q)"><span class="si">📦</span><b>보급탄</b><small id="supn"></small></button>
   <button id="charge" hidden><svg class="fi" viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6z" fill="currentColor"/></svg><b>충전</b><small id="chg">0/3</small></button>
   <div id="pw" data-l="파워 50"><div class="glass"></div><div class="pw-inner"><div class="pw-track"><div class="pw-fill" id="pwf"></div></div><div class="pw-mark" id="pwm"></div></div></div>
   <div id="ol"></div>
@@ -1387,6 +1420,12 @@
   <div id="champ" hidden><div class="cbg"></div><div class="cspot l"></div><div class="cspot r"></div><div class="chalo"></div><div class="cring" style="--k:0"></div><div class="cring" style="--k:1"></div><div class="cring" style="--k:2"></div><div class="cdust"></div><div class="ccf"></div><div class="fws"></div><div class="cbox"><div class="cav"><span class="ccr">👑</span><div class="cio"></div></div><div class="cword"></div><div class="cline"></div><div class="cname"></div><div class="csub"></div></div><div class="cflash"></div></div>
   <div id="victory" hidden><div class="vv"></div><div class="vr"><i style="--x:16%;--a:-15deg;--sd:2.6s"></i><i style="--x:50%;--a:0deg;--sd:3.1s"></i><i style="--x:84%;--a:15deg;--sd:2.3s"></i></div><div class="cf"></div><div class="vt"><small>VICTORY</small><b>승리</b><span class="vs"></span></div></div>
   <div id="bop" hidden><div class="bpb"><div class="bph"><div><h3 id="bpt">🏅 SET 2 탱크 선택</h3><p id="bpp">앞 세트에서 쓴 탱크는 🔒 다시 못 써요 · 시간 안에 안 고르면 남은 탱크 중 랜덤</p></div><div class="bptm"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle id="bpring" cx="20" cy="20" r="17"/></svg><b id="bpn">15</b></div></div><div class="bpm"><div id="bpg"></div><aside id="bpsd"><div id="bpsv"></div><button id="bpok" hidden>편성 확정</button></aside></div><div class="bpf"><span id="bpme"></span><span id="bpst"></span></div></div></div>
+  <div id="supp" hidden><div class="spb">
+    <div class="sph"><span class="spi">📦</span><div><h3 id="spt">보급탄 획득!</h3><p id="spp"></p></div><button class="spx" aria-label="닫기">✕</button></div>
+    <div class="spm"><div class="spc" id="spc"></div><div class="spd"><b id="spn"></b><span id="spde"></span></div></div>
+    <div class="spf"><button id="spuse" class="use"></button><button id="splater"></button></div>
+    <div class="sps" id="spst"></div>
+  </div></div>
   <div id="defeat" hidden><div class="dv"></div><div class="dt"><small>TANK DESTROYED</small><b>패배</b><span></span></div></div>
   <div id="intro" hidden><div class="half t"></div><div class="half b"></div>
     <div class="core"><div class="logo2">💥</div><div class="ttl">APEX FORTRESS</div><div class="isub" id="isub"></div><div class="ibar"><i></i></div><div class="tip" id="itip"></div></div></div>
@@ -1659,6 +1698,10 @@ function onMsg(m) {
     const playing = m.matches.some(mt => mt.state === 'live' && mt.p.includes(me));
     if (m.show && (m.champ >= 0 || !playing)) openTour(m.champ >= 0 ? 0 : 5200);
   }
+  else if (m.type === 'crate' && m.ev === 'pick') {   // 📦 누군가 보급 상자를 먹었어요
+    [st, anim && anim.pending].forEach(t => { if (!t || !t.players) return; if (t.crate && t.crate.id === m.id) t.crate = null; const q = t.players[m.i]; if (q) { q.hp = m.hp; q.dbl = m.dbl ? 1 : 0; q.sup = m.sup || null; } });
+    crateGot(m); ui();
+  }
   else if (m.type === 'moved') {
     const t = anim ? anim.pending : st;
     if (t && t.players) { const p = t.players[m.i]; if (p.x !== m.x) SFX.move(m.i, m.x, m.i === me); else if (m.i === me && !(m.fuel > 0)) SFX.sputter(p.x); p.x = m.x; p.y = m.y; p.lift = m.lift || 0; t.fuel = m.fuel; }   // 엔진·궤도 소리 / 연료가 바닥나면 털털
@@ -1671,7 +1714,7 @@ function onMsg(m) {
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.rings) t.rings = m.rings; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
@@ -2108,13 +2151,17 @@ function ui() {
   const mine = me >= 0 && st.players[me].on && st.players[me].hp > 0;
   const ordering = st.phase === 'order';
   const rail = mine && !ordering && st.players[me].tank === 'rail', rc = rail ? (st.players[me].charge || 0) : 0;
-  $('fire').disabled = !(canAct() || canOrderFire()) || (rail && rc < 1);   // 레일건은 최소 1번 충전해야 발사할 수 있어요 (순서 정하기에서는 기본탄이라 제외)   // 레일건: 충전 버튼은 내 차례에 최대 3번까지
+  $('fire').disabled = !(canAct() || canOrderFire()) || (rail && rc < 1 && !supUsing());   // 레일건은 최소 1번 충전해야 발사할 수 있어요 (순서 정하기에서는 기본탄이라 제외)   // 레일건: 충전 버튼은 내 차례에 최대 3번까지
   const elT = mine && !ordering && (st.players[me].tank === 'element' || st.players[me].tank === 'splitter') && st.players[me].hp > 0; $('elem').hidden = !elT; if (elT) paintElemBtn();
+  if (!$('supp').hidden) paintSupp();
+  { const sb = $('sup'), sk = mine && !ordering && st.players[me].sup; sb.hidden = !sk; if (sk) { sb.classList.toggle('off', !supArmed); $('supn').textContent = supArmed ? (TN[sk] || sk) : '꺼짐'; } }   // 📦 보급탄 버튼
   $('charge').hidden = !rail; $('chg').textContent = `${rc}/${RAIL_MAX}`; $('charge').disabled = !(rail && canAct() && rc < RAIL_MAX);
   const myAug = mine && st.players[me].aug ? augGroups(st.players[me].aug).map(([id, n]) => FAUG.byId[id].icon + (LV_SUP[n] || '')).join('') : '';
   if (mine && !ordering && myMods().hiAngle && (my.angle < 70 || my.angle > 110)) { my.angle = Math.min(110, Math.max(70, my.angle)); aims[me] = my.angle; placeAim(); }   // 저주 '강제 고각'
   $('rd').textContent = mine ? `${ordering ? '순서 정하기' : (TN[st.players[me].tank] || '') + (st.players[me].tank === 'phoenix' ? (st.players[me].rv ? ' 🔥' : ' 🪶') : '') + (st.players[me].tank === 'element' ? ' ' + ELEM[elemOf(me)].e + ELEM[elemOf(me)].n : st.players[me].tank === 'splitter' ? ' ' + SMODE[smodeOf(me)].e + SMODE[smodeOf(me)].n : '')}${rail ? ' ⚡' + rc + '/' + RAIL_MAX : ''}${myAug ? ' ' + myAug : ''} · 각도 ${my.angle}° · 파워 ${my.power}` : '관전 중';
   if (mine && !ordering && st.players[me].tank === 'escalation') $('rd').textContent += ' · 점선은 기본탄 기준';
+  if (mine && !ordering && st.players[me].dbl) $('rd').textContent += ' · ⚔️ 다음 발사 피해 2배';
+  if (mine && !ordering && supUsing()) $('rd').textContent += ` · 📦 ${TN[st.players[me].sup] || ''} (점선은 기본탄 기준)`;
   updAugBtn();
   if (st.mode === 'chaos' && st.chaosLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스!' : st.chaosLeft + '턴 뒤 카오스'}`;   // 다음 강제 증강까지
   const fp = !ordering && st.turn === me && st.winner === -1 ? Math.max(0, st.fuel) / (st.fuelMax || FMAP.FUEL) * 100 : 0;
@@ -2357,6 +2404,121 @@ function setBeam() {
   b.style.width = d + 'px'; b.style.transform = `rotate(${-my.angle}deg)`;
 }
 
+// ===== 📦 보급 상자 =====
+let supArmed = true;   // 보급탄을 쏠 때 쓸지 (버튼으로 켜고 끌 수 있어요 · 새로 얻으면 켜져요)
+const supUsing = () => !!(st && st.players && me >= 0 && st.players[me] && st.players[me].sup && supArmed);
+function supKind() { return st && st.players && me >= 0 && st.players[me] && st.players[me].sup || null; }
+function paintSupp() {   // 📦 보급탄 팝업 내용: 얻은 탄 · 사용 중인지에 따라 버튼이 달라져요
+  const k = supKind(); if (!k) { closeSupp(); return; }
+  const info = TANKS.find(t => t[0] === k), my_turn = st.phase !== 'order' && st.turn === me && st.winner === -1;
+  $('spt').textContent = supArmed ? '보급탄 사용 준비 완료!' : '보급탄 획득!';
+  $('spp').textContent = supArmed ? '다음 발사에 이 탄이 나가요' : '다른 탱크의 탄 한 발 · 한 번만 쓸 수 있어요';
+  $('spn').textContent = TN[k] || k; $('spde').textContent = info ? info[2] : '';
+  const box = $('spc'); if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = tankSvg(120, 0, pc(me >= 0 ? me : 0), k); drawTanks(box); }
+  $('spuse').textContent = supArmed ? '✔ 사용 중 · 닫기' : '🚀 사용하기 (Q)'; $('spuse').classList.toggle('off', false);
+  $('splater').textContent = supArmed ? '사용 취소' : '나중에'; $('splater').classList.toggle('off', supArmed);
+  $('spst').textContent = supArmed ? (my_turn ? '조준하고 발사하면 보급탄이 나가요 · 기본 탄은 나가지 않아요' : '내 차례에 발사하면 보급탄이 나가요') : (my_turn ? '지금 사용하면 이번 발사부터 보급탄이 나가요' : '내 차례가 되면 사용할 수 있어요 · 나중에 📦 버튼으로 다시 열어요');
+}
+function openSupp() { if (!supKind()) return; $('supp').hidden = false; paintSupp(); }
+function closeSupp() { const e = $('supp'); if (e) e.hidden = true; }
+$('supp').querySelector('.spx').onclick = closeSupp;
+$('supp').onclick = e => { if (e.target.id === 'supp') closeSupp(); };
+$('spuse').onclick = () => {   // 사용하기: 다음 발사부터 보급탄 / 이미 장전됐으면 그냥 닫기
+  if (!supKind()) return closeSupp();
+  if (supArmed) { closeSupp(); return; }
+  supArmed = true; SFX.tap && SFX.tap(); closeSupp(); ui();
+  setInfo(`📦 ${TN[supKind()] || ''} 장전! 조준하고 발사하세요`);
+};
+$('splater').onclick = () => { if (supArmed) { supArmed = false; SFX.tap && SFX.tap(); ui(); } closeSupp(); };   // 나중에 / 사용 취소
+$('sup').onclick = () => { if (!supKind()) return; SFX.tap && SFX.tap(); openSupp(); };
+addEventListener('keydown', e => {   // Q: 팝업 열기 / 팝업이 열려 있으면 사용 · Esc: 닫기
+  if ($('game').hidden || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+  if (e.code === 'Escape' && !$('supp').hidden) { closeSupp(); return; }
+  if (e.code === 'KeyQ' && !e.repeat && supKind()) { e.preventDefault(); if ($('supp').hidden) openSupp(); else $('spuse').onclick(); }
+});
+const crateFx = new Map();   // id → { c: 상자 정보, born: 낙하 시작 시각, fall: 낙하 연출 여부, die: 사라지기 시작한 시각, got: 먹혔는지 }
+const CR_FALL = 3200, CR_OUT = 520;
+function crateY(x) { return st.terrain[clamp(Math.round(x), 0, W - 1)]; }
+function crateGot(m) {   // 상자를 먹은 순간: 팡! + 안에서 나온 것 안내
+  const f = crateFx.get(m.id); if (f) { f.got = true; if (!f.die) f.die = performance.now(); }
+  const q = st && st.players && st.players[m.i]; if (!q) return;
+  const x = f ? f.c.x : q.x, y = crateY(x);
+  for (let n = 0; n < 12; n++) (FX.crate = FX.crate || []).push({ x, y: y - 24, vx: (Math.random() - .5) * 7, vy: -3 - Math.random() * 5, t: 0, l: 34 + Math.random() * 14, c: n % 2 ? '#ffd23a' : '#7df3ff' });
+  const txt = m.t === 'heal' ? `💚 회복 +${m.amt | 0}` : m.t === 'dbl' ? '⚔️ 다음 발사 피해 2배!' : `📦 ${TN[m.kind] || m.kind} 탄 획득!`;
+  FX.floats.push({ x: q.x, y: q.y - 150, t: 0, txt, big: false, heal: m.t === 'heal' });
+  try { if (m.t === 'heal') SFX.heal(q.x); else SFX.card(3); } catch (e) {}
+  if (m.i === me && m.t === 'ammo') { supArmed = false; setTimeout(openSupp, 350); }   // 얻자마자 팝업: 바로 쓸지 나중에 쓸지 골라요
+}
+function drawCrate(now) {
+  if (!st || !st.terrain) return;
+  const cur = st.crate || null;
+  if (cur) { const f = crateFx.get(cur.id); if (!f) { crateFx.set(cur.id, { c: cur, born: now, fall: !!cur.fresh, die: 0, got: false }); if (cur.fresh) { try { SFX.card(2); } catch (e) {} } } else { f.c = cur; f.die = 0; } }
+  crateFx.forEach((f, id) => { if (!cur || cur.id !== id) { if (!f.die) f.die = now; else if (now - f.die > CR_OUT + 200) crateFx.delete(id); } });
+  const u = 22 * TS;   // 상자 반쪽 크기
+  crateFx.forEach(f => {
+    const c = f.c, d = f.die ? clamp((now - f.die) / CR_OUT, 0, 1) : 0; if (d >= 1) return;
+    if (c.x + 160 < VX0 || c.x - 160 > VX1) return;
+    const gy = crateY(c.x), t = f.fall ? clamp((now - f.born) / CR_FALL, 0, 1) : 1;
+    const y0 = Math.min(VY0 - 180, gy - 900), e = 1 - Math.pow(1 - t, 1.7);
+    const sway = t < 1 ? Math.sin(now / 360) * 16 * (1 - t) : 0, y = y0 + (gy - y0) * e, x = c.x + sway, land = f.fall ? clamp((now - f.born - CR_FALL) / 420, 0, 1) : 1;
+    if (f.fall && t >= 1 && !f.landed) { f.landed = true; try { SFX.thud(c.x); } catch (e2) {} elFx && elFx('dust', c.x, gy, 10); }
+    const pul = .75 + .25 * Math.sin(now / 300), by = y - u;   // 상자 중심
+    ctx.save(); ctx.globalAlpha = 1 - d; ctx.translate(x, by); ctx.scale(1 + d * .5, 1 + d * .5); ctx.translate(-x, -by);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';   // 빛 기둥 + 바닥 빛 (멀리서도 눈에 띄게)
+    if (t >= 1) { const g1 = ctx.createLinearGradient(0, gy - 520, 0, gy); g1.addColorStop(0, 'rgba(255,214,90,0)'); g1.addColorStop(1, `rgba(255,214,90,${.22 * pul * land})`); ctx.fillStyle = g1; ctx.fillRect(c.x - 12, gy - 520, 24, 520); }
+    const rg = ctx.createRadialGradient(x, by, 0, x, by, u * 3.2); rg.addColorStop(0, `rgba(255,200,70,${.45 * pul})`); rg.addColorStop(1, 'rgba(255,200,70,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, by, u * 3.2, 0, 7); ctx.fill();
+    ctx.restore();
+    if (t < 1 || land < 1) {   // 🪂 낙하산: 내려오는 동안 펼쳐져 있다가 착지하면 쪼그라들며 사라져요
+      const k = t < 1 ? 1 : 1 - land, pr = u * 2.7 * k, py = by - u * 3.4 * (.55 + .45 * k) - (t >= 1 ? 0 : 0);
+      ctx.save(); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(235,245,255,.75)';
+      [-1, -.45, .45, 1].forEach(q => { ctx.beginPath(); ctx.moveTo(x + q * pr, py); ctx.lineTo(x + q * u * .8, by - u * .85); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x - pr, py); ctx.quadraticCurveTo(x, py - pr * 1.05, x + pr, py); ctx.quadraticCurveTo(x + pr * .55, py + pr * .26, x, py + pr * .12); ctx.quadraticCurveTo(x - pr * .55, py + pr * .26, x - pr, py); ctx.closePath();
+      const pg = ctx.createLinearGradient(x - pr, py - pr, x + pr, py); pg.addColorStop(0, '#ff6a8a'); pg.addColorStop(.5, '#ffe48a'); pg.addColorStop(1, '#5ab8ff'); ctx.fillStyle = pg; ctx.globalAlpha *= .92; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); ctx.restore();
+    }
+    const tilt = t < 1 ? Math.sin(now / 360 + 1) * .12 * (1 - t) : 0;   // 나무 상자 본체
+    ctx.save(); ctx.translate(x, by); ctx.rotate(tilt);
+    ctx.fillStyle = '#7a4a1c'; ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.shadowColor = '#ffb81f'; ctx.shadowBlur = 14 * pul;
+    ctx.beginPath(); ctx.roundRect(-u, -u, u * 2, u * 2, 5); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-u, 0); ctx.lineTo(u, 0); ctx.moveTo(0, -u); ctx.lineTo(0, u); ctx.stroke();
+    ctx.fillStyle = '#fff3c4'; ctx.font = `900 ${u * 1.15}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeStyle = 'rgba(60,30,0,.9)'; ctx.lineWidth = 4; ctx.strokeText('?', 0, 1); ctx.fillText('?', 0, 1);
+    ctx.restore(); ctx.restore();
+  });
+  const fx = FX.crate || []; if (fx.length) {   // 먹었을 때 튀는 반짝이
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    fx.forEach(q => { const a = 1 - q.t / q.l; ctx.fillStyle = q.c; ctx.globalAlpha = Math.max(0, a); ctx.beginPath(); ctx.arc(q.x, q.y, 4.5 * a + 1, 0, 7); ctx.fill(); q.x += q.vx * FS; q.y += q.vy * FS; q.vy += .22 * FS; q.t += FS; });
+    ctx.restore(); FX.crate = fx.filter(q => q.t < q.l);
+  }
+}
+function drawDblAura(rp, alive, now) {   // ⚔️ 피해 2배를 들고 있는 탱크 주변에 붉은 오로라
+  rp.forEach((p, i) => {
+    if (!alive[i] || !p.dbl) return;
+    if (p.x + 300 < VX0 || p.x - 300 > VX1) return;
+    const cx = p.x, cy = p.y - 16 * TS, R = 95 * TS, pul = .8 + .2 * Math.sin(now / 260 + i);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g0 = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5); g0.addColorStop(0, `rgba(255,50,60,${.5 * pul})`); g0.addColorStop(1, 'rgba(255,30,60,0)');
+    ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, 7); ctx.fill();
+    for (let k = 0; k < 6; k++) {   // 위로 흐르며 일렁이는 오로라 장막
+      const ph = now / 900 + k * 1.9 + i, bx = cx + (k - 2.5) * R * .36, h = R * (1.5 + .5 * Math.sin(ph * 1.3)), w = R * .3;
+      const gr = ctx.createLinearGradient(0, cy + R * .3, 0, cy - h); gr.addColorStop(0, 'rgba(255,60,70,0)'); gr.addColorStop(.25, `rgba(255,60,70,${.85 * pul})`); gr.addColorStop(.7, `rgba(255,130,90,${.45 * pul})`); gr.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(bx - w, cy + R * .3);
+      for (let t = 0; t <= 1.001; t += .125) ctx.lineTo(bx - w * (1 - t * .6) + Math.sin(ph + t * 4) * R * .16, cy + R * .3 - (h + R * .3) * t);
+      for (let t = 1; t >= -.001; t -= .125) ctx.lineTo(bx + w * (1 - t * .6) + Math.sin(ph + t * 4 + 1) * R * .16, cy + R * .3 - (h + R * .3) * t);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+function drawSupBadges(rp, alive) {   // 피해 2배 / 보급탄을 들고 있는 탱크 옆에 작은 표시
+  rp.forEach((p, i) => {
+    if (!alive[i] || !(p.dbl || p.sup)) return;
+    const txt = (p.dbl ? '⚔️×2' : '') + (p.dbl && p.sup ? ' ' : '') + (p.sup ? '📦' : '');
+    ctx.save(); ctx.translate(p.x + 34 * TS, p.y - 30 * TS); ctx.font = `bold ${13 * TGS}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(txt).width + 14, h = 17 * TGS;
+    ctx.fillStyle = 'rgba(14,18,40,.82)'; ctx.strokeStyle = 'rgba(255,200,70,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(-4, -h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe48a'; ctx.fillText(txt, 3, 1); ctx.restore();
+  });
+}
+
 // 발사: 별도 버튼
 $('fire').onclick = () => {
   if (canOrderFire()) {   // 순서 정하기: 조준 확정 (모두 확정하면 한꺼번에 발사돼요)
@@ -2364,8 +2526,8 @@ $('fire').onclick = () => {
     st.ofired[me] = true; ui(); return;
   }
   if (!canAct()) return;
-  if (st.players[me].tank === 'rail' && !(st.players[me].charge > 0)) return;   // 충전 전에는 발사 불가
-  sendMsg({ type: 'fire', angle: my.angle, power: my.power });
+  if (st.players[me].tank === 'rail' && !(st.players[me].charge > 0) && !supUsing()) return;   // 충전 전에는 발사 불가 (보급탄을 쓰면 충전 없이도 쏠 수 있어요)
+  sendMsg({ type: 'fire', angle: my.angle, power: my.power, sup: supUsing() });
   $('fire').disabled = true;
 };
 
@@ -2414,6 +2576,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { if (!e.repeat) $('fire').onclick(); return; }
   if (e.code === 'KeyM') { if (!e.repeat && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) SFX.setMuted(!SFX.muted); return; }   // 효과음 켜기/끄기
   if (e.code === 'KeyE') { if (!e.repeat && !$('elem').hidden) $('elem').onclick(); return; }
+  if (e.code === 'KeyQ') { if (!e.repeat && !$('sup').hidden) $('sup').onclick(); return; }
   if (e.code === 'KeyC') { if (!e.repeat && !$('charge').hidden) $('charge').onclick(); return; }
   keys.add(e.code);
   if (!e.repeat) kbStep();   // 짧게 눌러도 한 칸은 움직이도록
@@ -7446,12 +7609,15 @@ function draw() {
   drawTornado(false);   // 회오리 뒤쪽 (탱크 뒤)
   drawIntercept(now);
   drawRings(now);
+  try { drawCrate(now); } catch (e) { console.error('crate', e); }   // 📦 보급 상자
   if (st.target && (st.phase === 'order' || performance.now() < rankUntil)) drawTarget();
   const alive = st.players.map((p, i) => p.on && p.hp > 0 && !dying.has(i) && !p.far);
   const rp = st.players.map((p, i) => vis[i] ? { ...p, x: vis[i].x, y: vis[i].y + (p.lift ? Math.sin(now / 300 + i * 1.7) * 3.5 : 0) } : p);   // 회오리에 떠 있는 탱크는 둥실둥실
+  try { drawDblAura(rp, alive, now); } catch (e) { console.error('dblaura', e); }   // 피해 2배: 붉은 오로라 (탱크 뒤)
   rp.forEach((p, i) => { if (alive[i]) drawTank(p, i, aimVis[i] ?? aims[i], isTurn(i)); });
   drawTornado(true);   // 회오리 앞쪽 (탱크 앞 · 탱크가 소용돌이 안에 들어간 것처럼)
   rp.forEach((p, i) => { if (alive[i]) drawTag(p, i, isTurn(i)); });
+  try { drawSupBadges(rp, alive); } catch (e) { console.error('supbadge', e); }
   drawDark(rp, alive);
   if (!blind) drawIcptFx(now);
   if (zm.on && me >= 0 && alive[me]) {   // 축소 중: 내 탱크 위에 '나' 표시
