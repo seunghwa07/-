@@ -7301,6 +7301,61 @@ function drawTankOutline(p, i, deg) {   // 어둠 속 탱크: 검은 바탕 위�
   ctx.translate(8 * dir, -19.5); ctx.rotate(-a - tilt); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(24, 0); ctx.stroke();
   ctx.restore();
 }
+// 어둠 영역 그림: 납작한 검은 원 대신, 천천히 소용돌이치는 보랏빛 먹구름
+// ① 가장자리를 따라 부드러운 연기 덩어리 여러 개가 일렁이며 경계를 흐리게 · ② 가운데는 탱크가 안 보일 만큼 짙은 어둠
+// ③ 안쪽에서 천천히 도는 소용돌이 결 · ④ 경계에서 바깥으로 피어오르는 연기 자락 · ⑤ 떠다니는 보랏빛 불씨
+function drawShadowCloud(f, R, fade, now) {
+  const t = now / 1000, sd = (f.id || 1) * 7.13;
+  ctx.save();
+  const gyx = x => (st && st.terrain ? st.terrain[Math.max(0, Math.min(W - 1, Math.round(x)))] : 1e9);
+  { // 물폭탄처럼 땅 위쪽만: 땅속으로 들어간 부분은 잘라서, 구름 밑면이 지형을 따라 바닥에 붙어요
+    const xa = f.x - R * 1.4, xb = f.x + R * 1.4; ctx.beginPath(); ctx.moveTo(xa, f.y - R * 3);
+    for (let x = xa; x <= xb; x += 6) ctx.lineTo(x, gyx(x) + 2);
+    ctx.lineTo(xb, f.y - R * 3); ctx.closePath(); ctx.clip();
+  }
+  const puff = (x, y, r, a, c = '6,2,16') => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(.55, `rgba(${c},${a * .75})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  const N = 14;
+  for (let k = 0; k < N; k++) {   // ① 가장자리 연기 덩어리 (위치 · 크기가 천천히 숨 쉬듯 바뀌어요)
+    const an = k / N * Math.PI * 2 + Math.sin(t * .25 + k + sd) * .12, wob = 1 + .07 * Math.sin(t * .7 + k * 1.9 + sd);
+    const rr2 = R * (.66 + .06 * Math.sin(t * .5 + k * 2.3)) * wob, x = f.x + Math.cos(an) * rr2, y = f.y + Math.sin(an) * rr2;
+    puff(x, y, R * (.42 + .06 * Math.sin(t * .9 + k)), .82 * fade);
+  }
+  puff(f.x, f.y, R * .95, .97 * fade);   // ② 가운데 짙은 어둠
+  puff(f.x, f.y, R * .7, .9 * fade, '0,0,6');
+  ctx.globalCompositeOperation = 'lighter';
+  const rim = ctx.createRadialGradient(f.x, f.y, R * .55, f.x, f.y, R * 1.08); rim.addColorStop(0, 'rgba(90,40,170,0)'); rim.addColorStop(.7, `rgba(110,50,200,${.16 * fade})`); rim.addColorStop(1, 'rgba(90,40,170,0)');   // 경계에 은은한 보랏빛
+  ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(f.x, f.y, R * 1.08, 0, 7); ctx.fill();
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {   // ③ 안쪽 소용돌이 결
+    const r0 = R * (.28 + k * .17), st0 = t * (.35 - k * .08) * (k % 2 ? -1 : 1) + k * 2 + sd;
+    ctx.strokeStyle = `rgba(150,90,255,${(.09 - k * .02) * fade})`; ctx.lineWidth = (10 - k * 2) * Z; ctx.shadowColor = 'rgba(140,80,255,.5)'; ctx.shadowBlur = 14 * Z;
+    for (const off of [0, Math.PI]) { ctx.beginPath(); for (let j = 0; j <= 16; j++) { const u = j / 16, an = st0 + off + u * 2.2, rr3 = r0 * (1 + u * .35); j ? ctx.lineTo(f.x + Math.cos(an) * rr3, f.y + Math.sin(an) * rr3) : ctx.moveTo(f.x + Math.cos(an) * rr3, f.y + Math.sin(an) * rr3); } ctx.stroke(); }   // 바깥으로 풀려 나가는 나선
+    ctx.shadowBlur = 0;
+  }
+  for (let k = 0; k < 10; k++) {   // ⑤ 떠다니는 불씨
+    const ph = (t * .12 + k * .1 + sd) % 1, an = k * 2.4 + sd + t * .1, rr2 = R * (.2 + .7 * ((k * .37) % 1));
+    const x = f.x + Math.cos(an) * rr2, y = f.y + Math.sin(an) * rr2 * .8 - ph * 30 * Z, a = Math.sin(ph * Math.PI) * .7 * fade;
+    ctx.fillStyle = `rgba(190,140,255,${a})`; ctx.beginPath(); ctx.arc(x, y, (1.4 + (k % 3) * .7) * Z, 0, 7); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (let x = f.x - R * 1.15; x <= f.x + R * 1.15; x += 14 * Z) {   // ⑥ 바닥에 깔려 지형을 타고 번지는 어둠 안개 (땅에 맞닿은 밑면)
+    const d = Math.abs(x - f.x) / (R * 1.15); if (d >= 1) continue;
+    const gy0 = gyx(x), sw = Math.sin(t * .8 + x / 40 + sd) * 4 * Z;
+    const a = (1 - d * d) * .55 * fade; if (gy0 > f.y + R * 1.2) continue;
+    const g = ctx.createRadialGradient(x, gy0 - 6 * Z + sw, 0, x, gy0 - 6 * Z + sw, (26 + 10 * (1 - d)) * Z); g.addColorStop(0, `rgba(8,3,20,${a})`); g.addColorStop(1, 'rgba(8,3,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, gy0 - 6 * Z + sw, (26 + 10 * (1 - d)) * Z, 0, 7); ctx.fill();
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';   // 땅 위에 닿은 경계선에 보랏빛 번짐
+  ctx.beginPath(); let on = false;
+  for (let x = f.x - R; x <= f.x + R; x += 6) { const gy0 = gyx(x); if (Math.hypot(x - f.x, gy0 - f.y) < R) { on ? ctx.lineTo(x, gy0) : ctx.moveTo(x, gy0); on = true; } else on = false; }
+  ctx.strokeStyle = `rgba(130,70,230,${.22 * fade})`; ctx.lineWidth = 7 * Z; ctx.shadowColor = 'rgba(140,80,255,.7)'; ctx.shadowBlur = 12 * Z; ctx.stroke(); ctx.restore();
+  for (let k = 0; k < 7; k++) {   // ④ 경계에서 위로 피어오르는 연기 자락
+    const ph = (t * .18 + k / 7 + sd) % 1, an = -Math.PI / 2 + (k - 3) * .38 + Math.sin(t * .3 + k) * .1;
+    const x = f.x + Math.cos(an) * R * (.85 + ph * .25), y = f.y + Math.sin(an) * R * (.85 + ph * .3) - ph * 26 * Z;
+    puff(x, y, R * (.16 + ph * .12), .5 * (1 - ph) * fade, '10,4,24');
+  }
+  ctx.restore();
+}
 let blind = false;   // 내 탱크가 어둠 영역 안에 있어서 시야가 가려진 상태
 const darkSeen = new Map();   // 어둠 영역 id → 처음 보인 시각 (처음 나타날 때만 번져 나가는 연출)
 function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 영역이 검게 칠해지고 그 안의 탱크는 테두리만 보여요 · 영역 안에 들어간 탱크의 주인은 시야가 완전히 가려져 화면이 온통 까매지고, 자기 탱크만 보여요
@@ -7314,9 +7369,7 @@ function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 �
     if (f.x + f.r * 1.3 < VX0 || f.x - f.r * 1.3 > VX1) return;
     if (!darkSeen.has(f.id)) darkSeen.set(f.id, now);
     const g0 = Math.min(1, (now - darkSeen.get(f.id)) / 500), R = Math.max(2, f.r * (1 - Math.pow(1 - g0, 3))), fade = f.left <= 1 ? .6 : 1;
-    const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R); gr.addColorStop(0, `rgba(0,0,0,${fade})`); gr.addColorStop(.82, `rgba(0,0,0,${fade})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 7); ctx.fill();
-    ctx.setLineDash([18 * Z, 14 * Z]); ctx.lineDashOffset = -now / 60; ctx.lineWidth = 2 * Z; ctx.strokeStyle = `rgba(150,90,255,${.3 * fade})`; ctx.beginPath(); ctx.arc(f.x, f.y, R * .86, 0, 7); ctx.stroke(); ctx.setLineDash([]);   // 가장자리에 일렁이는 보랏빛 테두리
+    drawShadowCloud(f, R, fade, now);
   });
   ctx.restore();
   if (!mineIn) rp.forEach((p, i) => { if (alive[i] && st.dark.some(f => Math.hypot(p.x - f.x, p.y - 10 - f.y) < f.r)) drawTankOutline(p, i, aimVis[i] ?? aims[i]); });   // 밖에서 보면 어둠 속 탱크는 테두리만 보여요
