@@ -2179,7 +2179,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요!' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
     $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 순서 정하기는 첫 웨이브에서만 해요 (선공/후공이 끝까지 유지돼요) · 웨이브를 클리어할 때마다 증강을 하나 고르고 체력을 조금 회복해요 · 체력바 두 칸(절반)이 깎일 때마다 증강을 하나 더 골라요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
   $('vs').hidden = !team;
@@ -4479,7 +4479,7 @@ function drawPreview(p, col) {
   // 에스컬레이션: 어떤 탄이 나갈지 모르지만 조준은 할 수 있게, 기본탄 궤도로 점선을 그려요 (탄 종류에 따라 실제 궤도는 조금 달라요)
   if (p.tank === 'rail') {   // 레일건: 벽을 관통하는 직선. 충전 단계에 따라 사거리·굵기가 커져요 (파워 무관)
     const lv = Math.max(0, Math.min(RAIL_MAX, p.charge || 0)), a = pv.a * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), WID = RAIL_WF[lv] * 20 * TS * FAUG.calc(p.aug || []).beam;
-    const x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS, START = 30 * K, GP = 13 * K;
+    const x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS - (p.lift || 0), START = 30 * K, GP = 13 * K;
     let len = RAIL_LEN[lv]; if (dx > 1e-6) len = Math.min(len, (W - 1 - x0) / dx); else if (dx < -1e-6) len = Math.min(len, -x0 / dx); if (dy < -1e-6) len = Math.min(len, -y0 / dy);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'butt';
     ctx.strokeStyle = rgba(col, .06 + .02 * lv); ctx.lineWidth = WID * 2; ctx.beginPath(); ctx.moveTo(x0 + dx * START, y0 + dy * START); ctx.lineTo(x0 + dx * len, y0 + dy * len); ctx.stroke();   // 피격 범위(빔 굵기)
@@ -4493,7 +4493,7 @@ function drawPreview(p, col) {
     ctx.restore(); return;
   }
   if (p.tank === 'echo') {   // 에코: 30° 부채꼴 · 사거리가 짧고 멀수록 옅어져요 · 음파라서 벽(지형)을 그대로 통과해요 (끊기지 않아요)
-    const a = pv.a * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), nx = -dy, ny = dx, x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS, START = 30 * K, SEG = 24;
+    const a = pv.a * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), nx = -dy, ny = dx, x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS - (p.lift || 0), START = 30 * K, SEG = 24;
     const half = ECHO_HALF * FAUG.calc(p.aug || []).arc, R = ECHO_RANGE, ex = x0 + dx * R, ey = y0 + dy * R, pt = (k, r) => { const th = (-1 + 2 * k / SEG) * half, c = Math.cos(th) * r, s = Math.sin(th) * r; return [x0 + dx * c + nx * s, y0 + dy * c + ny * s]; };
     const outline = () => { ctx.beginPath(); ctx.moveTo(x0 + dx * START, y0 + dy * START); for (let k = 0; k <= SEG; k++) { const [x, y] = pt(k, R); ctx.lineTo(x, y); } ctx.closePath(); };
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -4508,7 +4508,7 @@ function drawPreview(p, col) {
     ctx.restore(); return;
   }
   if (p.tank === 'plasma') {   // 플라즈마: 15° 부채꼴. 멀어질수록 옅어져요 (피해도 그만큼 줄어요) · 파워 무관 · 지형(벽)에 가려지는 부분만 잘려요
-    const a = pv.a * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), nx = -dy, ny = dx, x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS, START = 30 * K, SEG = 32;
+    const a = pv.a * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), nx = -dy, ny = dx, x0 = p.x, y0 = st.terrain[Math.floor(p.x)] - 20 * TS - (p.lift || 0), START = 30 * K, SEG = 32;
     const pm = FAUG.calc(p.aug || []), half = PLASMA_HALF * pm.arc, prof = plasmaProf(x0, y0, pv.a, SEG, half, pm.thru), pt = (k, r) => { const th = (-1 + 2 * k / SEG) * half, c = Math.cos(th) * r, s = Math.sin(th) * r; return [x0 + dx * c + nx * s, y0 + dy * c + ny * s]; };
     const R = Math.max(START + 1, ...prof), ex = x0 + dx * R, ey = y0 + dy * R;
     const outline = () => { ctx.beginPath(); ctx.moveTo(x0 + dx * START, y0 + dy * START); for (let k = 0; k <= SEG; k++) { const [x, y] = pt(k, Math.max(START, prof[k])); ctx.lineTo(x, y); } ctx.closePath(); };
@@ -4525,7 +4525,7 @@ function drawPreview(p, col) {
   }
   if (p.tank === 'laser') {   // 레이저는 직선: 첫 번째 벽까지만 점선으로 보여줘요 (파워 무관)
     const a = pv.a * Math.PI / 180, T = st.terrain, LM = 900 * K / 2.5, GP = 13 * K; let dx = Math.cos(a), dy = -Math.sin(a);
-    let x = p.x, y = T[Math.floor(p.x)] - 20 * TS, len = 0, next = 30 * K - GP + (performance.now() / 50) % GP;
+    let x = p.x, y = T[Math.floor(p.x)] - 20 * TS - (p.lift || 0), len = 0, next = 30 * K - GP + (performance.now() / 50) % GP;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     while (len < LM) {
       const x0 = x, y0 = y, l0 = len;
@@ -4542,7 +4542,7 @@ function drawPreview(p, col) {
   }
   const a = pv.a * Math.PI / 180, v = pv.p * 8 * K * (p.tank === 'heavy' || p.tank === 'gravity' ? Math.sqrt(.7) : p.tank === 'explosive' ? 1.35 : 1) * (st.phase === 'order' ? 1 : modsOf(p).vmul), dt = 1 / 120;
   const pm = FAUG.calc(p.aug || []), sn = p.tank === 'sniper', gs = sn ? .3 * pm.grav : 1;   // 스나이퍼탄: 중력 30%, 조준경 증강이면 점선이 더 길어져요   // (아래 루프: 링에 닿으면 점선도 같이 튕겨요)
-  let x = p.x, y = st.terrain[Math.floor(p.x)] - 14 * TS, vx = v * Math.cos(a), vy = -v * Math.sin(a), len = 0;
+  let x = p.x, y = st.terrain[Math.floor(p.x)] - 14 * TS - (p.lift || 0), vx = v * Math.cos(a), vy = -v * Math.sin(a), len = 0;
   const LMAX = (60 + pv.p * 1.1) * K * (sn ? pm.scope : 1), START = 30 * K, GAP = 13 * K;
   let next = START - GAP + (performance.now() / 50) % GAP;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';

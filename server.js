@@ -189,6 +189,8 @@ const NAT_LAVA_N = 6, NAT_LAVA_DMG = 15, NAT_LAVA_R = 46, NAT_LAVA_H = 30, NAT_L
 const NAT_CONE_R = 280, NAT_CONE_H = 80, NAT_FLOW_DMG = 10;
 const NAT_LAVA_V = 3600, NAT_LAVA_CELL = 5, NAT_LAVA_REPOSE = .3, NAT_LAVA_IT = 900, NAT_LAVA_EMIT = 560, NAT_ERUPT_MS = 800, NAT_FLOW_MS = 2600;   // 🌋 분화구에서 뿜어 나온 용암의 양(칸×px) · 계산 칸 너비(px) · 굳기 전에 흘러갈 수 있는 최소 기울기 · 계산 횟수 · 뿜어 나오는 동안 · 분출 시각(ms) · 다 흘러내리는 시간(ms)   // 🌋 분화구에서 흘러내린 용암이 굳어 화산이 솟는 폭 · 높이 · 흘러내린 용암에 닿은 탱크 피해
 const NAT_WAVE_DMG = 12, NAT_WAVE_PUSH = 260, NAT_WAVE_MAX = 520, NAT_WAVE_T0 = 600, NAT_WAVE_MS = 2600;   // 🌊 해일: 휩쓸린 탱크 피해(쓰러지지는 않아요) · 떠밀리는 거리 · 물이 들어오기 시작하는 시각 · 맵 끝에서 끝까지 휩쓰는 시간
+// 🌋 자연재해 전용 증강: 재해 피해를 줄여요 (모든 재해 ×natTaken · 재해 종류별 ×natKind[종류]) · 아무리 겹쳐도 원래 피해의 10%(최소 1) 아래로는 안 내려가요
+const natScale = (q, d, kind) => { if (!q || !q.mods || !(d > 0)) return d; const f = Math.max(.1, (q.mods.natTaken || 1) * ((q.mods.natKind && q.mods.natKind[kind]) || 1)); return Math.max(1, Math.round(d * f)); };
 const NAT_POOL_D = 110, NAT_POOL_MIN = 10, NAT_POOL_TURNS = 6, NAT_POOL_DUD = .5;   // 🌊 휩쓸고 간 물이 파인 땅에 고여요: 웅덩이 최대 깊이 · 이보다 얕으면 안 고여요 · 마르기까지 차례 · 물속 탱크가 쏜 포탄 불발 확률
 const NAT_MET_N = 4, NAT_MET_DMG = 22, NAT_MET_R = 55, NAT_MET_REACH = 100;        // ☄️ 유성우: 운석 수 · 피해 · 구덩이 · 피해 범위
 const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
@@ -1265,12 +1267,13 @@ function natureStrike(r, g, kind) {
   const ev = { k: kind, n: g.natRound }, rnd = (a, b) => a + Math.random() * (b - a), cl = x => Math.max(20, Math.min(W - 21, Math.round(x)));
   const live = g.players.map((q, i) => (q.on && q.hp > 0 ? i : -1)).filter(i => i >= 0);
   const aimX = () => (live.length && Math.random() < .55 ? cl(g.players[live[Math.floor(Math.random() * live.length)]].x + rnd(-150, 150)) : cl(rnd(40, W - 40)));   // 절반 남짓은 탱크 근처로
-  const blast = (x, y, dmg, reach) => {   // 이 자리에서 터지면 맞는 탱크들 (팀·주인 없이 모두)
+  const blast = (x, y, dmg, reach, kind) => {   // 이 자리에서 터지면 맞는 탱크들 (팀·주인 없이 모두) · kind: 재해 종류 (재해 전용 증강이 피해를 줄여요)
     const hits = [];
     g.players.forEach((q, i) => {
       if (!q.on || q.hp <= 0) return;
-      const d = dmgAt(dmg, Math.hypot(q.x - x, tankY(g, q) - y), reach, 18);
+      let d = dmgAt(dmg, Math.hypot(q.x - x, tankY(g, q) - y), reach, 18);
       if (d <= 0) return;
+      d = natScale(q, d, kind);
       const before = q.hp; q.hp = Math.max(0, q.hp - d);
       hits.push({ i, d: before - q.hp, hp: q.hp });
     });
@@ -1293,7 +1296,7 @@ function natureStrike(r, g, kind) {
     if (T.walls) out.walls = T.walls;
     g.terrain = out;
     ev.hits = [];
-    g.players.forEach((q, i) => { if (!q.on || q.hp <= 1) return; const d = Math.min(q.hp - 1, NAT_QUAKE_DMG); q.hp -= d; ev.hits.push({ i, d, hp: q.hp }); });
+    g.players.forEach((q, i) => { if (!q.on || q.hp <= 1) return; const d = Math.min(q.hp - 1, natScale(q, NAT_QUAKE_DMG, 'quake')); q.hp -= d; ev.hits.push({ i, d, hp: q.hp }); });
   } else if (kind === 'volcano') {   // 🌋 가장 높은 봉우리에서 우르릉 → 분출 → 용암이 실제로 비탈을 따라 흘러내려 골짜기로 모이고 식어서 굳어요 + 튀어 나간 용암탄도 떨어진 자리에 굳어 작은 언덕
     let vx = Math.round(W * .2);
     for (let x = Math.round(W * .15); x < W * .85; x++) if (g.terrain[x] < g.terrain[vx]) vx = x;
@@ -1327,12 +1330,12 @@ function natureStrike(r, g, kind) {
     g.players.forEach((q, i) => {
       if (!q.on || q.hp <= 0) return;
       const c = Math.floor(q.x / CS); if (!(L[c] >= 3) || arr[c] < 0) return;
-      const b = q.hp; q.hp = Math.max(0, q.hp - NAT_FLOW_DMG); ev.flowHits.push({ i, d: b - q.hp, hp: q.hp, t: Math.round(NAT_ERUPT_MS + Math.sqrt(arr[c] / lastIt) * NAT_FLOW_MS) });
+      const b = q.hp; q.hp = Math.max(0, q.hp - natScale(q, NAT_FLOW_DMG, 'volcano')); ev.flowHits.push({ i, d: b - q.hp, hp: q.hp, t: Math.round(NAT_ERUPT_MS + Math.sqrt(arr[c] / lastIt) * NAT_FLOW_MS) });
     });
     g.terrain = Object.assign(T, g.terrain.walls ? { walls: g.terrain.walls } : {});
     ev.bombs = [];
     for (let k = 0; k < NAT_LAVA_N; k++) {
-      const x = aimX(), y = g.terrain[x], hits = blast(x, y - 8, NAT_LAVA_DMG, NAT_LAVA_REACH);
+      const x = aimX(), y = g.terrain[x], hits = blast(x, y - 8, NAT_LAVA_DMG, NAT_LAVA_REACH, 'volcano');
       raise(x, NAT_LAVA_R, NAT_LAVA_H);   // 떨어진 용암탄이 굳어 작은 언덕
       ev.bombs.push({ x, y, t: Math.round(NAT_ERUPT_MS + 800 + k * 330 + Math.random() * 260), hits });
     }
@@ -1343,7 +1346,7 @@ function natureStrike(r, g, kind) {
     const order = live.slice().sort((a, b) => (g.players[a].x - g.players[b].x) * dir);
     for (const i of order) {
       const q = g.players[i], x0 = q.x, t = NAT_WAVE_T0 + (dir > 0 ? x0 : W - 1 - x0) / W * NAT_WAVE_MS;
-      const d = Math.min(Math.max(0, q.hp - 1), NAT_WAVE_DMG); q.hp -= d;
+      const d = Math.min(Math.max(0, q.hp - 1), natScale(q, NAT_WAVE_DMG, 'tsunami')); q.hp -= d;
       let x1 = x0, sp = NAT_WAVE_PUSH;   // 물살에 실려 옆으로 미끄러져요: 평지에선 NAT_WAVE_PUSH 쯤 · 내리막이면 더 멀리, 오르막이면 덜 · 가파른 벽에 막히면 멈춰요
       for (let s = 1; s <= NAT_WAVE_MAX && sp > 0; s++) {
         const nx = x0 + dir * s; if (nx < 20 || nx > W - 21) break;
@@ -1362,7 +1365,7 @@ function natureStrike(r, g, kind) {
     for (let k = 0; k < NAT_MET_N; k++) {
       const x = aimX(), y = g.terrain[x];
       crater(g, x, y, NAT_MET_R);
-      ev.list.push({ x, y, t: 900 + k * 520, dir, hits: blast(x, y - 8, NAT_MET_DMG, NAT_MET_REACH) });
+      ev.list.push({ x, y, t: 900 + k * 520, dir, hits: blast(x, y - 8, NAT_MET_DMG, NAT_MET_REACH, 'meteor') });
     }
   }
   ev.terr = g.terrain.slice();
@@ -1417,7 +1420,7 @@ function finishAugment(r, g) {
 
 const ZERO_BAN = FAUG.POOL.filter(a => ZERO_NO.some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);
 const BOMB_BAN = FAUG.POOL.filter(a => ['hp', 'heal', 'taken', 'drain', 'dmg', 'kindDmg'].some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);   // 폭탄 돌리기: 피해가 없어서 의미 없는 증강은 빼요
-const offerFor = (g, p) => FAUG.offer(p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile);   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
+const offerFor = (g, p) => FAUG.offer(p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile, g.mode === 'disaster');   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
 const tp_isIcpt = (g, i) => g.players[i] && g.players[i].tank === 'intercept' && g.players[i].hp > 0;
 function advance(r, from) {   // 다음 차례로 넘겨요
   const g = r.game;
@@ -1447,7 +1450,7 @@ function advance(r, from) {   // 다음 차례로 넘겨요
     g.tornado = old.map(z => ({ ...z, left: z.left - 1 })).filter(z => z.left > 0);
     g.players.forEach((q, i) => {
       if (!was[i] || liftOf(g, q) > 0 || q.hp <= 1) return;
-      const z = old.find(z => Math.abs(q.x - z.x) < z.r), d = Math.min(q.hp - 1, z && z.by < 0 ? EL_FALL_DMG : scaleDmg(g, z ? z.by : i, i, EL_FALL_DMG, 'ewind'));
+      const z = old.find(z => Math.abs(q.x - z.x) < z.r), d = Math.min(q.hp - 1, z && z.by < 0 ? natScale(q, EL_FALL_DMG, 'tornado') : scaleDmg(g, z ? z.by : i, i, EL_FALL_DMG, 'ewind'));
       if (d > 0) { q.hp -= d; falls.push({ i, d, hp: q.hp }); }
     });
     if (falls.length) g.fallFx = falls;
@@ -1701,7 +1704,7 @@ function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다
 }
 function fireKind(r, shooter, angle, power, kind) {
   const g = r.game;
-  const wet = (inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD);   // 🌊 해일 웅덩이 속에서 쏴도 50% 불발   // 물 범위 안에서 쏘면 어떤 탱크든 50% 확률로 불발
+  const wet = (inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (g.players[shooter].mods.poolDud === undefined ? 1 : g.players[shooter].mods.poolDud));   // 🌊 해일 웅덩이 속에서 쏴도 50% 불발   // 물 범위 안에서 쏘면 어떤 탱크든 50% 확률로 불발
   if (!wet && kind === 'carpet') return fireCarpet(r, shooter, angle, power);
   if (!wet && kind === 'rail') return fireRail(r, shooter, angle);
   if (!wet && kind === 'plasma') return firePlasma(r, shooter, angle);

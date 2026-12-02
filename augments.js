@@ -19,6 +19,8 @@
 //          crowdDmg  (🌊웨이브 전용) 살아있는 적 1명당 주는 피해 +N(0.06 = +6%)   crowdTaken  (🌊웨이브 전용) 살아있는 적 1명당 받는 피해 -N   killHeal  (🌊웨이브 전용) 적을 쓰러뜨릴 때마다 체력 +N 회복
 //          icptR   요격탄 요격 범위 ×N   icptP  요격 성공 확률 +N(0.2 = +20%p)   tickets  요격 터렛이 적이 한 번 쏠 때 요격을 시도하는 포탄 수 +N
 //   wave : true 로 적으면 🌊 웨이브 서바이벌에서만 나오는 증강이에요 (여러 탱크를 한꺼번에 상대하는 용)
+//   disaster : true 로 적으면 🌋 자연재해 모드에서만 나오는 증강이에요
+//          natTaken  (🌋재해 전용) 모든 자연재해 피해 ×N   natKind { 재해: ×N }  재해 종류별 피해 ×N (tornado 토네이도 낙하 · quake 지진 · volcano 화산 · meteor 운석 · tsunami 해일)   poolDud  해일 웅덩이 속 불발 확률 ×N(0 = 불발 없음)
 //   (아래 목록은 틀이 잘 도는지 확인하려고 넣은 샘플이에요. 마음대로 바꾸고 늘리세요)
 //
 // ===== 강화 단계 (같은 증강을 최대 3번 골라 더 강하게!) =====
@@ -326,6 +328,17 @@
     { id: 'w_phalanx', tank: null, wave: true, rarity: 'rare',      icon: '🛡️', name: '포위망 돌파',   desc: '살아있는 적 1명당 받는 피해 -4% (최대 -60%)', mods: { crowdTaken: .04 } },
     { id: 'w_frenzy',  tank: null, wave: true, rarity: 'epic',      icon: '🩸', name: '학살의 연쇄',   desc: '적을 쓰러뜨릴 때마다 체력 +18 회복 · 살아있는 적 1명당 주는 피해 +4%', mods: { killHeal: 18, crowdDmg: .04 } },
     { id: 'w_overlord', tank: null, wave: true, rarity: 'legendary', icon: '👑', name: '전장의 지배자', desc: '살아있는 적 1명당 주는 피해 +8% · 받는 피해 -5% · 처치 시 체력 +20 회복', mods: { crowdDmg: .08, crowdTaken: .05, killHeal: 20 } },
+    // ----- 🌋 자연재해 모드 전용 (disaster: true · 재해 피해를 줄이는 증강 · 자연재해 모드에서만 선택지에 나와요 · 최대 체력·회복 효과는 일부러 넣지 않았어요) -----
+    { id: 'd_shelter',    tank: null, disaster: true, rarity: 'common',    icon: '🛖', name: '재해 대피소',  desc: '모든 자연재해 피해 ×0.8',                          mods: { natTaken: .8 }, b3: { fuel: 1.15 } },
+    { id: 'd_parachute',  tank: null, disaster: true, rarity: 'common',    icon: '🪂', name: '낙하산',       desc: '토네이도에서 떨어질 때 받는 피해 ×0.65',           mods: { natKind: { tornado: .65 } }, b3: { natKind: { quake: .8 } } },
+    { id: 'd_seismic',    tank: null, disaster: true, rarity: 'common',    icon: '🏛️', name: '내진 설계',    desc: '지진 피해 ×0.6 · 해일 피해 ×0.85',                 mods: { natKind: { quake: .6, tsunami: .85 } }, b3: { natTaken: .9 } },
+    { id: 'd_heatshield', tank: null, disaster: true, rarity: 'common',    icon: '🧯', name: '내열 코팅',    desc: '화산(흐르는 용암 · 용암탄) 피해 ×0.6',            mods: { natKind: { volcano: .6 } }, b3: { natKind: { meteor: .8 } } },
+    { id: 'd_waterproof', tank: null, disaster: true, rarity: 'common',    icon: '☂️', name: '방수 장갑',    desc: '해일 피해 ×0.6 · 해일 웅덩이 속 불발 확률 ×0.5',   mods: { natKind: { tsunami: .6 }, poolDud: .5 }, b3: { fuel: 1.1 } },
+    { id: 'd_radar',      tank: null, disaster: true, rarity: 'rare',      icon: '🛰️', name: '운석 경보',    desc: '운석 피해 ×0.6 · 모든 자연재해 피해 ×0.9',         mods: { natKind: { meteor: .6 }, natTaken: .9 }, b3: { natKind: { volcano: .85 } } },
+    { id: 'd_barrier',    tank: null, disaster: true, rarity: 'rare',      icon: '🚧', name: '재난 방벽',    desc: '모든 자연재해 피해 ×0.7',                          mods: { natTaken: .7 }, b3: { fuel: 1.1 } },
+    { id: 'd_amphibious', tank: null, disaster: true, rarity: 'rare',      icon: '🐸', name: '수륙양용',     desc: '해일 웅덩이 속 불발 확률 ×0.4 · 해일 피해 ×0.8',    mods: { poolDud: .4, natKind: { tsunami: .8 } }, b3: { fuel: 1.15 } },
+    { id: 'd_stabilizer', tank: null, disaster: true, rarity: 'epic',      icon: '⚓', name: '지각 안정화',  desc: '지진 피해 ×0.6 · 화산 피해 ×0.75 · 모든 자연재해 피해 ×0.85', mods: { natTaken: .85, natKind: { quake: .6, volcano: .75 } }, b3: { fuel: 1.15 } },
+    { id: 'd_immune',     tank: null, disaster: true, rarity: 'legendary', icon: '🔰', name: '재난 면역',    desc: '모든 자연재해 피해 ×0.6 · 토네이도 낙하 피해 ×0.65', mods: { natTaken: .6, natKind: { tornado: .65 } }, b3: { natKind: { meteor: .7, volcano: .7 } } },
     // ----- 저주 (카오스 서든데스 모드에서만 강제로 붙어요 · 일반 선택지에는 안 나와요) -----
     //   새 mods: hiAngle 발사 각도 70°~110° 고정 / size 탱크 크기·피격 판정 ×N / windx 내 포탄이 받는 바람 ×N
     //            shaky 쏠 때 파워가 무작위로 흔들림 / vmul 포탄 속도 ×N / rev 이동 방향 반대
@@ -348,12 +361,13 @@
   const LV_MAX = 3;                     // 같은 증강을 최대 몇 번까지 고를 수 있는지
   const LV_F = [0, .8, 1.4, 2.0];       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
   const DUAL_MUL = { 2: .7, 3: .55, 4: .45 };   // 유도탄 듀얼: 발수별 한 발의 피해 배율
+  const NAT_SLOT = .65;                 // 자연재해 모드: 선택지 한 칸이 재해 전용 증강으로 채워질 확률
   const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
   const UPGRADE_CHANCE = .4;            // 이미 가진 증강(3단계 미만)이 있을 때, 선택지 한 칸이 그 증강의 강화로 채워질 확률
   const r2 = x => Math.round(x * 100) / 100;
-  const MUL_KEYS = ['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'fireMs', 'spread', 'grav', 'hitr', 'scope', 'icptR', 'arc', 'push', 'mound'];   // ×N 으로 곱해지는 효과
+  const MUL_KEYS = ['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'fireMs', 'spread', 'grav', 'hitr', 'scope', 'icptR', 'arc', 'push', 'mound', 'natTaken'];   // ×N 으로 곱해지는 효과
   const DISC_KEYS = ['bounce', 'missiles', 'turns', 'tickets', 'frags'];                                                                                       // 딱 떨어지는 +N 효과
-  const MUL_MIN = { arc: .4 };          // 이보다 더 줄어들지 않는 효과 (부채꼴이 너무 좁아지는 것 방지)
+  const MUL_MIN = { arc: .4, natTaken: .3 };          // 이보다 더 줄어들지 않는 효과 (부채꼴이 너무 좁아지는 것 방지)
   function discAt(v, L) {               // +N 효과: 1단계는 기본 그대로(큰 값만 살짝 약하게), 단계마다 최소 1씩 늘어요
     let out = 0;
     for (let l = 1; l <= L; l++) out = Math.max(l === 1 ? 1 : out + 1, Math.round(v * LV_F[l]));
@@ -363,8 +377,9 @@
     const f = LV_F[L], o = {};
     Object.entries(x).forEach(([k, v]) => {
       if (k === 'kindDmg') { o.kindDmg = {}; Object.entries(v).forEach(([kk, vv]) => { o.kindDmg[kk] = r2(Math.max(.25, 1 + (vv - 1) * f)); }); }
+      else if (k === 'natKind') { o.natKind = {}; Object.entries(v).forEach(([kk, vv]) => { o.natKind[kk] = r2(Math.max(.2, 1 + (vv - 1) * f)); }); }   // 🌋 재해 종류별 피해 (최대 -80%)
       else if (MUL_KEYS.includes(k)) o[k] = r2(Math.max(MUL_MIN[k] || .25, 1 + (v - 1) * f));
-      else if (k === 'dud' || k === 'fall') o[k] = r2(Math.max(0, 1 + (v - 1) * f));        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
+      else if (k === 'dud' || k === 'fall' || k === 'poolDud') o[k] = r2(Math.max(0, 1 + (v - 1) * f));        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
       else if (k === 'hp') o[k] = Math.round(v * f);
       else if (k === 'heal') o[k] = v >= 999 ? v : Math.round(v * f);                         // 999 = 완전 회복은 그대로
       else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken') o[k] = r2(v * f);
@@ -438,10 +453,11 @@
     return (bonusMemo[a.id] = b);
   }
   function mergeMods(x, b) {            // 기본 효과 x 에 보너스 b 를 합쳐요 (원본은 안 건드려요)
-    const o = Object.assign({}, x); if (x.kindDmg) o.kindDmg = Object.assign({}, x.kindDmg);
+    const o = Object.assign({}, x); if (x.kindDmg) o.kindDmg = Object.assign({}, x.kindDmg); if (x.natKind) o.natKind = Object.assign({}, x.natKind);
     Object.entries(b).forEach(([k, v]) => {
       if (k === 'kindDmg') { o.kindDmg = o.kindDmg || {}; Object.entries(v).forEach(([kk, vv]) => { o.kindDmg[kk] = r2((o.kindDmg[kk] || 1) * vv); }); }
-      else if (MUL_KEYS.includes(k) || k === 'dud' || k === 'fall') o[k] = r2((o[k] === undefined ? 1 : o[k]) * v);
+      else if (k === 'natKind') { o.natKind = o.natKind || {}; Object.entries(v).forEach(([kk, vv]) => { o.natKind[kk] = r2((o.natKind[kk] || 1) * vv); }); }
+      else if (MUL_KEYS.includes(k) || k === 'dud' || k === 'fall' || k === 'poolDud') o[k] = r2((o[k] === undefined ? 1 : o[k]) * v);
       else if (k === 'heal') o[k] = (o[k] || 0) >= 999 || v >= 999 ? 999 : (o[k] || 0) + v;
       else if (typeof v === 'number') o[k] = (o[k] || 0) + v;      // hp · turns · drain · icptP …
       else o[k] = o[k] || v;
@@ -467,6 +483,7 @@
 
   // ----- 단계별 설명 문구 (효과를 ' · ' 로 이어요 — 카드가 이걸 줄 단위로 나눠요) -----
   const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
+  const NAT_KO = { tornado: '토네이도 낙하', quake: '지진', volcano: '화산(용암)', meteor: '운석', tsunami: '해일' };   // 🌋 재해 이름
   const ELEM_KEYS = ['efire', 'efrag', 'ewater', 'eearth', 'ewind'];
   const AREA_KO = { incendiary: '화염 범위', frost: '얼음 범위', water: '물 범위', shadow: '어둠 영역 반경', electro: '감전 범위' };
   const TURN_KO = { frost: '얼음 바닥이 남는 차례', water: '물 범위가 남는 차례', shadow: '어둠 영역이 남는 차례', cactus: '선인장이 박혀 있는 차례' };
@@ -516,6 +533,9 @@
     if (x.crowdDmg) out.push(`살아있는 적 1명당 주는 피해 +${Math.round(x.crowdDmg * 100)}%`);
     if (x.crowdTaken) out.push(`살아있는 적 1명당 받는 피해 -${Math.round(x.crowdTaken * 100)}%`);
     if (x.killHeal) out.push(`적을 쓰러뜨릴 때마다 체력 +${x.killHeal} 회복`);
+    if (x.natTaken) out.push(`모든 자연재해 피해 ×${n2(x.natTaken)}`);
+    if (x.natKind) { const g = {}; Object.entries(x.natKind).forEach(([k, v]) => { (g[v] = g[v] || []).push(NAT_KO[k] || k); }); Object.entries(g).forEach(([v, ns]) => out.push(`${ns.join('·')} 피해 ×${n2(v)}`)); }
+    if (x.poolDud !== undefined) out.push(x.poolDud === 0 ? '해일 웅덩이 속 불발 없음' : `해일 웅덩이 속 불발 확률 ×${n2(x.poolDud)}`);
     return out;
   }
   function describe(id, L) {
@@ -528,7 +548,7 @@
   }
 
   function calc(ids) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     Object.entries(cnt).forEach(([id, n]) => {
       const a = byId[id]; if (!a) return;
@@ -540,6 +560,7 @@
       m.turns += x.turns || 0; m.drain += x.drain || 0; m.charge0 = Math.max(m.charge0, x.charge0 || 0); m.icptR *= x.icptR || 1; m.icptP += x.icptP || 0; m.tickets += x.tickets || 0; m.arc *= x.arc || 1; m.thru = m.thru || !!x.thru; m.fall *= x.fall === undefined ? 1 : x.fall;
       m.push *= x.push || 1; m.mound *= x.mound || 1; m.frags += x.frags || 0;   // 엘리먼트
       m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
+      m.natTaken *= x.natTaken || 1; m.poolDud *= x.poolDud === undefined ? 1 : x.poolDud; Object.entries(x.natKind || {}).forEach(([k, v]) => { m.natKind[k] = (m.natKind[k] || 1) * v; });   // 🌋 자연재해 전용
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
@@ -564,12 +585,13 @@
     const list = cands.filter(a => rarOf(a) === pick.id);
     return list[Math.floor(Math.random() * list.length)];
   }
-  function offer(tank, have = [], n = 3, banned = [], wave = false) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
-    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && levelOf(have, a.id) < maxLv(a));   // a.wave: 웨이브 서바이벌에서만 나와요
+  function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
+    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
     if (wave && n > 1 && Math.random() < WAVE_SLOT) { const wv = ok.filter(a => a.wave); if (wv.length) takeOne(wv); }   // 웨이브: 선택지 한 칸은 웨이브 전용 증강으로 (확률)
+    if (nat && n > 1 && Math.random() < NAT_SLOT) { const nv = ok.filter(a => a.disaster); if (nv.length) takeOne(nv); }   // 🌋 자연재해 모드: 선택지 한 칸은 재해 전용 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
     while (out.length < n && ok.length) takeOne(ok);
     return shuffle(out).map(a => a.id);
@@ -578,7 +600,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && !a.wave && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;
@@ -601,7 +623,7 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe };
+  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);
