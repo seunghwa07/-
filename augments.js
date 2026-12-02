@@ -16,7 +16,9 @@
 //          heal    고르는 즉시 체력 +N 회복   rad  폭발 범위 ×N   dud  유도탄 불발 확률 ×N   fireMs  소이탄 불길·일렉트로 전기장·그라인더 톱니바퀴 지속 시간 ×N   spread  융단폭격 미사일 간격 ×N
 //          turns   냉각탄 얼음·물폭탄 물 범위가 남는 차례 +N   drain  흡혈탄 회복 비율 +N(0.3 = +30%p)   charge0  레일건 발사 뒤 충전 시작 단계(기본 0)
 //          thru    플라즈마가 지형(벽)을 관통(true)   arc     플라즈마 부채꼴 각도 ×N(기본 15°)   fall   플라즈마 거리 감쇠 ×N(1 = 기본, 0.5 = 멀리서도 피해가 절반만 줄어요)
+//          crowdDmg  (🌊웨이브 전용) 살아있는 적 1명당 주는 피해 +N(0.06 = +6%)   crowdTaken  (🌊웨이브 전용) 살아있는 적 1명당 받는 피해 -N   killHeal  (🌊웨이브 전용) 적을 쓰러뜨릴 때마다 체력 +N 회복
 //          icptR   요격탄 요격 범위 ×N   icptP  요격 성공 확률 +N(0.2 = +20%p)   tickets  요격 터렛이 적이 한 번 쏠 때 요격을 시도하는 포탄 수 +N
+//   wave : true 로 적으면 🌊 웨이브 서바이벌에서만 나오는 증강이에요 (여러 탱크를 한꺼번에 상대하는 용)
 //   (아래 목록은 틀이 잘 도는지 확인하려고 넣은 샘플이에요. 마음대로 바꾸고 늘리세요)
 //
 // ===== 강화 단계 (같은 증강을 최대 3번 골라 더 강하게!) =====
@@ -218,6 +220,13 @@
     { id: 'demolition', tank: null, rarity: 'rare', icon: '🏚️', name: '철거 전문가', desc: '폭발 범위 ×1.3 · 주는 피해 ×0.95', mods: { rad: 1.3, dmg: .95 } },
     { id: 'berserker', tank: null, rarity: 'epic', icon: '😤', name: '광전사', desc: '주는 피해 ×1.35 · 받는 피해 ×1.15', mods: { dmg: 1.35, taken: 1.15 } },
     { id: 'scavenger', tank: null, rarity: 'rare', icon: '🧰', name: '고철 수집가', desc: '체력 즉시 +10 회복 · 주는 피해 ×1.08', mods: { heal: 10, dmg: 1.08 } },
+    // ----- 🌊 웨이브 서바이벌 전용 (wave: true · 여러 탱크를 한꺼번에 상대하는 증강 · 웨이브 모드에서만 선택지에 나와요) -----
+    { id: 'w_sweep',   tank: null, wave: true, rarity: 'common',    icon: '🌪️', name: '광역 소탕',     desc: '모든 폭발 범위 ×1.35 · 이동력 ×1.1 (한 방에 여러 대를 노려요)', mods: { rad: 1.35, fuel: 1.1 } },
+    { id: 'w_prey',    tank: null, wave: true, rarity: 'common',    icon: '🐺', name: '무리 사냥꾼',   desc: '살아있는 적 1명당 주는 피해 +6%', mods: { crowdDmg: .06 } },
+    { id: 'w_bounty',  tank: null, wave: true, rarity: 'rare',      icon: '💰', name: '현상금 사냥',   desc: '적을 쓰러뜨릴 때마다 체력 +12 회복', mods: { killHeal: 12 } },
+    { id: 'w_phalanx', tank: null, wave: true, rarity: 'rare',      icon: '🛡️', name: '포위망 돌파',   desc: '살아있는 적 1명당 받는 피해 -4% (최대 -60%)', mods: { crowdTaken: .04 } },
+    { id: 'w_frenzy',  tank: null, wave: true, rarity: 'epic',      icon: '🩸', name: '학살의 연쇄',   desc: '적을 쓰러뜨릴 때마다 체력 +18 회복 · 살아있는 적 1명당 주는 피해 +4%', mods: { killHeal: 18, crowdDmg: .04 } },
+    { id: 'w_overlord', tank: null, wave: true, rarity: 'legendary', icon: '👑', name: '전장의 지배자', desc: '살아있는 적 1명당 주는 피해 +8% · 받는 피해 -5% · 처치 시 체력 +20 회복', mods: { crowdDmg: .08, crowdTaken: .05, killHeal: 20 } },
     // ----- 저주 (카오스 서든데스 모드에서만 강제로 붙어요 · 일반 선택지에는 안 나와요) -----
     //   새 mods: hiAngle 발사 각도 70°~110° 고정 / size 탱크 크기·피격 판정 ×N / windx 내 포탄이 받는 바람 ×N
     //            shaky 쏠 때 파워가 무작위로 흔들림 / vmul 포탄 속도 ×N / rev 이동 방향 반대
@@ -239,6 +248,7 @@
   // ----- 강화 단계 -----
   const LV_MAX = 3;                     // 같은 증강을 최대 몇 번까지 고를 수 있는지
   const LV_F = [0, .8, 1.4, 2.0];       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
+  const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
   const UPGRADE_CHANCE = .4;            // 이미 가진 증강(3단계 미만)이 있을 때, 선택지 한 칸이 그 증강의 강화로 채워질 확률
   const r2 = x => Math.round(x * 100) / 100;
   const MUL_KEYS = ['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'fireMs', 'spread', 'grav', 'hitr', 'scope', 'icptR', 'arc', 'push', 'mound'];   // ×N 으로 곱해지는 효과
@@ -257,7 +267,8 @@
       else if (k === 'dud' || k === 'fall') o[k] = r2(Math.max(0, 1 + (v - 1) * f));        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
       else if (k === 'hp') o[k] = Math.round(v * f);
       else if (k === 'heal') o[k] = v >= 999 ? v : Math.round(v * f);                         // 999 = 완전 회복은 그대로
-      else if (k === 'drain' || k === 'icptP') o[k] = r2(v * f);
+      else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken') o[k] = r2(v * f);
+      else if (k === 'killHeal') o[k] = Math.round(v * f);
       else if (DISC_KEYS.includes(k)) o[k] = discAt(v, L);
       else o[k] = v;                                                                          // 켜짐/꺼짐 · 고정값은 그대로
     });
@@ -401,6 +412,9 @@
     if (x.push) out.push(`밀어내기 거리 ×${n2(x.push)}`);
     if (x.mound) out.push(`흙더미 크기 ×${n2(x.mound)}`);
     if (x.frags) out.push(`불꽃 파편 +${x.frags}개`);
+    if (x.crowdDmg) out.push(`살아있는 적 1명당 주는 피해 +${Math.round(x.crowdDmg * 100)}%`);
+    if (x.crowdTaken) out.push(`살아있는 적 1명당 받는 피해 -${Math.round(x.crowdTaken * 100)}%`);
+    if (x.killHeal) out.push(`적을 쓰러뜨릴 때마다 체력 +${x.killHeal} 회복`);
     return out;
   }
   function describe(id, L) {
@@ -413,7 +427,7 @@
   }
 
   function calc(ids) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: false, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: false, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     Object.entries(cnt).forEach(([id, n]) => {
       const a = byId[id]; if (!a) return;
@@ -424,6 +438,7 @@
       m.rad *= x.rad || 1; m.grav *= x.grav || 1; m.hitr *= x.hitr || 1; m.scope *= x.scope || 1; m.fireMs *= x.fireMs || 1; m.spread *= x.spread || 1; m.dud *= x.dud === undefined ? 1 : x.dud;
       m.turns += x.turns || 0; m.drain += x.drain || 0; m.charge0 = Math.max(m.charge0, x.charge0 || 0); m.icptR *= x.icptR || 1; m.icptP += x.icptP || 0; m.tickets += x.tickets || 0; m.arc *= x.arc || 1; m.thru = m.thru || !!x.thru; m.fall *= x.fall === undefined ? 1 : x.fall;
       m.push *= x.push || 1; m.mound *= x.mound || 1; m.frags += x.frags || 0;   // 엘리먼트
+      m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
@@ -448,11 +463,12 @@
     const list = cands.filter(a => rarOf(a) === pick.id);
     return list[Math.floor(Math.random() * list.length)];
   }
-  function offer(tank, have = [], n = 3, banned = []) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
-    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+  function offer(tank, have = [], n = 3, banned = [], wave = false) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
+    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && levelOf(have, a.id) < maxLv(a));   // a.wave: 웨이브 서바이벌에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
+    if (wave && n > 1 && Math.random() < WAVE_SLOT) { const wv = ok.filter(a => a.wave); if (wv.length) takeOne(wv); }   // 웨이브: 선택지 한 칸은 웨이브 전용 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
     while (out.length < n && ok.length) takeOne(ok);
     return shuffle(out).map(a => a.id);
@@ -461,7 +477,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.wave && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;
@@ -484,7 +500,7 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe };
+  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, WAVE_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

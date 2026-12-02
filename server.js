@@ -231,7 +231,7 @@ const host = r => r.slots.findIndex(Boolean);
 const toRoom = (r, m) => { r.slots.forEach(s => s && send(s.ws, m)); if (r.watch) r.watch.forEach(w => send(w, m)); };   // 토너먼트 경기방은 관전자(watch)에게도 보내요
 const slotRp = s => (!s ? null : s.bot ? (s.rankRp != null ? s.rankRp : null) : s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null);   // 티어 표시용 점수 (랭크전 AI 는 내 티어에 맞춘 점수)
 const slotPl = s => (!s ? null : s.bot ? (s.rankRp != null ? 5 : null) : s.ws && s.ws.acc ? Math.min(5, s.ws.acc.placed | 0) : null);   // 배치고사 진행 (5 = 끝)
-const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, team: teamRoom(r), solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament', priv: !!r.priv, ready: r.slots.map((s, i) => !!s && (s.bot || i === host(r) || !!s.ready)) });   // ready: 준비 완료 (AI · 방장은 늘 준비)   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
+const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, team: teamRoom(r), solo: !!r.solo, wave: r.wave ? r.wave.n : 0, waveBest: r.wave ? r.wave.best : 0, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament', priv: !!r.priv, ready: r.slots.map((s, i) => !!s && (s.bot || i === host(r) || !!s.ready)) });   // ready: 준비 완료 (AI · 방장은 늘 준비)   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
 const listMsg = () => ({
   type: 'rooms',
   rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked && !r.priv).map(r => ({
@@ -311,7 +311,9 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   const a = g.players[from] && g.players[from].mods, b = g.players[to].mods, k0 = String(kind).replace(/\d+$/, ''), k = k0 === 'burster' && g.players[from] && g.players[from].tank === 'splitter' ? 'splitter' : k0;   // 분열탄 탱크의 파열 모드도 분열탄 증강(피해 배율)을 그대로 받아요
   const pf = g.players[from] && g.players[from].tank === 'phoenix' && g.players[from].revived && k === 'incendiary' ? PHX_FIRE_DMG : 1;   // 부활한 피닉스의 화염탄
   const pd = g.players[from] && g.players[from].dblLive ? SUP_DBL : 1;   // 보급 상자 '피해 2배' (이번 한 번 쏠 때만)
-  const d = Math.round(amt * mul * pf * pd * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken);
+  const nFoe = x => g.players.reduce((c, q, k) => c + (q.on && q.hp > 0 && k !== x ? 1 : 0), 0);   // 🌊 웨이브 전용 증강: 살아있는 적(= 나 말고 살아있는 탱크) 수
+  const cd = a && a.crowdDmg ? 1 + a.crowdDmg * nFoe(from) : 1, ct = b.crowdTaken ? Math.max(.4, 1 - b.crowdTaken * nFoe(to)) : 1;
+  const d = Math.round(amt * mul * pf * pd * cd * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
   return g.mode === 'zero' && amt > 0 ? Math.max(1, d) : d;   // 제로 포인트: 조금이라도 맞으면 1 이상 (= 즉사)
 }
 const alive = g => g.players.map((p, i) => (p.on && (p.hp > 0 || (p.res && p.res.length)) ? i : -1)).filter(i => i >= 0);   // 드래프트: 예비 탱크가 남아 있으면 파괴돼도 아직 살아 있어요
@@ -383,13 +385,15 @@ function newGame(r) {
   if (r.mode === 'mirror') { const pool = KINDS.filter(k => k !== 'intercept'); r.mirrorTank = pool[Math.floor(Math.random() * pool.length)]; }   // 미러전: 이번 경기에 둘이 같이 쓸 탱크 (요격탄은 1:1에서 기본탄과 같아서 뺐어요)
   const xs = spawnXs(r);
   // 레이저·스나이퍼 모드는 전용 맵 고정: 탱크 사이에 벽이 있어서 시작하자마자 수평으로 쏴서 한 방에 끝나지 않아요
-  const map = FMAP.DUEL[r.mode] !== undefined ? FMAP.DUEL[r.mode] : r.mapId === RANDOM_MAP ? Math.floor(Math.random() * FMAP.PUBLIC) : r.mapId;
+  const map = FMAP.DUEL[r.mode] !== undefined ? FMAP.DUEL[r.mode] : (r.mapId === RANDOM_MAP || (r.wave && r.wave.n > 1)) ? Math.floor(Math.random() * FMAP.PUBLIC) : r.mapId;   // 웨이브 서바이벌: 2웨이브부터는 맵이 매번 바뀌어요
   const terr = FMAP.terrain(map, r.slots.map((sl, i) => (sl ? xs[i] : null)).filter(v => v != null));
   r.game = {
     map, terrain: terr, walls: terr.walls || null, wind: rndWind(), winner: -1, mode: r.mode, team: teamRoom(r), winTeam: -1, fires: [], ice: [], water: [], tornado: [], dark: [], frozen: false, iceSeq: 0, waterSeq: 0, tornadoSeq: 0, darkSeq: 0,
     players: SPAWN.map((sx, i) => ({ x: xs[i] ?? sx, hp: r.slots[i] ? 100 : 0, maxHp: 100, zero: r.mode === 'zero', charge: 0, mods: FAUG.calc([]), aug: [], lastHp: 100, lostFrac: 0, augTaken: 0, on: !!r.slots[i], team: r.slots[i] ? r.slots[i].team : 0, tank: r.slots[i] ? pickTank(r, i) : 'basic', name: r.slots[i] ? r.slots[i].name : '', icon: r.slots[i] ? r.slots[i].icon : '' })),
   };
   const g = r.game;
+  if (r.wave) g.players.forEach((q, i) => { if (q.on && isBot(r, i)) { q.fragile = true; q.baseHp = q.hp = q.maxHp = q.lastHp = BOT_WAVE_HP; } });   // 웨이브 서바이벌: AI 는 한두 방이면 쓰러지는 약한 체력 (증강으로도 늘어나지 않아요)
+  if (r.wave) { g.wv = { n: r.wave.n }; if (r.wave.carry) g.players.forEach((q, i) => { if (q.on && !isBot(r, i)) waveCarry(q, r.wave.carry); }); }   // 웨이브 서바이벌: 증강과 체력을 다음 웨이브로 이어가요
   if (r.mode === 'zero') g.players.forEach(q => { if (q.on) { q.hp = q.maxHp = q.lastHp = 1; } });   // 제로 포인트: 모두 체력 1 → 무엇이든 맞으면 즉시 파괴
   if (r.mode === 'squad' && r.squad) g.players.forEach((q, i) => { if (q.on && r.squad[i]) { q.sqAll = r.squad[i].slice(); q.res = r.squad[i].slice(1); } });   // 드래프트: 시작 탱크 말고 남은 예비 탱크들
   if (r.mode === 'bull') { g.bullRound = 1; g.bullTotal = g.players.map(() => 0); g.bullBest = g.players.map(() => Infinity); }   // 불스아이: 라운드마다 목표물까지의 거리를 더해요
@@ -415,7 +419,7 @@ function newGame(r) {
 function snapshot(r) {
   const g = r.game;
   return {
-    type: 'state', tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, fuelMax: fuelOf(g, g.turn),
+    type: 'state', tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, wv: g.wv || null, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, fuelMax: fuelOf(g, g.turn),
     phase: g.phase, target: g.target, crate: crateOf(g), om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     team: !!g.team, teams: g.players.map(p => p.team),
@@ -447,7 +451,8 @@ function bombStep(r, g) {
 }
 // ===== 티어 점수 =====
 function rateKind(r, g) {   // 이 판이 점수에 들어가나요? 'ranked' | 'ai' | null
-  if (r.parent || r.tour || (g && g.tm)) return null;   // 토너먼트는 점수가 없어요
+  if (r.parent || r.tour || r.wave || (g && g.tm)) return null;   // 웨이브 서바이벌은 점수가 없어요
+  //   // 토너먼트는 점수가 없어요
   const humans = r.slots.filter(s => s && !s.bot).length, bots = r.slots.filter(s => s && s.bot).length;
   if (humans !== 1 || bots < 1) return null;   // 점수는 '사람 1명 + AI' 일 때만: 사람끼리 하는 판은 어떤 경우에도 점수가 걸리지 않아요 (부계정으로 점수를 몰아주는 일이 생길 수 없어요)
   if (r.ranked) return 'ranked';
@@ -500,7 +505,7 @@ function phoenixRise(g) {
     p.lostFrac += Math.max(0, p.lastHp) / p.maxHp;   // 쓰러지기 전까지 입은 피해는 증강 지급 계산에 그대로 세요
     p.revived = true; p.revN = (p.revN | 0) + 1;
     p.revHp0 = p.mods.hp;   // 부활 순간까지 쌓인 체력 증강 합계: 이만큼은 무시하고, 이후에 늘어난 만큼만 50 에 더해요
-    p.maxHp = PHX_REVIVE_HP;   // 부활 체력은 항상 50 (체력 증강을 얼마나 먹었든 같아요)
+    p.maxHp = p.fragile ? p.baseHp : PHX_REVIVE_HP;   // 부활 체력은 항상 50 (웨이브 AI 는 자기 체력 그대로) (체력 증강을 얼마나 먹었든 같아요)
     p.hp = p.lastHp = p.maxHp;
     p.frz = 0;
   });
@@ -511,7 +516,16 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
   if (arguments.length > 1 && g.mode === 'bomb' && g.bomb && g.winner === -1) bombStep(r, g);   // 포탄을 쏜 직후: 폭탄 전달 · 심지 · 폭발
   g.deadOrder = g.deadOrder || []; g.kills = g.kills || {};   // 티어: 쓰러진 순서 (순위 계산) · 파괴 수 (보너스) — 쏜 사람이 파괴한 걸로 쳐요
   g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; } });
+  if (r.wave && g.kills) g.players.forEach((p, i) => {   // 🌊 웨이브 전용 '처치 시 회복': 사람이 AI 를 쓰러뜨릴 때마다 체력이 차올라요
+    if (!p.on || p.hp > 0 || !isBot(r, i) || g.healed && g.healed.has(i)) return;
+    g.healed = g.healed || new Set(); g.healed.add(i);
+    const k = g.players[g.turn];
+    if (!k || !k.on || k.hp <= 0 || g.turn === i || isBot(r, g.turn) || !k.mods.killHeal) return;
+    const d = k.lastHp - k.hp; if (d > 0) k.lostFrac += d / k.maxHp;
+    k.hp = Math.min(k.maxHp, k.hp + k.mods.killHeal); k.lastHp = k.hp;
+  });
   const a = alive(g);
+  if (r.wave && g.winner === -1 && a.some(i => !isBot(r, i)) && !a.some(i => isBot(r, i))) return waveClear(r, g, animMs);   // 웨이브 서바이벌: AI 를 모두 쓰러뜨리면 게임이 끝나지 않고 다음 웨이브로 가요
   if (r.solo && !a.some(i => !isBot(r, i))) { /* 솔로: 내가 쓰러지면 AI 끼리 계속 싸우지 않고 바로 끝나요 */ }
   else if (g.team) {   // 팀전: 살아있는 팀이 하나 이하면 종료
     const ts = new Set(a.map(i => g.players[i].team));
@@ -520,6 +534,7 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
   } else if (a.length > 1) return false;
   if (r.parent && !a.length) a.push(g.order[0]);   // 토너먼트 경기에서 둘 다 쓰러지면 시드가 높은 쪽이 올라가요
   g.winner = a.length ? (r.solo ? a.slice().sort((x, y) => g.players[y].hp - g.players[x].hp)[0] : a[0]) : -2; // -2: 무승부 (솔로에서 내가 쓰러졌을 땐 체력이 가장 많은 AI 가 승자)
+  if (r.wave) { r.wave.best = Math.max(r.wave.best, r.wave.n - 1); g.wv = { n: r.wave.n, over: true, best: r.wave.best }; }   // 웨이브 서바이벌: 내가 쓰러졌어요 → 끝까지 깬 웨이브는 n-1
   finishGame(r, g, animMs);
   return true;
 }
@@ -540,9 +555,9 @@ function recordTankStats(r, g) {
 }
 function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정리 → (BO5 는 스코어 반영) → 5초 뒤 대기실 / 다음 경기 / 다음 세트
   clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
-  if (!g.recorded) { g.recorded = true; try { recordTankStats(r, g); } catch (e) { console.error('tankstats', e.message); } rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
+  if (!g.recorded) { g.recorded = true; try { if (!r.wave) recordTankStats(r, g); } catch (e) { console.error('tankstats', e.message); } rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
  r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 · 티어 점수
-    if (!sl || sl.bot || r.tut || !sl.acc || !g.players[i] || !g.players[i].on) return;   // 튜토리얼 연습판은 전적에 넣지 않아요
+    if (!sl || sl.bot || r.tut || r.wave || !sl.acc || !g.players[i] || !g.players[i].on) return;   // 튜토리얼 연습판은 전적에 넣지 않아요
     const win = g.team ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
     ACC.record(sl.acc, { win }).then(a => { if (a && sl.ws && sl.ws.acc && sl.ws.acc.id === a.id) { sl.ws.acc = a; send(sl.ws, { type: 'account', acc: ACC.pub(a) }); } }).catch(e => console.error('record', e.message));
   }); }
@@ -557,7 +572,7 @@ function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정�
   setTimeout(() => {
     if (r.game === g && r.parent) { r.game = null; matchEnd(r, g); }   // 토너먼트 경기: 다음 라운드로
     else if (r.game === g && g.bo && !g.bo.done && count(r) >= 2) boPick(r, g);   // BO5: 다음 세트 탱크 고르기
-    else if (r.game === g) { r.game = null; boRestore(r); toRoom(r, roomMsg(r)); pushList(); }
+    else if (r.game === g) { r.game = null; boRestore(r); if (r.wave) waveReset(r); toRoom(r, roomMsg(r)); pushList(); }
   }, (g.bo && !g.bo.done ? BO_SHOW_MS : 5000) + animMs);
 }
 // ===== BO5 / BO5 밴픽: 세트 사이 탱크 고르기 (이미 쓴 탱크는 잠겨요) =====
@@ -1134,11 +1149,12 @@ function draftPick(r, i, id) {
 const HP_SEGS = 4;   // 체력바 칸 수 (클라이언트 drawTag 의 seg 와 같아야 해요)
 const owed = p => Math.floor(p.lostFrac * HP_SEGS + 1e-6) - p.augTaken;
 function startMid(r, g) {
-  if (r.game !== g || g.winner !== -1 || g.mode === 'chaos') return false;   // 카오스에서는 피해 보상 선택 대신 강제 증강이 와요
+  if (r.game !== g || g.winner !== -1 || g.mode === 'chaos' || g.wv) return false;   // 🌊 웨이브 서바이벌: 맞아서 받는 증강은 없어요 (웨이브를 깰 때마다만 받아요) / 카오스에서는 피해 보상 선택 대신 강제 증강이 와요
   g.players.forEach(p => { const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp; p.lastHp = p.hp; });
   const ps = [];
   g.players.forEach((p, i) => {
     if (!p.on || p.hp <= 0 || owed(p) <= 0) return;
+    if (p.fragile) { p.augTaken += owed(p); return; }   // 웨이브 AI 는 맞아도 증강 보상이 없어요
     if (offerFor(g, p).length) ps.push(i); else p.augTaken += owed(p);   // 더 고를 증강이 없으면 넘어가요
   });
   if (!ps.length) return false;
@@ -1151,6 +1167,7 @@ function applyAug(p, id) {   // 증강 하나를 붙이고 능력치·체력을 
   if (p.tank === 'rail') p.charge = Math.max(p.charge || 0, p.mods.charge0);   // 예열 코일: 바로 충전 1단계
   if (p.tank === 'intercept') p.ticket = p.turret ? 1 : 0;
   if (p.zero) { p.lastHp = p.hp; return; }   // 제로 포인트: 체력은 언제나 1
+  if (p.fragile) { p.lastHp = p.hp; return; }   // 웨이브 AI: 체력 증강이 있어도 약한 체력 그대로
   p.maxHp = p.revived ? Math.max(1, PHX_REVIVE_HP + p.mods.hp - (p.revHp0 || 0)) : 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.mods.hp - before)));   // 부활한 피닉스: 50 + 부활 뒤에 늘어난 체력 증강 (그대로 적용)   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
   const heal = FAUG.modsAt(id, FAUG.levelOf(p.aug, id)).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
   if (heal) p.hp = Math.min(p.maxHp, p.hp + heal);                            // 응급 수리: 즉시 회복
@@ -1189,7 +1206,7 @@ function finishAugment(r, g) {
 
 const ZERO_BAN = FAUG.POOL.filter(a => ZERO_NO.some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);
 const BOMB_BAN = FAUG.POOL.filter(a => ['hp', 'heal', 'taken', 'drain', 'dmg', 'kindDmg'].some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);   // 폭탄 돌리기: 피해가 없어서 의미 없는 증강은 빼요
-const offerFor = (g, p) => FAUG.offer(p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : []);   // 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
+const offerFor = (g, p) => FAUG.offer(p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile);   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
 const tp_isIcpt = (g, i) => g.players[i] && g.players[i].tank === 'intercept' && g.players[i].hp > 0;
 function advance(r, from) {   // 다음 차례로 넘겨요
   const g = r.game;
@@ -1794,6 +1811,46 @@ function addBot(r, level) {   // 빈 자리에 AI 를 앉혀요 (난이도를 �
   r.slots[i] = { ws: null, bot: true, level: lv, name: botName(i, lv), icon: (pool.length ? pool : ICONS)[Math.floor(Math.random() * (pool.length || ICONS.length))], team: t0 <= t1 ? 0 : 1, tank: 'random' };
 }
 
+// ===== 웨이브 서바이벌 (솔로 전용) =====
+// 한 웨이브 = AI 와의 한 판. AI 를 모두 쓰러뜨리면 증강을 하나 더 고르고(웨이브 시작 때) 체력을 조금 회복한 채 더 강한 AI 가 몰려와요. 내가 쓰러지면 끝 — 끝까지 깬 웨이브 수가 기록이에요.
+// 웨이브가 오를수록: AI 수는 3웨이브마다 +1 (최대 5명) · 난이도는 2웨이브마다 한 단계씩 (쉬움 → 임파서블)
+const BOT_WAVE_HP = 30;   // 웨이브 서바이벌: AI 탱크의 체력 (플레이어는 100) — 기본탄 17 은 2방 · 광폭탄 38 / 고폭탄 40 은 1방이면 쓰러져요
+const WAVE_LV = ['easy', 'normal', 'hard', 'expert', 'insane', 'impossible'], WAVE_SHOW_MS = 3800, WAVE_HEAL = 0.4;   // WAVE_HEAL: 웨이브 사이에 회복하는 체력 비율 (최대 체력 기준)
+const waveSpec = n => ({ cnt: Math.min(MAX - 1, 1 + Math.floor((n - 1) / 3)), lv: WAVE_LV[Math.min(WAVE_LV.length - 1, Math.floor((n - 1) / 2))] });
+function waveBots(r) {   // 이번 웨이브의 AI 로 자리를 새로 채워요
+  r.slots.forEach((s, i) => { if (s && s.bot) r.slots[i] = null; });
+  const sp = waveSpec(r.wave.n);
+  for (let k = 0; k < sp.cnt; k++) addBot(r, sp.lv);
+}
+function waveReset(r) {   // 한 번의 도전이 끝났어요: 대기실로 돌아가면 1웨이브부터 다시 해요
+  const W = r.wave, hi = r.slots.findIndex(s => s && !s.bot);
+  if (hi >= 0 && W.orig) r.slots[hi].tank = W.orig;   // 랜덤으로 골랐던 탱크는 다시 '랜덤'으로
+  W.n = 1; W.carry = null; W.orig = null; waveBots(r);
+}
+function waveCarry(q, c) {   // 지난 웨이브의 증강 · 체력을 이어받아요
+  q.aug = c.aug.slice(); q.mods = FAUG.calc(q.aug);
+  q.maxHp = 100 + q.mods.hp;
+  q.hp = Math.max(1, Math.min(q.maxHp, Math.ceil(q.maxHp * Math.min(1, c.frac + WAVE_HEAL))));
+  q.lastHp = q.hp;
+  if (q.tank === 'rail') q.charge = Math.max(q.charge || 0, q.mods.charge0);
+}
+function waveClear(r, g, animMs) {   // AI 를 모두 쓰러뜨렸어요 → 잠깐 결과를 보여주고 다음 웨이브
+  const W = r.wave, hi = g.players.findIndex((p, i) => p.on && !isBot(r, i));
+  clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
+  g.recorded = true; g.winner = hi; g.wv = { n: W.n, clear: true, best: Math.max(W.best, W.n) };
+  W.best = Math.max(W.best, W.n);
+  const p = g.players[hi];
+  W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp };
+  if (r.slots[hi]) r.slots[hi].tank = p.tank;   // 랜덤 탱크도 이번 웨이브에 나온 탱크를 계속 써요
+  setTimeout(() => waveNext(r, g), WAVE_SHOW_MS + animMs);
+  return true;
+}
+function waveNext(r, g) {
+  if (rooms.get(r.code) !== r || r.game !== g || !r.wave || !humans(r)) return;
+  r.wave.n++; waveBots(r);
+  newGame(r); toRoom(r, snapshot(r)); pushList();
+}
+
 // 연결 점검: 잠든 기기·끊긴 와이파이처럼 조용히 죽은 소켓을 찾아 정리해요 (그대로 두면 그 사람 차례에서 모두가 멈춰 있어요). 프록시의 유휴 연결 종료도 막아줘요.
 const HEARTBEAT_MS = 20000;
 setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);
@@ -1982,13 +2039,13 @@ wss.on('connection', (ws, req) => {
       join(ws, nr, name, icon);
     } else if (m.type === 'solo' && !r) {   // 솔로 모드: 나 + AI 1~5명 (개인전)
       const code = newCode();
-      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true, tut: !!m.tutorial };   // tut: 튜토리얼 연습 방 (AI 1명 · 로비 없이 바로 시작 · 점수 없음)
+      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true, tut: !!m.tutorial, wave: m.wave && !m.tutorial ? { n: 1, best: 0, carry: null, orig: null } : null };   // tut: 튜토리얼 연습 방 (AI 1명 · 로비 없이 바로 시작 · 점수 없음)
       rooms.set(code, nr);
       nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);   // 안전장치: 훅을 놓쳐도 AI 차례가 멈추지 않게
       ws.room = nr;
       join(ws, nr, name, icon);
       const n = nr.tut ? 1 : Math.max(1, Math.min(MAX - 1, (+m.bots | 0) || 1));
-      for (let k = 0; k < n; k++) addBot(nr, nr.tut ? 'easy' : m.level);
+      if (nr.wave) waveBots(nr); else for (let k = 0; k < n; k++) addBot(nr, nr.tut ? 'easy' : m.level);
       if (nr.tut) nr.slots.forEach(s => { if (s) s.tank = 'basic'; });   // 연습은 기본탄 탱크끼리 (가장 알기 쉬워요)
       toRoom(nr, roomMsg(nr));
       if (nr.tut) { newGame(nr); toRoom(nr, snapshot(nr)); pushList(); }   // 바로 시작
@@ -2027,7 +2084,7 @@ wss.on('connection', (ws, req) => {
       if (r.mode === 'zero') r.slots.forEach(sl => { if (sl && !tankOk('zero', sl.tank)) sl.tank = 'random'; });   // 제로 포인트: 금지 탱크를 골라 둔 사람은 랜덤으로 바꿔요
         // chaos: 카오스 서든데스   // tournament: 3~6명 1:1 대진   // 에스컬레이션: 개인전 규칙 + 모두 쏠 때마다 포탄이 랜덤
       toRoom(r, roomMsg(r)); pushList();
-    } else if (r && m.type === 'bot' && r.solo && !r.game && ws.slot === host(r)) {   // AI 추가 / 제거 / 난이도 / 탱크
+    } else if (r && m.type === 'bot' && r.solo && !r.wave && !r.game && ws.slot === host(r)) {   // AI 추가 / 제거 / 난이도 / 탱크
       const sl = r.slots[m.slot | 0];
       if (m.op === 'add') { if (r.slots.includes(null)) addBot(r, m.level); }
       else if (sl && sl.bot && m.op === 'del') r.slots[m.slot | 0] = null;
@@ -2047,6 +2104,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
       if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
       r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
+      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
       if (teamRoom(r)) {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });

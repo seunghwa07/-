@@ -1339,8 +1339,9 @@
   <div id="sdlg" hidden>
     <div class="pn">
       <div style="display:flex;align-items:center;gap:12px"><span class="bar" style="background:#4dd2ff"></span><span class="sec" style="font-size:26px">솔로 플레이</span><span style="font-size:15px;color:#a9b8de">AI와 개인전으로 싸워요 · 대기실에서 AI마다 난이도와 탱크를 바꿀 수 있어요</span></div>
+      <button id="swave" class="opt" style="--c:#4dd2ff;width:100%"><b>🌊 웨이브 서바이벌</b><span>AI를 모두 쓰러뜨리면 다음 웨이브 · 웨이브마다 증강을 이어받고 AI는 점점 늘고 강해져요 · 내 탱크가 파괴될 때까지 몇 웨이브를 버티는지 도전해요</span></button>
       <div class="row3" id="sdiff"></div>
-      <div style="display:flex;align-items:center;gap:16px"><span style="font-size:17px;font-weight:700;color:#cfd9f5;flex:none">상대 AI 수</span><div class="cnt" id="scnt"></div></div>
+      <div id="scrow" style="display:flex;align-items:center;gap:16px"><span style="font-size:17px;font-weight:700;color:#cfd9f5;flex:none">상대 AI 수</span><div class="cnt" id="scnt"></div></div>
       <div style="display:flex;gap:12px"><button id="sx">닫기</button><button id="sgo">대기실로 이동</button></div>
     </div>
   </div>
@@ -1822,16 +1823,18 @@ function onMsg(m) {
 $('create').onclick = () => act({ type: 'create', ...profile() });
 // ---------- 솔로 모드 ----------
 const LV = { easy: ['쉬움', '#5dffb0', '조준이 거칠고 바람을 잘 못 읽어요 · 처음 해보거나 연습할 때'], normal: ['보통', '#ffd23a', '꽤 정확하게 쏘고 위치도 잡아요 · 바람을 대체로 읽어요'], hard: ['어려움', '#ff5a6a', '거의 정확한 조준 · 바람까지 계산하고 좋은 자리를 찾아 약한 적부터 노려요'], expert: ['엑스퍼트', '#c04dff', '오차 거의 0 · 촘촘한 탐색 · 반격 위험까지 따져 자리를 잡고 다친 적을 끝까지 물고 늘어져요'], insane: ['인세인', '#ff3fa4', '엑스퍼트보다 더 정밀한 조준 · 더 빨리 판단하고 약한 적을 집요하게 노려요 · 탱크는 마음대로 써요'], impossible: ['임파서블', '#ff2d55', '엑스퍼트와 같은 실력 · 대신 스나이퍼나 레이저만 써서 맵 어디서든 정확하게 꽂아요'] };
-let soloLv = LV[ls.get('soloLv')] ? ls.get('soloLv') : 'normal', soloN = Math.min(5, Math.max(1, +ls.get('soloN') || 1));
+let soloLv = LV[ls.get('soloLv')] ? ls.get('soloLv') : 'normal', soloN = Math.min(5, Math.max(1, +ls.get('soloN') || 1)), soloWave = ls.get('soloWave') === '1';   // soloWave: 🌊 웨이브 서바이벌
 function paintSolo() {
+  $('swave').className = 'opt' + (soloWave ? ' on' : ''); $('sdiff').style.display = soloWave ? 'none' : ''; $('scrow').style.display = soloWave ? 'none' : 'flex';   // 웨이브에서는 AI 수 · 난이도가 웨이브에 맞춰 자동으로 정해져요
   $('sdiff').innerHTML = ''; $('scnt').innerHTML = '';
   Object.entries(LV).forEach(([k, [n, c, d]]) => { const b = el('button', null, $('sdiff')); b.className = 'opt' + (k === soloLv ? ' on' : ''); b.style.setProperty('--c', c); b.innerHTML = `<b style="color:${c}">${n}</b><span>${d}</span>`; b.onclick = () => { soloLv = k; ls.set('soloLv', k); paintSolo(); }; });
   [1, 2, 3, 4, 5].forEach(n => { const b = el('button', n + '명', $('scnt')); b.className = n === soloN ? 'on' : ''; b.onclick = () => { soloN = n; ls.set('soloN', String(n)); paintSolo(); }; });
 }
+$('swave').onclick = () => { soloWave = !soloWave; ls.set('soloWave', soloWave ? '1' : '0'); paintSolo(); };
 $('solo').onclick = () => { paintSolo(); $('sdlg').hidden = false; };
 $('sx').onclick = () => { $('sdlg').hidden = true; };
 $('sdlg').onclick = e => { if (e.target === $('sdlg')) $('sdlg').hidden = true; };
-$('sgo').onclick = () => { $('sdlg').hidden = true; act({ type: 'solo', level: soloLv, bots: soloN, ...profile() }); };
+$('sgo').onclick = () => { $('sdlg').hidden = true; act({ type: 'solo', level: soloLv, bots: soloN, wave: soloWave, ...profile() }); };
 $('join').onclick = () => joinRoom($('code').value);
 function joinRoom(code) { $('msg').textContent = ''; act({ type: 'join', code, ...profile() }); }
 
@@ -1963,7 +1966,7 @@ const rdyChip = i => (st.solo || st.ranked || !st.ready || i === st.host || (st.
 const kickBtn = (i, team) => (me === st.host && i !== me && !(st.bots && st.bots[i]) && !st.solo && !st.ranked && st.names[i] ? `<button class="kickb${team ? ' t' : ''}" data-kick="${i}" title="이 사람을 방에서 내보내요">강퇴</button>` : '');
 function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카드) 참가자 한 칸
   const n = st.names[i], k = st.tanks[i] || 'basic', acc = TANKC[k] || '#fff6b0', tn = TN[k] || '기본탄', ico = esc(st.icons[i] || ''), host = i === st.host, mine = i === me;
-  const bl = st.bots && st.bots[i], ctl = bl && me === st.host && !st.ranked;   // 랭크전 AI 는 바꿀 수 없어요   // bl: AI 의 난이도 (사람이면 null) / ctl: 방장은 AI 설정을 바꿀 수 있어요
+  const bl = st.bots && st.bots[i], ctl = bl && me === st.host && !st.ranked && !st.wave;   // 랭크전 AI 는 바꿀 수 없어요   // bl: AI 의 난이도 (사람이면 null) / ctl: 방장은 AI 설정을 바꿀 수 있어요
   const nm = `${ico ? ico + ' ' : ''}${esc(n)}`, tr = st.rps && st.rps[i] != null ? tierOfRp(st.rps[i]) : null, ring = tr ? ` class="tring${tr.i === 8 ? ' apexring' : ''}"` : '', rcol = tr ? `--tc:${tr.col};` : '';   // 이름 테두리: 티어색 (APEX 는 무지개)
   if (!team) return `<div${ring} style="${rcol}position:relative;overflow:hidden;box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid ${col};padding:16px 20px;display:flex;flex-direction:column">
     <div style="position:absolute;right:-50px;top:-70px;width:260px;height:260px;border-radius:50%;background:${col};opacity:.2;filter:blur(46px)"></div>
@@ -2011,6 +2014,7 @@ function emptyCard(team, dense, slot) {
     return `<div style="box-sizing:border-box;border-radius:20px;background:#0a1029;border:1px solid #1d2647;opacity:.45"></div>`;
   }
   return team ? `<div style="box-sizing:border-box;border-radius:18px;background:#0d1433;border:1px solid #2a3556;padding:${dense ? '8px' : '14px'} 16px;display:flex"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:2px dashed #34406a;color:#a9b8de"><span style="font-size:18px;font-weight:700;color:#cfd9f5">자리 비어 있음</span><span style="font-size:13px">방 코드 <b class="cp" style="letter-spacing:.14em;color:#9fe6ff">${esc(st.code)}</b></span></div></div>`
+    : st.wave ? `<div style="box-sizing:border-box;border-radius:20px;background:#0a1029;border:1px solid #1d2647;opacity:.45"></div>`   // 웨이브 서바이벌: AI 는 웨이브가 정해줘요 (직접 추가 · 제거 불가)
     : st.solo ? `<div style="box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid #2a3556;padding:16px 20px;display:flex;flex-direction:column"><button class="addai" data-badd="1"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="font-size:20px;font-weight:700">AI 추가</span><span style="font-size:14px">눌러서 상대를 한 명 더 불러요</span></button></div>`
     : `<div style="box-sizing:border-box;border-radius:20px;background:#0d1433;border:1px solid #2a3556;border-top:5px solid #2a3556;padding:16px 20px;display:flex;flex-direction:column"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:14px;border:2px dashed #34406a;color:#a9b8de">
       <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#5a6aa0" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
@@ -2036,6 +2040,8 @@ function renderRoom() {
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
   $('psub').textContent = nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
+    $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 웨이브를 클리어할 때마다 증강을 하나 고르고(맞아서 받는 증강은 없어요) 체력을 조금 회복해요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
   $('vs').hidden = !team;
   const box = $('cards'), tc = [0, 1].map(k => filled.filter(i => st.teams[i] === k));
   if (!team) {
@@ -2076,7 +2082,7 @@ function renderRoom() {
   const bad = team && (!tc[0].length || !tc[1].length), few = tour && cnt < 3, badTwo = two && cnt !== 2, ok = cnt >= 2 && !bad && !few && !badTwo && !notReady;
   $('start').hidden = !isHost; $('start').disabled = !ok;
   { const rb = $('readyb'), on = !!(st.ready && st.ready[me]); rb.hidden = isHost || solo || !!st.ranked; rb.classList.toggle('on', on); rb.innerHTML = on ? '<i>✔</i><span>준비 완료!</span>' : '<span>준비</span>'; rb.onclick = () => sendMsg({ type: 'ready', on: !on }); }
-  $('rmsg').textContent = solo ? (cnt < 2 ? 'AI를 한 명 이상 추가하면 시작할 수 있어요.' : `AI ${cnt - 1}명과 대결해요. 지금 바로 시작할 수 있어요!`) : cnt < 2 ? '2명 이상 모이면 시작할 수 있어요. 방 코드를 친구에게 알려주세요.' : bad ? '팀전은 A팀과 B팀에 최소 1명씩 있어야 시작할 수 있어요.' : few ? '토너먼트는 3명 이상 모여야 시작할 수 있어요.' : badTwo ? '미러전 · 밴픽은 정확히 2명일 때만 시작할 수 있어요.'
+  $('rmsg').textContent = solo && st.wave ? '1웨이브부터 시작해요. 지금 바로 시작할 수 있어요!' : solo ? (cnt < 2 ? 'AI를 한 명 이상 추가하면 시작할 수 있어요.' : `AI ${cnt - 1}명과 대결해요. 지금 바로 시작할 수 있어요!`) : cnt < 2 ? '2명 이상 모이면 시작할 수 있어요. 방 코드를 친구에게 알려주세요.' : bad ? '팀전은 A팀과 B팀에 최소 1명씩 있어야 시작할 수 있어요.' : few ? '토너먼트는 3명 이상 모여야 시작할 수 있어요.' : badTwo ? '미러전 · 밴픽은 정확히 2명일 때만 시작할 수 있어요.'
     : isHost ? (st.mode === 'mirror' ? '둘이 같은 탱크로 싸워요. 시작하면 순서 정하기 → 증강 드래프트!' : st.mode === 'banpick' ? '시작하면 먼저 서로 상대 탱크를 하나씩 금지해요.' : tour ? `${cnt}명 토너먼트! 시작하면 목표 맞추기로 대진을 정해요.` : team ? 'A팀과 B팀에 모두 참가자가 있어요. 시작할 수 있어요!' : `${cnt}명이 모였어요. 지금 바로 시작할 수 있어요!`) : '방장이 게임을 시작하길 기다리고 있어요.';
   $('ricon').innerHTML = ok ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5dffb0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 12.5l2.8 2.8L16 9.5"></path></svg>'
     : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffb15c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>';
@@ -2221,6 +2227,7 @@ function ui() {
   let t;
   const tmm = st.tm && !st.tm.seed ? st.tm : null;
   if (st.winner !== -1 && tmm) t = (st.winner === me ? (tmm.final ? '🏆 우승!' : tmm.third ? '승리! 3위' : '승리! 결승 진출') : `${st.players[st.winner].name} 승리`) + (tmm.final ? '' : ' (잠시 후 대진표)');
+  else if (st.winner !== -1 && st.wv) t = st.wv.clear ? `🌊 웨이브 ${st.wv.n} 클리어! (잠시 후 웨이브 ${st.wv.n + 1})` : `🌊 ${st.wv.n - 1}웨이브까지 버텼어요 (잠시 후 대기실로)`;
   else if (st.winner !== -1) t = (st.winner === -2 ? '무승부' : TM(st) ? (st.winTeam === st.teams[me] ? '승리!' : `${TEAMN[st.winTeam]} 승리`) : st.winner === me ? '승리!' : `${st.players[st.winner].name} 승리`) + (st.bo && st.bo.win !== undefined && !st.bo.done ? ` · ${boLine(st)} (잠시 후 SET ${st.bo.set + 1})` : st.bo && st.bo.done ? ` · ${boLine(st)} (잠시 후 대기실로)` : ' (잠시 후 대기실로)');
   else if (ordering) t = orderText();
   else if (st.phase === 'intro') t = tmm ? `🏆 ${tmm.label} · 곧 시작해요` : '곧 시작해요';
@@ -2228,6 +2235,7 @@ function ui() {
   if (tmm && !tmm.p.includes(me)) t = `👀 ${tmm.label} 관전 · ` + t;
   if (laserTurn()) t += ' · 드래그로 시야 이동';
   if (st.bo && st.winner === -1) t = `SET ${st.bo.set} · ` + t;
+  if (st.wv && st.winner === -1) t = `🌊 웨이브 ${st.wv.n} · ` + t;
   const frzMe = !ordering && st.winner === -1 && st.turn === me && !!st.frozen;
   if (!ordering && st.winner === -1 && st.turn === me && !st.frozen && mine && (st.ice || []).some(f => Math.hypot(st.players[me].x - f.x, st.players[me].y - f.y) < f.r)) t += ' · 🧊 얼음 위 (느림 · 연료 2배)';
   if (!ordering && st.winner === -1 && st.turn === me && mine && (st.water || []).some(f => Math.hypot(st.players[me].x - f.x, st.players[me].y - f.y) < f.r && !(TM(st) && me !== f.by && st.teams[me] === st.teams[f.by]))) t += ' · 💦 물 범위 안 (포탄 50% 불발)';
@@ -5292,7 +5300,7 @@ function augCard(id, lv = 1) {
   const a = FAUG.byId[id]; if (!a) return '';
   const R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0];
   const lvTag = a.curse ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= FAUG.LV_MAX ? ' MAX' : ''}</em>`;
-  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= FAUG.LV_MAX && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${a.icon}</div><div><b>${esc(a.name)}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv))}</span></div></div>`;
+  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= FAUG.LV_MAX && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${a.icon}</div><div><b>${esc(a.name)}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv))}</span></div></div>`;
 }
 function renderAugPop() {
   const box = $('augp'), p = st && st.players && me >= 0 ? st.players[me] : null;
@@ -6359,11 +6367,17 @@ function bgmScene() {
 }
 setInterval(bgmScene, 700);
 paintSet();
+function waveSaveBest(n) { const b = Math.max(+ls.get('waveBest') || 0, n | 0); ls.set('waveBest', String(b)); return b; }   // 웨이브 최고 기록은 이 기기에 저장해요
 function checkEndFx(m) {   // 게임이 끝난 상태를 처음 받았을 때: 이긴 쪽이면 승리 연출
   if (endShown || m.winner === -1 || m.winner === undefined || me < 0) return;
   endShown = true;
   if (m.tm && m.tm.final && m.winner >= 0) return showChampion(m.winner, m);   // 토너먼트 결승: 보는 사람 모두에게 CHAMPION 연출
   const nmOf = i => m.players[i] ? (i === me ? '나' : m.players[i].name) : '?';
+  if (m.wv) {   // 🌊 웨이브 서바이벌: 웨이브 클리어 → 다음 웨이브로 / 내가 쓰러지면 기록 저장 (패배 화면은 killTank 가 보여줘요)
+    const done = m.wv.clear ? m.wv.n : m.wv.n - 1; waveSaveBest(done);
+    if (m.wv.clear) showVictory(`잠시 후 웨이브 ${m.wv.n + 1} · 클리어 보상으로 증강을 하나 고르고 체력을 조금 회복해요`, `WAVE ${m.wv.n}`, '웨이브 클리어');
+    return;
+  }
   if (m.bo && m.bo.win !== undefined) {   // BO5: 세트가 끝났어요
     const sc = boLine(m);
     if (!m.bo.done) {
@@ -6516,7 +6530,7 @@ function killTank(i, next) {
   FX.wrecks.push({ x, y: gy, t: 0, l: 260, col });         // 타오르는 잔해
   if (i === me && !(next && next.players && next.players[i] && next.players[i].rs && next.players[i].rs.length)) {   // 드래프트: 예비 탱크가 남아 있으면 패배가 아니에요
     const goOn = next && next.winner === -1, setEnd = next && next.bo && next.bo.win !== undefined && !next.bo.done;
-    showDefeat(goOn ? (next.solo ? '탱크가 파괴됐어요 · 관전 모드' : TM(next) ? '탱크가 파괴됐어요 · 팀원을 응원하세요' : '탱크가 파괴됐어요 · 남은 경기를 관전해요') : setEnd ? `SET ${next.bo.set} 패배 · 다음 세트를 준비하세요` : '내 탱크가 파괴되었습니다', goOn || setEnd);
+    showDefeat(next && next.wv && next.wv.over ? `🌊 ${next.wv.n - 1}웨이브까지 버텼어요 · 최고 ${waveSaveBest(next.wv.n - 1)}웨이브` : goOn ? (next.solo ? '탱크가 파괴됐어요 · 관전 모드' : TM(next) ? '탱크가 파괴됐어요 · 팀원을 응원하세요' : '탱크가 파괴됐어요 · 남은 경기를 관전해요') : setEnd ? `SET ${next.bo.set} 패배 · 다음 세트를 준비하세요` : '내 탱크가 파괴되었습니다', goOn || setEnd);
   }
 }
 function fireFx(by, deg) {
