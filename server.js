@@ -1179,15 +1179,16 @@ function draftPick(r, i, id) {
 }
 // 체력바 한 칸(최대 체력의 25%)이 깎일 때마다 그 플레이어에게 증강 선택권이 생겨요 (한 번에 여러 번 깎였으면 차례로 여러 번)
 const HP_SEGS = 4;   // 체력바 칸 수 (클라이언트 drawTag 의 seg 와 같아야 해요)
-const owed = p => Math.floor(p.lostFrac * HP_SEGS + 1e-6) - p.augTaken;
+const WAVE_SEGS = 2;   // 🌊 웨이브 서바이벌: 체력바 두 칸(최대 체력의 절반)이 깎일 때마다 증강 선택 (웨이브가 바뀌어도 깎인 양은 이어서 세요)
+const owedOf = (g, p) => Math.floor(p.lostFrac * (g.wv ? HP_SEGS / WAVE_SEGS : HP_SEGS) + 1e-6) - p.augTaken;
 function startMid(r, g) {
-  if (r.game !== g || g.winner !== -1 || g.mode === 'chaos' || g.wv) return false;   // 🌊 웨이브 서바이벌: 맞아서 받는 증강은 없어요 (웨이브를 깰 때마다만 받아요) / 카오스에서는 피해 보상 선택 대신 강제 증강이 와요
+  if (r.game !== g || g.winner !== -1 || g.mode === 'chaos') return false;   // 카오스에서는 피해 보상 선택 대신 강제 증강이 와요 · 🌊 웨이브 서바이벌은 두 칸(절반)마다
   g.players.forEach(p => { const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp; p.lastHp = p.hp; });
   const ps = [];
   g.players.forEach((p, i) => {
-    if (!p.on || p.hp <= 0 || owed(p) <= 0) return;
-    if (p.fragile) { p.augTaken += owed(p); return; }   // 웨이브 AI 는 맞아도 증강 보상이 없어요
-    if (offerFor(g, p).length) ps.push(i); else p.augTaken += owed(p);   // 더 고를 증강이 없으면 넘어가요
+    const ow = owedOf(g, p); if (!p.on || p.hp <= 0 || ow <= 0) return;
+    if (p.fragile) { p.augTaken += ow; return; }   // 웨이브 AI 는 맞아도 증강 보상이 없어요
+    if (offerFor(g, p).length) ps.push(i); else p.augTaken += ow;   // 더 고를 증강이 없으면 넘어가요
   });
   if (!ps.length) return false;
   startAugment(r, g, ps, 'hit');
@@ -1953,7 +1954,7 @@ function waveCarry(q, c) {   // 지난 웨이브의 증강 · 체력을 이어�
   q.aug = c.aug.slice(); q.mods = FAUG.calc(q.aug);
   q.maxHp = 100 + q.mods.hp;
   q.hp = Math.max(1, Math.min(q.maxHp, Math.ceil(q.maxHp * Math.min(1, c.frac + WAVE_HEAL))));
-  q.lastHp = q.hp;
+  q.lastHp = q.hp; q.lostFrac = c.lost || 0; q.augTaken = c.taken || 0;
   if (q.tank === 'rail') q.charge = Math.max(q.charge || 0, q.mods.charge0);
 }
 function waveClear(r, g, animMs) {   // AI 를 모두 쓰러뜨렸어요 → 잠깐 결과를 보여주고 다음 웨이브
@@ -1962,7 +1963,8 @@ function waveClear(r, g, animMs) {   // AI 를 모두 쓰러뜨렸어요 → 잠
   g.recorded = true; g.winner = hi; g.wv = { n: W.n, clear: true, best: Math.max(W.best, W.n) };
   W.best = Math.max(W.best, W.n);
   const p = g.players[hi];
-  W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp };
+  { const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp; p.lastHp = p.hp; }   // 마지막 한 방까지 깎인 양을 세고
+  W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp, lost: p.lostFrac, taken: p.augTaken };   // 피해 보상 증강 계산도 다음 웨이브로 이어가요
   if (r.slots[hi]) r.slots[hi].tank = p.tank;   // 랜덤 탱크도 이번 웨이브에 나온 탱크를 계속 써요
   setTimeout(() => waveNext(r, g), WAVE_SHOW_MS + animMs);
   return true;
@@ -1975,7 +1977,7 @@ function waveNext(r, g) {
 
 // 연결 점검: 잠든 기기·끊긴 와이파이처럼 조용히 죽은 소켓을 찾아 정리해요 (그대로 두면 그 사람 차례에서 모두가 멈춰 있어요). 프록시의 유휴 연결 종료도 막아줘요.
 const HEARTBEAT_MS = 20000;
-setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);
+setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; c.drops = 0; try { c.ping(); } catch (e) {} }), HEARTBEAT_MS);   // drops: 도배로 버린 메시지 수는 20초마다 0으로 (예전엔 접속 내내 쌓여서 오래 하면 끊길 수 있었어요)
 // ===== 랭크전: 홈의 '랭크전' → 내 티어에 맞는 AI 와 1:1 방을 바로 만들어요 → 15초 탱크 고르기 → 자동 시작 (사람과의 랭크전은 없어요) =====
 const RANK_PICK = 15000;
 function rankBotLevel(acc) {   // 배치고사 중에는 판마다 난이도가 달라요 (1판 쉬움 · 2판 보통 · 3판 어려움 · 4판 엑스퍼트 · 5판 인세인) / 랭크전 AI 난이도: 아이언·스틸 쉬움 · 골드·코발트 보통 · 다이아 어려움 · 오닉스 엑스퍼트 · 인페르노 이상 인세인

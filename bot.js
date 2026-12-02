@@ -25,7 +25,7 @@ module.exports = function (X) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const gauss = () => { let u = 0; for (let k = 0; k < 4; k++) u += Math.random(); return (u - 2) * 1.73; };   // 평균 0, 표준편차 ≈ 1
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const later = (g, ms, fn) => { const t = setTimeout(() => { g.bt.delete(t); fn(); }, ms); g.bt.add(t); return t; };
+  const later = (g, ms, fn) => { const t = setTimeout(() => { g.bt.delete(t); try { fn(); } catch (e) { console.error('bot error', e); g.botBusy = false; } }, ms); g.bt.add(t); return t; };   // 계산이 여러 틱으로 나뉘어서, 중간에 오류가 나도 AI 가 멈추지 않게 (botBusy 를 풀면 안전장치가 다시 차례를 시작해요)
   const clearBots = g => { if (g.bt) { g.bt.forEach(clearTimeout); g.bt.clear(); } };
   const live = (r, g) => !r.dead && r.game === g && g.winner === -1;
 
@@ -157,9 +157,12 @@ module.exports = function (X) {
       if (tops.every(t => Math.abs(t.a - c.a) >= aS * 3 || Math.abs(t.pw - c.pw) >= pS * 3)) tops.push(c);
     }
     let best = cands[0];
-    if (!o.fast) for (const t of tops) for (let a = t.a - aS; a <= t.a + aS; a += fs) for (let pw = Math.max(10, t.pw - pS); pw <= Math.min(100, t.pw + pS); pw += fs) {
-      if (a < 0 || a > 180) continue;
-      const c = ev(a, pw); if (c.key > best.key) best = c;
+    // 촘촘하게 훑기: 예전엔 유망한 곳마다 ±격자를 0.25~0.5 간격으로 한꺼번에(수천 번) 쏴 봐서 서버가 몇 초씩 멈췄어요 (그동안 다른 사람 연결이 끊긴 것처럼 보였어요)
+    //   → 1 간격으로 훑고, 가장 좋은 곳 주변만 다시 fs 간격으로 좁혀요 (결과는 거의 같고 계산은 1/4 정도)
+    if (!o.fast) {
+      const scan = (c0, ra, rp, st) => { let b2 = c0; for (let a = c0.a - ra; a <= c0.a + ra + 1e-9; a += st) for (let pw = Math.max(10, c0.pw - rp); pw <= Math.min(100, c0.pw + rp) + 1e-9; pw += st) { if (a < 0 || a > 180) continue; const c = ev(a, pw); if (c.key > b2.key) b2 = c; } return b2; };
+      for (const t of tops) { const c = scan(t, aS, pS, 1); if (c.key > best.key) best = c; }
+      if (fs < 1) best = scan(best, 1, 1, fs);
     }
     if (o.fine && !o.fast) for (let a = best.a - .3; a <= best.a + .3; a += .05) for (let pw = Math.max(10, best.pw - .4); pw <= Math.min(100, best.pw + .4); pw += .05) {   // 최종 미세 조정
       if (a < 0 || a > 180) continue;
@@ -277,20 +280,22 @@ module.exports = function (X) {
     }
     return xs;
   }
-  function chooseSpot(r, g, i, lv, cur) {
+  // 자리 후보를 한 곳씩 '다른 틱'에서 재 봐요 (한꺼번에 계산하면 서버가 몇 초씩 멈춰서 다른 사람 연결이 끊긴 것처럼 보였어요) · cb(x | null) · 그사이 판이 바뀌면 cb(undefined)
+  function chooseSpot(r, g, i, lv, cur, ok, cb) {
+    const ret = v => { cb(v); };
     const p = g.players[i], icy = onIce(g, p), maxSteps = Math.floor(g.fuel / (STEP * (icy ? ICE_FUEL : 1)));
-    if (maxSteps < 3) return null;
+    if (maxSteps < 3) return ret(null);
     const foes = foesOf(g, i), nearest = foes.map(k => g.players[k]).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-    if (!nearest) return null;
+    if (!nearest) return ret(null);
     const toward = Math.sign(nearest.x - p.x) || 1;
     const paths = { [toward]: walkPath(g, i, toward, maxSteps), [-toward]: walkPath(g, i, -toward, maxSteps) };
     const out = cur.score <= 0 && Math.abs(nearest.x - p.x) > 700;   // 지금 자리에선 아무도 못 맞혀요 → 사거리 밖이면 일단 다가가요
     const approach = frac => { const path = paths[toward]; return path.length ? path[Math.min(path.length - 1, Math.max(0, Math.round(path.length * frac) - 1))] : null; };
     if (lv.aug === 0) {   // 쉬움: 사거리 밖이면 느긋하게 다가가고, 아니면 가끔 어슬렁어슬렁 (방향은 가끔 틀려요)
-      if (out) return approach(rnd(.4, .8));
-      if (Math.random() > lv.moveP) return null;
+      if (out) return ret(approach(rnd(.4, .8)));
+      if (Math.random() > lv.moveP) return ret(null);
       const dir = Math.random() < .75 ? toward : -toward, path = paths[dir];
-      return path.length ? path[Math.min(path.length - 1, Math.floor(path.length * rnd(.2, .6)))] : null;
+      return ret(path.length ? path[Math.min(path.length - 1, Math.floor(path.length * rnd(.2, .6)))] : null);
     }
     const cands = [];   // [x] 후보: 양쪽으로 1/3 · 2/3 · 끝 (엑스퍼트는 1/5 간격)
     [toward, -toward].forEach(dir => { const path = paths[dir]; if (!path.length) return; (lv.fine ? [.2, .4, .6, .8, 1] : [.34, .67, 1]).forEach(f => cands.push(path[Math.min(path.length - 1, Math.round(path.length * f) - 1 < 0 ? 0 : Math.round(path.length * f) - 1)])); });
@@ -299,23 +304,36 @@ module.exports = function (X) {
       uniq.sort(() => Math.random() - .5);
     } else uniq.sort((a, b) => Math.abs(a - nearest.x) - Math.abs(b - nearest.x));
     let best = null;
-    const scored = [];
-    for (const cx of uniq.slice(0, lv.spots)) {
-      const x0 = p.x; p.x = cx;
+    const scored = [], list = uniq.slice(0, lv.spots);
+    const risk = x => { const x0 = p.x; p.x = x; try { return threatAt(g, i); } finally { p.x = x0; } };
+    const finish = () => {
+      if (lv.danger && scored.length) {   // 엑스퍼트: 공격 점수가 높은 후보 3곳(+현재 자리)만 '적의 반격 위험'을 빼서 다시 비교해요 (이것도 한 곳씩 다른 틱에서)
+        const tops = scored.sort((a, b) => b.score - a.score).slice(0, 3);
+        let curTotal = null, k = 0; best = null;
+        const rs = () => {
+          if (!ok()) return cb(undefined);
+          if (curTotal == null) curTotal = cur.score - lv.danger * risk(p.x);
+          else if (k < tops.length) { const c = tops[k++], t = c.score - lv.danger * risk(c.x); if (!best || t > best.total) best = { x: c.x, score: c.score, total: t }; }
+          if (k < tops.length) return later(g, 0, rs);
+          if (best && best.total > curTotal + 3) return ret(best.x);
+          return ret(out ? approach(1) : null);
+        };
+        return later(g, 0, rs);
+      }
+      if (best && best.score > cur.score + 4) return ret(best.x);
+      return ret(out ? approach(lv === LEVELS.hard ? 1 : .85) : null);   // 어느 자리에서도 못 맞히면 적 쪽으로 최대한(보통은 조금 덜) 다가가요
+    };
+    let k = 0;
+    const step = () => {
+      if (!ok()) return cb(undefined);
+      if (k >= list.length) return finish();
+      const cx = list[k++], x0 = p.x; p.x = cx;
       let pl; try { pl = planAt(r, g, i, lv, true); } finally { p.x = x0; }
       scored.push({ x: cx, score: pl.score });
       if (!best || pl.score > best.score) best = { x: cx, score: pl.score };
-    }
-    if (lv.danger && scored.length) {   // 엑스퍼트: 공격 점수가 높은 후보 3곳(+현재 자리)만 '적의 반격 위험'을 빼서 다시 비교해요
-      const risk = x => { const x0 = p.x; p.x = x; try { return threatAt(g, i); } finally { p.x = x0; } };
-      const curTotal = cur.score - lv.danger * risk(p.x);
-      best = null;
-      scored.sort((a, b) => b.score - a.score).slice(0, 3).forEach(c => { const t = c.score - lv.danger * risk(c.x); if (!best || t > best.total) best = { x: c.x, score: c.score, total: t }; });
-      if (best && best.total > curTotal + 3) return best.x;
-      return out ? approach(1) : null;
-    }
-    if (best && best.score > cur.score + 4) return best.x;
-    return out ? approach(lv === LEVELS.hard ? 1 : .85) : null;   // 어느 자리에서도 못 맞히면 적 쪽으로 최대한(보통은 조금 덜) 다가가요
+      later(g, 0, step);
+    };
+    step();
   }
   // 내 자리(p.x)가 적에게 얼마나 위험한가: 살아 있는 적마다 '기본탄'으로 나를 가장 가깝게 맞히는 조준을 거친 격자로 찾아 피해량을 어림해요
   function threatAt(g, i) {
@@ -361,26 +379,32 @@ module.exports = function (X) {
     }
     const cur = planAt(r, g, i, lv, false);
     const good = nominal(g, i) * .55;
-    let spot = null;
     const needMove = cur.score < good || (lv === LEVELS.hard && cur.score < nominal(g, i) * .9) || (lv.fine && cur.score < Math.max(lv.kill, nominal(g, i) * 1.1));   // 엑스퍼트: 처치(점수에 kill 보너스 포함)할 수 있는 샷이 아니면 항상 더 좋은 자리를 찾아봐요
-    if (g.fuel > 0 && p.tank !== 'explosive' && needMove) spot = chooseSpot(r, g, i, lv, cur);
-    if (spot == null) { if (cur.smode != null) p.elem = cur.smode; done(); doFire(r, i, ...fireArgs(noisy(cur, lv))); return; }   // 분열탄: 다른 자리를 재 보느라 바뀐 모드를 지금 자리 계획대로 되돌려요
-    // 이동한 뒤 새 자리에서 다시 조준해요
-    const dir = Math.sign(spot - p.x) || 1;
-    const tick = () => {
+    const fireHere = () => { if (cur.smode != null) p.elem = cur.smode; done(); doFire(r, i, ...fireArgs(noisy(cur, lv))); };   // 분열탄: 다른 자리를 재 보느라 바뀐 모드를 지금 자리 기준으로
+    if (!(g.fuel > 0 && p.tank !== 'explosive' && needMove)) return fireHere();
+    later(g, 0, () => {   // 자리 고르기는 다음 틱부터 (한 번에 몰아서 계산하지 않게)
       if (!ok()) return done();
-      const icy = onIce(g, p);
-      if (Math.abs(spot - p.x) < STEP * .5 || !doMove(r, i, dir)) {
-        later(g, 350, () => {
+      chooseSpot(r, g, i, lv, cur, ok, spot => {
+        if (spot === undefined || !ok()) return done();   // 그사이 판이 바뀌었어요
+        if (spot == null) return fireHere();
+        // 이동한 뒤 새 자리에서 다시 조준해요
+        const dir = Math.sign(spot - p.x) || 1;
+        const tick = () => {
           if (!ok()) return done();
-          const pl = planAt(r, g, i, lv, false);
-          done(); doFire(r, i, ...fireArgs(noisy(pl, lv)));
-        });
-        return;
-      }
-      later(g, icy ? ICE_GAP + 10 : 38, tick);
-    };
-    tick();
+          const icy = onIce(g, p);
+          if (Math.abs(spot - p.x) < STEP * .5 || !doMove(r, i, dir)) {
+            later(g, 350, () => {
+              if (!ok()) return done();
+              const pl = planAt(r, g, i, lv, false);
+              done(); doFire(r, i, ...fireArgs(noisy(pl, lv)));
+            });
+            return;
+          }
+          later(g, icy ? ICE_GAP + 10 : 38, tick);
+        };
+        tick();
+      });
+    });
   }
   const fireArgs = pl => [pl.angle, pl.power];
 
