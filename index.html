@@ -949,6 +949,34 @@
   @keyframes vspin{to{transform:rotate(360deg)}}
   @keyframes vpop{0%{transform:scale(.6)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
   @keyframes vfall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(calc(112 * var(--vh,1vh))) rotate(var(--r))}}
+
+  /* ---------- 🌊 웨이브 클리어: 파동 + 사선 띠 + 큰 숫자 + 다음 웨이브 게이지 ---------- */
+  #wclr{position:absolute;inset:0;z-index:13;pointer-events:none;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;overflow:hidden;font-family:'Noto Sans KR',system-ui,sans-serif}
+  #wclr[hidden]{display:none}
+  #wclr .wf{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(120,255,225,.85),rgba(40,200,255,.25) 40%,transparent 70%);opacity:0;animation:wcflash .7s ease-out both}
+  #wclr .wb{position:absolute;left:-10%;right:-10%;top:50%;height:calc(34 * var(--vh,1vh));margin-top:calc(-17 * var(--vh,1vh));transform:skewY(-6deg) scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,rgba(0,14,34,0),rgba(0,18,40,.78) 18%,rgba(0,18,40,.78) 82%,rgba(0,14,34,0));border-top:2px solid rgba(90,255,220,.7);border-bottom:2px solid rgba(90,255,220,.7);box-shadow:0 0 30px rgba(60,230,210,.35);animation:wcband .55s .05s cubic-bezier(.2,.9,.2,1) both,wcbandout .5s 3.9s ease-in forwards}
+  #wclr .wr{position:absolute;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:4px solid #6dffe0;box-shadow:0 0 24px #34e6c8,inset 0 0 24px #34e6c8;opacity:0;animation:wcring 1.5s var(--d) ease-out both}
+  #wclr .ws i{position:absolute;left:50%;top:50%;width:6px;height:calc(var(--l) * 1px);margin:0;background:linear-gradient(#fff,#58f5d6 60%,transparent);border-radius:3px;transform-origin:50% 0;opacity:0;animation:wcspark 1.1s var(--d) ease-out both}
+  #wclr .wt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #wclr .wt small{font:700 clamp(12px,calc(2.8 * var(--vh,1vh)),18px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.5em;color:#a8fff0;text-shadow:0 0 12px #1ec8b0;opacity:0;animation:dsmall .5s .35s ease both}
+  #wclr .wn{display:flex;align-items:baseline;gap:.12em;font:900 clamp(64px,calc(22 * var(--vh,1vh)),150px)/1 'Chakra Petch','Noto Sans KR',sans-serif;opacity:0;animation:wcnum .7s .25s cubic-bezier(.2,1.4,.3,1) both}
+  #wclr .wn em{font-style:normal;background:linear-gradient(#fff,#8bfff0 50%,#26c9ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(60,255,220,.9)) drop-shadow(0 6px 0 #04415a)}
+  #wclr .wn span{font-size:.32em;letter-spacing:.14em;color:#d8fff8;text-shadow:0 0 14px #1ec8b0,0 3px 0 #04415a}
+  #wclr .wk{font:900 clamp(20px,calc(5.4 * var(--vh,1vh)),40px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.3em;padding:.3em .9em;border:3px solid #6dffe0;color:#6dffe0;text-shadow:0 0 10px #34e6c8;box-shadow:0 0 16px rgba(52,230,200,.55),inset 0 0 12px rgba(52,230,200,.35);transform:rotate(-4deg);opacity:0;animation:wcstamp .45s .85s cubic-bezier(.2,.9,.2,1) both}
+  #wclr .wv{font-size:clamp(13px,calc(2.8 * var(--vh,1vh)),19px);color:#e4fffa;text-shadow:0 2px 8px #000;opacity:0;animation:dsmall .5s 1.2s ease both;max-width:86vw}
+  #wclr .wg{width:min(70vw,420px);height:8px;margin-top:8px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;opacity:0;animation:dsmall .4s 1.3s ease both}
+  #wclr .wg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26c9ff,#6dffe0);box-shadow:0 0 12px #34e6c8;animation:wcgauge 2.6s 1.3s linear forwards}
+  #wclr .wx{font:700 clamp(11px,calc(2.4 * var(--vh,1vh)),15px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.3em;color:#8ff5e0;opacity:0;animation:dsmall .4s 1.3s ease both}
+  #wclr .wt{animation:wcout .5s 3.9s ease-in forwards}
+  @keyframes wcflash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+  @keyframes wcband{from{transform:skewY(-6deg) scaleX(0)}to{transform:skewY(-6deg) scaleX(1)}}
+  @keyframes wcbandout{to{transform:skewY(-6deg) scaleX(0);transform-origin:100% 50%}}
+  @keyframes wcring{0%{opacity:.95;transform:scale(.1)}100%{opacity:0;transform:scale(7)}}
+  @keyframes wcspark{0%{opacity:0;transform:rotate(var(--a)) translateY(2vmin)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--t) * 1vmin))}}
+  @keyframes wcnum{0%{opacity:0;transform:scale(2.6) rotate(-8deg);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+  @keyframes wcstamp{0%{opacity:0;transform:rotate(-4deg) scale(2.4)}100%{opacity:1;transform:rotate(-4deg) scale(1)}}
+  @keyframes wcgauge{to{width:100%}}
+  @keyframes wcout{to{opacity:0;transform:translateY(-14px)}}
   /* ---------- 카오스 서든데스: 강제 증강 룰렛 ---------- */
   #chaos{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:'Noto Sans KR',system-ui,sans-serif;color:#fff}
   #chaos[hidden]{display:none}
@@ -1455,6 +1483,7 @@
     <div id="abot"><div id="aown"></div><div id="apl"></div></div></div>
   <div id="champ" hidden><div class="cbg"></div><div class="cspot l"></div><div class="cspot r"></div><div class="chalo"></div><div class="cring" style="--k:0"></div><div class="cring" style="--k:1"></div><div class="cring" style="--k:2"></div><div class="cdust"></div><div class="ccf"></div><div class="fws"></div><div class="cbox"><div class="cav"><span class="ccr">👑</span><div class="cio"></div></div><div class="cword"></div><div class="cline"></div><div class="cname"></div><div class="csub"></div></div><div class="cflash"></div></div>
   <div id="victory" hidden><div class="vv"></div><div class="vr"><i style="--x:16%;--a:-15deg;--sd:2.6s"></i><i style="--x:50%;--a:0deg;--sd:3.1s"></i><i style="--x:84%;--a:15deg;--sd:2.3s"></i></div><div class="cf"></div><div class="vt"><small>VICTORY</small><b>승리</b><span class="vs"></span></div></div>
+  <div id="wclr" hidden><div class="wf"></div><div class="wb"></div><div class="wr" style="--d:.05s"></div><div class="wr" style="--d:.25s"></div><div class="wr" style="--d:.45s"></div><div class="ws"></div><div class="wt"><small>CLEARED</small><div class="wn"><span>WAVE</span><em></em></div><div class="wk">CLEAR</div><div class="wv"></div><div class="wg"><i></i></div><div class="wx"></div></div></div>
   <div id="bop" hidden><div class="bpb"><div class="bph"><div><h3 id="bpt">🏅 SET 2 탱크 선택</h3><p id="bpp">앞 세트에서 쓴 탱크는 🔒 다시 못 써요 · 시간 안에 안 고르면 남은 탱크 중 랜덤</p></div><div class="bptm"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle id="bpring" cx="20" cy="20" r="17"/></svg><b id="bpn">15</b></div></div><div class="bpm"><div id="bpg"></div><aside id="bpsd"><div id="bpsv"></div><button id="bpok" hidden>편성 확정</button></aside></div><div class="bpf"><span id="bpme"></span><span id="bpst"></span></div></div></div>
   <div id="supp" hidden><div class="spb">
     <div class="sph"><span class="spi">📦</span><div><h3 id="spt">보급탄 획득!</h3><p id="spp"></p></div><button class="spx" aria-label="닫기">✕</button></div>
@@ -1560,7 +1589,7 @@ const aims = [90, 90, 90, 90], my = { angle: 90, power: 50 };
 const TEAMC = ['#3d8bff', '#ff3b5c'], TEAMN = ['A팀', 'B팀'];   // 팀전에서는 팀 색으로 통일해요
 function TM(o) { return !!o && (o.mode === 'team' || !!o.team); }   // 팀전인지: 팀전 모드이거나, BO5 · 드래프트 · 카오스에서 팀전을 켠 방
 const pc = i => (st && TM(st) && st.teams && st.teams[i] != null ? TEAMC[st.teams[i]] : COLORS[i]);
-const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄과 같음(17) · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 9/16/27/42 · 조준 중 화면(시야) 이동 불가'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '전기탄이 떨어진 자리 좁은 범위 안의 적은 감전 피해 14 · 감전된 탱크에서 가장 가까운 다른 탱크(나 제외)로 전기가 흘러 피해 8을 더 줘요 · 1대1이면 흘러갈 상대가 없어서 대신 하늘에서 번개가 내리쳐 피해 8을 더 줘요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 18'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 200)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 50(고정)으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['cactus', '캑터스', '동그란 선인장 탄을 쏴요 · 폭발 피해 14 · 맞은 탱크에는 선인장이 박혀서 3차례 동안 자기 차례가 올 때마다 가시 피해 5 (가시로는 쓰러지지 않아요) · 다시 맞히면 박힌 차례가 처음부터 다시 세져요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
+const TANKS = [['basic', '기본탄', '균형 잡힌 포탄 · 정통으로 6발 맞으면 파괴'], ['incendiary', '소이탄', '착탄 지점이 3초간 불타요 · 불 위의 탱크는 0.5초마다 2 피해'], ['cluster', '집속탄', '작은 포탄 8발을 한 번에 · 흩어져 날아가요'], ['homing', '유도탄', '가까운 적을 추적 · 30% 불발 · 약한 피해'], ['heavy', '광폭탄', '크고 무거운 포탄 · 느리고 사거리 70% · 피해 약 2배(38) · 폭발 면적 6배'], ['pierce', '관통탄', '드릴탄이 땅을 파고 뚫고 지나가 바로 공격 · 피해는 기본탄과 같음(17) · 맞은 적은 드릴로 2씩 3번 더 드르륵 갈아요 · 피격 범위가 넓어요'], ['laser', '레이저', '직선으로 날아가며 벽·맵 경계에 4번 반사 · 파워 무관 · 기본 피해 15, 튕길 때마다 +4 (최대 31) · 판정이 넓어요 · 화면을 드래그해 적을 찾을 수 있어요'], ['carpet', '융단 폭격', '가벼운 신호탄을 던져요(피해 없음) · 땅에서 조금 구르며 붉은 연기와 빛이 피어나고 · 잠시 뒤 위에서 미사일 3발이 수직으로 떨어져요 · 미사일 1발당 정통 20 · 스치면 13 피해'], ['bumper', '범퍼', '탱탱볼처럼 2번 튀며 좌우로 2개씩 쪼개져요 · 직격 20 · 한 번 튄 탄 12 · 가장 작은 탄 8'], ['sniper', '스나이퍼', '작고 가벼운 저격탄 · 중력을 거의 안 받아 곧고 빠르게 날아가요 · 탄이 작아 맞추기 어렵지만 · 직격 50(체력의 절반) 피해'], ['rail', '레일건', '최소 1번 충전해야 발사 가능 · 최대 3번 충전(턴 소모)할수록 사거리·범위·피해 UP · 벽을 관통하는 직선 빔 · 쏘면 충전 초기화 · 피해 8/13/21/32 · 조준 중 화면(시야) 이동 불가'], ['gravity', '중력탄', '광폭탄과 같은 사거리 · 떨어진 곳에 블랙홀 생성 · 범위 안의 탱크는 끌려와 폭파 피해 16'], ['electro', '일렉트로', '전기탄이 떨어진 자리 좁은 범위 안의 적은 감전 피해 14 · 감전된 탱크에서 가장 가까운 다른 탱크(나 제외)로 전기가 흘러 피해 8을 더 줘요 · 1대1이면 흘러갈 상대가 없어서 대신 하늘에서 번개가 내리쳐 피해 8을 더 줘요'], ['grinder', '그라인더', '포탄이 땅에 닿으면 톱니바퀴가 3초 동안 땅을 타고 앞으로 굴러가요 · 닿아 있는 동안 0.1초마다 3 피해(탱크당 최대 6번) · 높은 벽도 타고 올라가요'], ['frost', '냉각탄', '얼음 포탄 · 맞은 자리 주변 바닥이 3턴간 얼어요 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동할 수 없어요(조준·발사는 가능) · 얼음 바닥 위에서는 이동이 느려지고 연료를 2배로 써요 · 피해 18'], ['vampire', '흡혈탄', '기본탄과 같은 피해(17) · 적에게 입힌 피해의 절반만큼 내 체력을 회복해요 · 맞히지 못하면 회복도 없어요'], ['water', '물폭탄', '맞은 자리에 물폭탄이 터져 주변에 반원형 물 범위(반경 180)가 3턴간 남아요 · 물 범위 안의 탱크가 포탄을 쏘면 50% 확률로 불발 · 피해 26'], ['shadow', '섀도우', '까만 포탄 · 착탄 자리에 어둠 영역이 4턴간 남아요 · 영역 안에 들어간 탱크는 시야가 가려져 화면이 까맣게 되고 자기 탱크만 보여요 · 밖에서는 영역 안의 탱크가 테두리만 보여요 · 피해 24'], ['explosive', '고폭탄', '바퀴가 없어 이동 불가(연료 0) · 대신 사거리가 맵 전체를 덮어요 · 피해 40 · 폭발도 더 커요'], ['intercept', '요격탄', '탄은 기본탄과 같아서 평소처럼 쏠 수 있어요 · 2턴마다(첫 차례 · 3번째 · 5번째…) 있는 자리에 요격 터렛을 설치해요 · 터렛은 다음 설치 때까지 남고, 적 포탄이 터렛 범위에 들어오면 50% 확률로 격추해요'], ['plasma', '플라즈마', '조준한 방향으로 15° 부채꼴 광역 플라즈마를 뿜어요 · 파워 무관 · 사거리가 맵 끝까지 닿지만 멀리서 맞을수록 피해가 줄어요 (가까이 34 → 맵 맨 끝 4) · 범위 안의 적을 모두 맞혀요 · 지형에 가려진 적은 맞지 않아요'], ['echo', '에코', '조준한 방향으로 30° 부채꼴 음파를 쏴요 · 파워 무관 · 플라즈마처럼 범위 안의 적을 모두 맞히지만 사거리가 더 짧고(약 2520) 멀수록 약해져요 (가장 가까이 28 → 사거리 끝 6) · 음파라서 벽(지형)을 그대로 통과해요'], ['element', '엘리먼트', '버튼 하나로 🔥불→💧물→🪨흙→🌪️바람을 돌려 골라 쏴요 · 🔥화염구 직격 30 + 양옆 불꽃 파편 · 💧해일탄 16 + 주변 적을 옆으로 밀어내요 · 🪨대지탄 18 + 땅 대신 흙더미가 솟아요 · 🌪️돌풍탄 22 · 바람 무시 · 착탄 지점에 회오리가 생겨 안에 있는 탱크가 공중에 떠요 (이동 불가 · 걷히면 추락 피해)'], ['splitter', '분열탄', '버튼(E)으로 두 모드를 바꿔 쏴요 · 💥분열: 3초 뒤 터지며 작은 탄 6발이 주변으로 흩어져 떨어져요 (폭발 16 + 작은 탄 각 8) · 🎇파열: 깜빡이며 날아가다 2.5초 뒤 큰 폭발 + 작은 탄 10발이 사방(360°)으로 쏘아져 나가요 (큰 폭발 20 + 작은 탄 각 6 · 맵 양끝 벽에 튕겨요) · 두 모드 모두 시간 전에는 땅에 닿아도 튕기고, 적 탱크에 닿으면 바로 터져요'], ['phoenix', '피닉스', '한 번 쓰러져도 부활해요 (딱 1회) · 부활하면 체력 50(고정)으로 일어나 화염탄(착탄 지점이 3초간 불타요 · 피해 ×1.5)을 쏴요 · 부활 전에는 기본탄을 써요'], ['cactus', '캑터스', '동그란 선인장 탄을 쏴요 · 폭발 피해 14 · 맞은 탱크에는 선인장이 박혀서 3차례 동안 자기 차례가 올 때마다 가시 피해 5 (가시로는 쓰러지지 않아요) · 다시 맞히면 박힌 차례가 처음부터 다시 세져요'], ['random', '랜덤', '게임이 시작될 때 탱크 종류가 무작위로 정해져요 · 누가 뭘 골랐는지는 그때까지 비밀']];
 const TN = Object.fromEntries(TANKS.map(t => [t[0], t[1]])); TN.burster = '파열탄'; TN.teleport = '텔레포트탄';   // 텔레포트탄: 보급에서만 나와요   // 파열탄: 분열탄의 두 번째 모드 (에스컬레이션에서도 나와요)
 const ZERO_NO_TANKS = ['plasma', 'echo', 'rail', 'homing'];   // 제로 포인트에서 못 쓰는 탱크 (서버와 같아요)
 const BURST_SEC = 2.5;   // 파열탄이 터지기까지 걸리는 시간(초) — 서버(server.js)의 BURST_SEC 와 같아야 해요
@@ -1569,7 +1598,7 @@ TN.escalation = '에스컬레이션';
 const ESC_DESC = '에스컬레이션 모드 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 어떤 탄이 나갈지는 발사하는 순간 정해져요(레일건·요격탄 제외) · 탱크는 고를 수 없고 조준 점선도 없어요';
 const PLASMA_HALF = 7.5 * Math.PI / 180, PLASMA_RANGE = Math.ceil(Math.hypot(FMAP.W, FMAP.H)), PLASMA_MIN = 4 / 34;   // 플라즈마: 부채꼴 반각(총 15°) / 사거리(px) / 최대 사거리에서의 피해 비율 (서버 PLASMA_* 와 같은 값)
 const ECHO_HALF = 15 * Math.PI / 180, ECHO_RANGE = 2520, ECHO_MIN = 6 / 28;   // 에코: 부채꼴 반각(총 30°) / 사거리(px) / 사거리 끝에서의 피해 비율 (서버 ECHO_* 와 같은 값)
-const RAIL_LEN = [1500, 2200, 3000, 4200], RAIL_WF = [1, 1.4, 1.9, 2.6], RAIL_MAX = 3, RAIL_AIM_MIN = -45;   // 레일건 충전 단계별 사거리(px) / 빔 반폭 배율(×탱크 피격 반경) — 서버(server.js RAIL_LV)와 같아야 해요
+const RAIL_LEN = [1300, 1900, 2600, 3600], RAIL_WF = [1, 1.4, 1.9, 2.6], RAIL_MAX = 3, RAIL_AIM_MIN = -45;   // 레일건 충전 단계별 사거리(px) / 빔 반폭 배율(×탱크 피격 반경) — 서버(server.js RAIL_LV)와 같아야 해요
 
 const ls = {
   get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -2041,7 +2070,7 @@ function renderRoom() {
   $('pcount').textContent = `${cnt} / 6`;
   $('psub').textContent = nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
-    $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 웨이브를 클리어할 때마다 증강을 하나 고르고(맞아서 받는 증강은 없어요) 체력을 조금 회복해요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
+    $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 순서 정하기는 첫 웨이브에서만 해요 (선공/후공이 끝까지 유지돼요) · 웨이브를 클리어할 때마다 증강을 하나 고르고(맞아서 받는 증강은 없어요) 체력을 조금 회복해요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
   $('vs').hidden = !team;
   const box = $('cards'), tc = [0, 1].map(k => filled.filter(i => st.teams[i] === k));
   if (!team) {
@@ -5320,7 +5349,18 @@ function renderAugPop() {
 }
 $('augbtn').onclick = () => { $('augp').hidden = false; renderAugPop(); };
 
-function hideVictory() { const v = $('victory'); if (v) v.hidden = true; }
+function hideVictory() { const v = $('victory'); if (v) v.hidden = true; hideWaveClear(); }
+function hideWaveClear() { const v = $('wclr'); if (v) v.hidden = true; }
+function showWaveClear(n, sub) {   // 🌊 웨이브 클리어 연출: 청록 파동 + 사선 띠 + 큰 웨이브 숫자 + CLEAR 도장 + 다음 웨이브 게이지
+  hideDefeat(); hideVictory(); SFX.win(); BGM.play('win');
+  const v = $('wclr');
+  v.querySelector('.wn em').textContent = n; v.querySelector('.wv').textContent = sub || ''; v.querySelector('.wx').textContent = `NEXT ▸ WAVE ${n + 1}`;
+  v.querySelector('.ws').innerHTML = Array.from({ length: 28 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 28 + Math.random() * 8)}deg;--l:${14 + Math.random() * 30};--t:${22 + Math.random() * 26};--d:${(.1 + Math.random() * .35).toFixed(2)}s"></i>`).join('');
+  v.hidden = true; void v.offsetWidth; v.hidden = false;
+  FX.flash = Math.max(FX.flash, .3);
+  setTimeout(() => { if (!v.hidden) v.hidden = true; }, 4600);
+}
+
 function showVictory(sub, small = 'VICTORY', big = '승리') {
   hideDefeat(); SFX.win(); BGM.play('win');
   $('victory').querySelector('small').textContent = small; $('victory').querySelector('.vt b').textContent = big;
@@ -6375,7 +6415,7 @@ function checkEndFx(m) {   // 게임이 끝난 상태를 처음 받았을 때: �
   const nmOf = i => m.players[i] ? (i === me ? '나' : m.players[i].name) : '?';
   if (m.wv) {   // 🌊 웨이브 서바이벌: 웨이브 클리어 → 다음 웨이브로 / 내가 쓰러지면 기록 저장 (패배 화면은 killTank 가 보여줘요)
     const done = m.wv.clear ? m.wv.n : m.wv.n - 1; waveSaveBest(done);
-    if (m.wv.clear) showVictory(`잠시 후 웨이브 ${m.wv.n + 1} · 클리어 보상으로 증강을 하나 고르고 체력을 조금 회복해요`, `WAVE ${m.wv.n}`, '웨이브 클리어');
+    if (m.wv.clear) showWaveClear(m.wv.n, '클리어 보상으로 증강을 하나 고르고 체력을 조금 회복해요');
     return;
   }
   if (m.bo && m.bo.win !== undefined) {   // BO5: 세트가 끝났어요

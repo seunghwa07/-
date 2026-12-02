@@ -140,10 +140,10 @@ const SLOW_ANIM = { heavy: .6, gravity: .6, explosive: EXPL_SPEED };   // 고폭
 // ----- 레일건: 충전(턴 소모) → 직선 관통 빔. 충전 단계(0~3)가 클수록 사거리·굵기(범위)·피해가 커져요. 쏘면 충전은 0으로 초기화 -----
 const RAIL_MAX = 3;
 const RAIL_LV = [   // 단계별: dmg 피해 / len 사거리(px) / wid 빔 반폭=피격 범위(px)
-  { dmg: 9, len: 1500, wid: HIT_R * 1.0 },
-  { dmg: 16, len: 2200, wid: HIT_R * 1.4 },
-  { dmg: 27, len: 3000, wid: HIT_R * 1.9 },
-  { dmg: 42, len: 4200, wid: HIT_R * 2.6 },
+  { dmg: 8, len: 1300, wid: HIT_R * 1.0 },
+  { dmg: 13, len: 1900, wid: HIT_R * 1.4 },
+  { dmg: 21, len: 2600, wid: HIT_R * 1.9 },
+  { dmg: 32, len: 3600, wid: HIT_R * 2.6 },
 ];
 const RAIL_AIM_MIN = -45;       // 레일건은 수평보다 아래(-45°~225°)로도 조준할 수 있어요: 낮은 골짜기의 적도 곧은 빔으로 맞춰야 하니까요
 const RAIL_CHARGE_MS = 1300;   // 충전 연출 시간 (이 뒤에 턴이 넘어가요)
@@ -178,7 +178,7 @@ const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q
 const SHADOW_LIFT = 0.6;   // 어둠 영역 중심을 땅에서 반경의 60% 만큼 위로 올려요 (땅속에 박혀 보이지 않게)
 const CACTUS_TICK = 5, CACTUS_TURNS = 3;   // 🌵 캑터스: 선인장이 박힌 탱크가 자기 차례를 시작할 때마다 받는 가시 피해 / 박혀 있는 차례 수
 const SHADOW_R = 200, SHADOW_TURNS = 4;   // 섀도우: 어둠 영역 반경(px) / 남아 있는 차례 수 — 영역 안은 지형과 다른 탱크가 안 보이고 자기 탱크만 보여요 (화면 연출이라 서버는 위치만 기억해요)
-const WATER_R = 200, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
+const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
 const inWater = (g, i) => { const q = g.players[i]; return (g.water || []).some(z => !isAlly(g, z.by, i) && Math.hypot(q.x - z.x, tankY(g, q) - z.y) < z.r); };
 // 요격탄: 자기 차례를 ICPT_EVERY 번 맞을 때마다(첫 차례 · 3번째 · 5번째…) 그 자리에 요격 터렛을 설치해요. 터렛은 다음 설치 때까지 필드에 남고, 새로 설치하면 이전 것은 사라져요. 탄은 기본탄과 같아서 평소처럼 쏠 수 있어요.
 // 적이 쏜 포탄이 터렛 범위(ICPT_R) 안에 들어오면 그중 한 발에 대해 요격을 시도하고(포탄 한 번에 한 번), 성공 확률은 ICPT_P 예요. 터렛은 몇 번이든 쓸 수 있어요.
@@ -406,6 +406,15 @@ function newGame(r) {
   g.crate = null; g.crateSeq = 0; g.supN = 0;   // 보급 상자   // 튕김 링 (2~3개)
   g.turn = g.players.findIndex(p => p.on);
   g.fuel = fuelOf(g, g.turn);
+  if (r.wave && r.wave.n > 1 && r.wave.first != null) {   // 🌊 웨이브 서바이벌 2웨이브부터: 순서 정하기는 건너뛰고 첫 웨이브의 선공/후공을 그대로 유지해요
+    const hi = g.players.findIndex((p, i) => p.on && !isBot(r, i)), bots = g.players.map((p, i) => (p.on && i !== hi ? i : -1)).filter(i => i >= 0);
+    g.order = r.wave.first ? [hi, ...bots] : [...bots, hi];
+    g.phase = 'intro'; g.busy = true; g.oshots = {}; g.target = null; g.om = null; g.wind = rndWind();
+    g.turn = g.order[0]; g.fuel = fuelOf(g, g.turn);
+    g.orderGoAt = g.orderEnd = Date.now(); g.bt = new Set();
+    g.orderTimer = setTimeout(() => { if (r.game === g && g.phase === 'intro') { endBusy(g); startAugment(r, g); } }, ORDER_GO);   // 등장 연출이 끝나면 증강 선택
+    return;
+  }
   // 순서 정하기: 사람마다 '자기만의 맵'에서, 사람마다 '같은 거리'에 서 있는 목표물을 동시에 한 발씩 쏴요. 목표물에 가장 가깝게 맞힌 순서대로 차례가 정해져요
   g.phase = 'order'; g.order = null; g.oshots = {}; g.target = null;
   buildOrderMaps(r, g);
@@ -953,7 +962,11 @@ function burnTick(r, g) {
   g.fires = g.fires.filter(f => now < f.endsAt);
   if (g.fires.length !== n) changed = true;
   if (died) {   // 화상으로 누군가 쓰러졌어요: 승패/차례를 다시 계산해서 전체 상태를 보내요
-    if (!checkEnd(r) && !g.busy && g.players[g.turn].hp <= 0) advance(r, g.turn);
+    const idle = !g.busy && g.phase === 'play';   // 포탄이 날아가는 중이 아닐 때 (날아가는 중이면 포탄이 끝나고 resolveShot 이 처리해요)
+    if (!checkEnd(r)) {
+      if (!g.busy && g.players[g.turn].hp <= 0) advance(r, g.turn);
+      if (idle && startSwap(r, g, 'turn')) return;   // 드래프트: 불길(장판 도트딜)로 탱크가 파괴되면 바로 다음 탱크 선택 화면으로 넘어가요
+    }
     toRoom(r, snapshot(r)); BOT.turn(r, g);
   } else if (changed) toRoom(r, { type: 'burn', hp: g.players.map(p => p.hp), fires: fireList(g) });
 }
@@ -1065,6 +1078,7 @@ function resolveOrder(r, g) {
   const bullSort = (a, b) => g.bullTotal[a.i] - g.bullTotal[b.i] || g.bullBest[a.i] - g.bullBest[b.i] || a.tb - b.tb;   // 합계 → 가장 가깝게 맞힌 한 발 순
   const bullLast = g.mode === 'bull' && g.bullRound >= BULL_ROUNDS, shown = bullLast ? [...res].sort(bullSort) : rank;   // 마지막 라운드의 순위 카드는 합계 순서로 보여줘요
   g.order = rank.map(e => e.i);
+  if (r.wave && r.wave.first == null && g.order.length) r.wave.first = !isBot(r, g.order[0]);   // 🌊 웨이브 서바이벌: 첫 순서 정하기에서 내가 선공이었는지 기억해요 (이후 웨이브는 그대로 유지)
   g.turn = g.order[0] ?? g.turn; g.wind = rndWind(); g.fuel = fuelOf(g, g.turn);
   g.busy = true; g.orderBusy = true;
   const ms = Math.max(0, ...res.filter(e => e.path).map(e => SHOT_MS(e.path.length))) + 4800;   // 포탄 비행 + 결과 카드 시간
@@ -1201,6 +1215,7 @@ function finishAugment(r, g) {
   toRoom(r, snapshot(r));
   if (mid && startMid(r, g)) return;   // 아직 못 받은 선택권이 남았으면 이어서 한 번 더
   if (g.crateOwed && g.crateOwed.length) { const k = g.crateOwed.shift(); if (g.players[k] && g.players[k].on && g.players[k].hp > 0) { g.crateFuel = g.fuel; startAugment(r, g, [k], 'crate'); return; } }   // 미뤄 둔 보급 증강
+  if (startSwap(r, g, 'turn')) return;   // 드래프트: 증강을 고르는 동안 불길로 탱크가 파괴됐다면 이어서 탱크 선택
   toRoom(r, turnMsg(g)); BOT.turn(r, g);
 }
 
@@ -1504,15 +1519,15 @@ function fireKind(r, shooter, angle, power, kind) {
     shells = Array.from({ length: Math.round(CLUSTER_N * g.players[shooter].mods.shells) }, () =>
       flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), kind));
   } else if (kind === 'homing') {   // 유도탄: 듀얼 증강이면 2발(각 피해 70%) · 발마다 따로 30% 불발
-    const n = g.players[shooter].mods.dual ? 2 : 1;
+    const n = Math.max(1, Math.min(4, g.players[shooter].mods.dual | 0)), dm = FAUG.DUAL_MUL[n] || 1;   // 듀얼 단계에 따라 2~4발
     shells = Array.from({ length: n }, (_, k) => {
-      const ang = n > 1 ? Math.min(180, Math.max(0, angle + (k ? -3 : 3))) : angle;   // 두 발이 살짝 벌어져 나가요
+      const ang = n > 1 ? Math.min(180, Math.max(0, angle + ((n - 1) / 2 - k) * 6)) : angle;   // 여러 발이 살짝씩 벌어져 나가요
       let s;
       if (Math.random() < DUD * g.players[shooter].mods.dud) {   // 불발: 날아가다 떨어져 사라져요
         s = flight(g, shooter, ang, power, 'basic');
         s.path = s.path.slice(0, Math.max(3, Math.floor(s.path.length * (.35 + Math.random() * .4)))); s.impact = null; s.dudShell = true;
       } else s = flight(g, shooter, ang, power, 'homing', false, k);   // 두 번째 탄은 두 번째로 가까운 적 (적이 하나면 같은 적)
-      if (n > 1) s.mul = .7;
+      if (n > 1) s.mul = dm;
       return s;
     });
     dud = shells.every(s => s.dudShell);
@@ -1825,7 +1840,7 @@ function waveBots(r) {   // 이번 웨이브의 AI 로 자리를 새로 채워�
 function waveReset(r) {   // 한 번의 도전이 끝났어요: 대기실로 돌아가면 1웨이브부터 다시 해요
   const W = r.wave, hi = r.slots.findIndex(s => s && !s.bot);
   if (hi >= 0 && W.orig) r.slots[hi].tank = W.orig;   // 랜덤으로 골랐던 탱크는 다시 '랜덤'으로
-  W.n = 1; W.carry = null; W.orig = null; waveBots(r);
+  W.n = 1; W.carry = null; W.orig = null; W.first = null; waveBots(r);
 }
 function waveCarry(q, c) {   // 지난 웨이브의 증강 · 체력을 이어받아요
   q.aug = c.aug.slice(); q.mods = FAUG.calc(q.aug);
@@ -2039,7 +2054,7 @@ wss.on('connection', (ws, req) => {
       join(ws, nr, name, icon);
     } else if (m.type === 'solo' && !r) {   // 솔로 모드: 나 + AI 1~5명 (개인전)
       const code = newCode();
-      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true, tut: !!m.tutorial, wave: m.wave && !m.tutorial ? { n: 1, best: 0, carry: null, orig: null } : null };   // tut: 튜토리얼 연습 방 (AI 1명 · 로비 없이 바로 시작 · 점수 없음)
+      const nr = { code, slots: Array(MAX).fill(null), mapId: 0, mode: 'ffa', game: null, solo: true, tut: !!m.tutorial, wave: m.wave && !m.tutorial ? { n: 1, best: 0, carry: null, orig: null, first: null } : null };   // tut: 튜토리얼 연습 방 (AI 1명 · 로비 없이 바로 시작 · 점수 없음)
       rooms.set(code, nr);
       nr.hb = setInterval(() => { if (nr.game) BOT.turn(nr, nr.game); }, 800);   // 안전장치: 훅을 놓쳐도 AI 차례가 멈추지 않게
       ws.room = nr;
@@ -2104,7 +2119,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
       if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
       r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
-      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
+      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.first = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
       if (teamRoom(r)) {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });
