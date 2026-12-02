@@ -2042,7 +2042,7 @@ function renderRoom() {
     box.style.cssText = 'flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px';
     box.innerHTML = st.names.map((n, i) => n ? slotCard(i, COLORS[i], 0) : emptyCard(0, false, i)).join('');
   } else {
-    const rows = Math.max(2, tc[0].length, tc[1].length), dense = rows > 2 ? 2 : 1;
+    const rows = Math.max(3, tc[0].length, tc[1].length), dense = 2;   // 최대 6명 → 팀당 최소 3자리 (3 vs 3)
     box.style.cssText = 'flex:1;min-height:0;display:flex;align-items:stretch;gap:0';
     box.innerHTML = tc.map((m, k) => `<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;margin:${k ? '0 0 0 38px' : '0 38px 0 0'}">
       <div style="display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 18px;border-radius:14px;background:${hexA(TEAMC[k], .14)};border:1px solid ${TEAMC[k]}">
