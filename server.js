@@ -332,6 +332,13 @@ function nextTurn(g, from) {   // 순서 정하기로 정해진 차례(g.order)�
 const EDGE = [300, 800, 1300];   // 맵 끝에서 안쪽으로 떨어진 거리 (EDGE[0] = 가장자리 여백)
 function spawnXs(r) {
   const xs = [], ids = r.slots.map((s, i) => (s ? i : -1)).filter(i => i >= 0), n = ids.length;
+  if (r.wave) {   // 🌊 웨이브 서바이벌: AI 는 한 팀이라 모두 같은 쪽 끝에 모여 시작하고, 사람은 반대쪽 끝에서 시작해요 (왼쪽/오른쪽은 매번 랜덤)
+    const flip = Math.random() < .5, SP = 450;   // SP: 같은 편끼리 떨어진 간격(px)
+    ids.filter(i => !r.slots[i].bot).forEach((i, k) => { xs[i] = EDGE[0] + k * SP; });
+    ids.filter(i => r.slots[i].bot).forEach((i, k) => { xs[i] = W - EDGE[0] - k * SP; });
+    if (flip) ids.forEach(i => { xs[i] = W - xs[i]; });
+    return xs;
+  }
   if (n <= 2) {
     const used = [0, 0];
     ids.forEach((i, k) => {
@@ -655,7 +662,7 @@ function crater(g, cx, cy, rad) {
 
 // 직격(DIRECT 이내)은 전체 피해, 멀어질수록 줄어들어 최소 25%
 const dmgAt = (base, d, reach, direct = DIRECT) => d >= reach ? 0 : d <= direct ? base : Math.max(Math.round(base * .25), Math.round(base * (1 - (d - direct) / (reach - direct))));
-const isAlly = (g, a, b) => !!g.team && a !== b && g.players[a].team === g.players[b].team;
+const isAlly = (g, a, b) => a !== b && (g.team ? g.players[a].team === g.players[b].team : !!(g.wv && g.players[a] && g.players[b] && g.players[a].fragile && g.players[b].fragile));   // 🌊 웨이브 서바이벌: AI 끼리는 같은 팀이라 서로 맞히지 않고 사람만 노려요
 const tankY = (g, q) => g.terrain[q.x] - 10 * TS - liftOf(g, q);   // 회오리에 떠 있으면 그만큼 위에 있어요 (맞는 높이도 같이 올라가요)
 const liftOf = (g, q) => {   // 🌪️ 이 탱크가 지금 회오리 안이라 공중에 떠 있으면 떠오른 높이(px), 아니면 0
   const tn = g.tornado; if (!tn || !tn.length || q.hp <= 0) return 0;
