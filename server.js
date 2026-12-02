@@ -1926,12 +1926,17 @@ const BOT = require('./bot.js')({ FMAP, FAUG, SHELL, flight, laserFlight, plasma
   W, STEP, MAX_CLIMB, HIT_R, DIRECT, GRAV_R, GRAV_DMG, SNIPER_HIT, PIERCE_HIT, FIRE_R, FROST_R, WATER_R, CARPET_SPREAD, CARPET_GRAZE, ICE_FUEL, ICE_GAP,
   doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx });
 const LEVELS = BOT.LEVELS;
-const botName = (slot, level) => `AI${slot + 1} ${LEVELS[level].label}`;   // 이름은 최대 8자
+const botName = (slot, level) => level;   // AI 이름 = 난이도 영어 이름 (easy · normal · hard · expert · insane · impossible)
+function nameBots(r) {   // 같은 난이도 AI 가 여럿이면 두 번째부터 번호를 붙여요 (insane · insane 2 · insane 3)
+  const seen = {};
+  r.slots.forEach(sl => { if (!sl || !sl.bot) return; const n = (seen[sl.level] = (seen[sl.level] || 0) + 1); sl.name = n > 1 ? `${sl.level} ${n}` : sl.level; });
+}
 function addBot(r, level) {   // 빈 자리에 AI 를 앉혀요 (난이도를 모르면 보통)
   const i = r.slots.indexOf(null); if (i < 0) return;
   const lv = LEVELS[level] ? level : 'normal', used = r.slots.filter(Boolean).map(s => s.icon), pool = ICONS.filter(c => !used.includes(c));
   const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
   r.slots[i] = { ws: null, bot: true, level: lv, name: botName(i, lv), icon: (pool.length ? pool : ICONS)[Math.floor(Math.random() * (pool.length || ICONS.length))], team: t0 <= t1 ? 0 : 1, tank: 'random' };
+  nameBots(r);
 }
 
 // ===== 웨이브 서바이벌 (솔로 전용) =====
@@ -2212,7 +2217,7 @@ wss.on('connection', (ws, req) => {
       const sl = r.slots[m.slot | 0];
       if (m.op === 'add') { if (r.slots.includes(null)) addBot(r, m.level); }
       else if (sl && sl.bot && m.op === 'del') r.slots[m.slot | 0] = null;
-      else if (sl && sl.bot && m.op === 'level' && LEVELS[m.level]) { sl.level = m.level; sl.name = botName(m.slot | 0, m.level); }
+      else if (sl && sl.bot && m.op === 'level' && LEVELS[m.level]) { sl.level = m.level; nameBots(r); }
       else if (sl && sl.bot && m.op === 'tank' && isTank(m.kind) && sl.level !== 'impossible') { if (!tankOk(r.mode, m.kind)) return send(ws, { type: 'error', msg: ZERO_TANK_MSG }); sl.tank = m.kind; }
       else return;
       toRoom(r, roomMsg(r));
@@ -2246,7 +2251,7 @@ wss.on('connection', (ws, req) => {
       const g = r.game, now = Date.now();
       if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== ws.slot || g.frozen || g.fuel <= 0) return;
       const icy = onIce(g, g.players[ws.slot]);   // 얼음 위에서는 이동이 느려지고 연료를 더 써요
-      if (now - (ws.lastMove || 0) < (icy ? ICE_GAP : 30)) return;
+      if (now - (ws.lastMove || 0) < (icy ? ICE_GAP : 24)) return;   // 화면은 32ms 마다 보내요 (네트워크가 들쭉날쭉해도 걸음을 버리지 않게 여유를 둬요)
       ws.lastMove = now;
       doMove(r, ws.slot, m.dir > 0 ? 1 : m.dir < 0 ? -1 : 0);
     } else if (r && m.type === 'ofire') {   // 순서 정하기: 각자 동시에 조준을 확정해요 (모두 확정하거나 시간이 끝나면 한꺼번에 발사)

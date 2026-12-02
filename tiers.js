@@ -8,8 +8,8 @@ const APEX_RP = 2400, APEX_I = 8, PLACEMENT = 5;
 // 배치고사 5판: 판마다 상대 AI 의 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인). 이기면 그 판의 점수(rp)를 얻고 지면 0점이에요.
 //   5판을 모두 이기면 100+200+300+400+500 = 1500 RP → 오닉스 I 에서 시작해요. bot: 상대 AI 에게 보여줄 티어 점수 (표시용)
 const PLACE = [
-  { lv: 'easy', label: '쉬움', rp: 100, bot: 150 }, { lv: 'normal', label: '보통', rp: 200, bot: 750 }, { lv: 'hard', label: '어려움', rp: 300, bot: 1350 },
-  { lv: 'expert', label: '엑스퍼트', rp: 400, bot: 1650 }, { lv: 'insane', label: '인세인', rp: 500, bot: 2000 },
+  { lv: 'easy', label: 'easy', rp: 100, bot: 150 }, { lv: 'normal', label: 'normal', rp: 200, bot: 750 }, { lv: 'hard', label: 'hard', rp: 300, bot: 1350 },
+  { lv: 'expert', label: 'expert', rp: 400, bot: 1650 }, { lv: 'insane', label: 'insane', rp: 500, bot: 2000 },
 ];
 const ROMAN = ['', 'I', 'II', 'III'];
 

@@ -486,6 +486,7 @@
     color:var(--ac2);font-size:11px;font-weight:600;letter-spacing:.14em;white-space:nowrap;pointer-events:none}
   #mv{left:var(--m);width:var(--mw);height:var(--hh);--k:calc(var(--hh) * .62)}
   #am{right:var(--m);width:var(--aw);height:calc(var(--aw) * .866);--k:calc(var(--aw) * .2)}  /* 정육각형 비율 그대로: 높이 = 폭 × √3/2 */
+  #amdeg{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);z-index:2;pointer-events:none;font:700 calc(var(--aw) * .09)/1 'Chakra Petch',sans-serif;color:#fff;letter-spacing:.04em;text-shadow:0 0 8px rgba(93,255,176,.8),0 1px 2px #000}   /* 조준 조이스틱 안: '조준' 글자 위에 지금 각도 */
   #am::after{top:auto;bottom:12%;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:10px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:.32em}
 
   /* 연료: 이동 패널 아래쪽의 가는 게이지 (노브가 움직이는 범위와 같은 길이) */
@@ -1550,7 +1551,7 @@
   <div id="wind" data-lv="0"><span class="wi">🌬️</span><div id="wgauge"><u class="wmid"></u><div id="wfill"></div></div><div class="wnum"><b id="wt">0</b><small>m/s</small><i id="wdir">➜</i></div></div>
   <div id="mv" class="pad" data-l="이동"><div class="glass"></div><svg id="fuelsvg" class="fuelsvg" viewBox="0 0 230 100" preserveAspectRatio="none"><defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="58" y1="0" x2="172" y2="0"><stop offset="0" stop-color="#d9ff3d"/><stop offset="1" stop-color="#2ff0a0"/></linearGradient></defs><path class="ftrack" d="M 58 90 L 172 90" pathLength="100"/><path id="fuelf" d="M 58 90 L 172 90" pathLength="100" stroke="url(#fg)" stroke-dasharray="0 100"/></svg><i class="ar l"></i><i class="ar r"></i><div class="knob"></div></div>
   <div id="rd"></div>
-  <div id="am" class="pad" data-l="조준"><div class="glass"></div><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
+  <div id="am" class="pad" data-l="조준"><div class="glass"></div><b id="amdeg">45°</b><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
   <button id="fire"><svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><b>발사</b></button>
   <button id="elem" hidden title="원소 바꾸기 (E)"><span class="ei">🔥</span><b>불</b><span class="ed"><i></i><i></i><i></i><i></i></span></button>
   <button id="sup" hidden title="보급탄 사용 / 해제 (Q)"><span class="si">📦</span><b>보급탄</b><small id="supn"></small></button>
@@ -1948,7 +1949,7 @@ function onMsg(m) {
 // ---------- 메뉴 ----------
 $('create').onclick = () => act({ type: 'create', ...profile() });
 // ---------- 솔로 모드 ----------
-const LV = { easy: ['쉬움', '#5dffb0', '조준이 거칠고 바람을 잘 못 읽어요 · 처음 해보거나 연습할 때'], normal: ['보통', '#ffd23a', '꽤 정확하게 쏘고 위치도 잡아요 · 바람을 대체로 읽어요'], hard: ['어려움', '#ff5a6a', '거의 정확한 조준 · 바람까지 계산하고 좋은 자리를 찾아 약한 적부터 노려요'], expert: ['엑스퍼트', '#c04dff', '오차 거의 0 · 촘촘한 탐색 · 반격 위험까지 따져 자리를 잡고 다친 적을 끝까지 물고 늘어져요'], insane: ['인세인', '#ff3fa4', '엑스퍼트보다 더 정밀한 조준 · 더 빨리 판단하고 약한 적을 집요하게 노려요 · 탱크는 마음대로 써요'], impossible: ['임파서블', '#ff2d55', '엑스퍼트와 같은 실력 · 대신 스나이퍼나 레이저만 써서 맵 어디서든 정확하게 꽂아요'] };
+const LV = { easy: ['easy', '#5dffb0', '조준이 거칠고 바람을 잘 못 읽어요 · 처음 해보거나 연습할 때'], normal: ['normal', '#ffd23a', '꽤 정확하게 쏘고 위치도 잡아요 · 바람을 대체로 읽어요'], hard: ['hard', '#ff5a6a', '거의 정확한 조준 · 바람까지 계산하고 좋은 자리를 찾아 약한 적부터 노려요'], expert: ['expert', '#c04dff', '오차 거의 0 · 촘촘한 탐색 · 반격 위험까지 따져 자리를 잡고 다친 적을 끝까지 물고 늘어져요'], insane: ['insane', '#ff3fa4', 'expert보다 더 정밀한 조준 · 더 빨리 판단하고 약한 적을 집요하게 노려요 · 탱크는 마음대로 써요'], impossible: ['impossible', '#ff2d55', 'expert와 같은 실력 · 대신 스나이퍼나 레이저만 써서 맵 어디서든 정확하게 꽂아요'] };
 let soloLv = LV[ls.get('soloLv')] ? ls.get('soloLv') : 'normal', soloN = Math.min(5, Math.max(1, +ls.get('soloN') || 1)), soloWave = ls.get('soloWave') === '1';   // soloWave: 🌊 웨이브 서바이벌
 function paintSolo() {
   $('swave').className = 'opt' + (soloWave ? ' on' : ''); $('sdiff').style.display = soloWave ? 'none' : ''; $('scrow').style.display = soloWave ? 'none' : 'flex';   // 웨이브에서는 AI 수 · 난이도가 웨이브에 맞춰 자동으로 정해져요
@@ -2106,8 +2107,8 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
       ${ctl ? `<span style="margin-left:auto;display:flex;gap:6px;flex:none"><button class="bt" data-bl="${i}" title="난이도 바꾸기">난이도 ▸ ${LV[({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'insane', insane: 'impossible', impossible: 'easy' })[bl]][0]}</button><button class="bt x" data-bd="${i}" title="AI 내보내기" aria-label="AI 내보내기">✕</button></span>` : ''}
     </div>
     <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center">${tankSvg(170, 116, TANKC[k] || col, k)}</div>
-    <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <span style="font-size:26px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm}</span>
+    <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:${n && n.length > 5 ? 'wrap' : 'nowrap'}">
+      <span style="font-size:${!n || n.length <= 5 ? 26 : 22}px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;${n && n.length > 5 ? 'flex-basis:100%' : ''}">${nm}</span>
       ${ctl ? `<button data-bt="${i}" title="눌러서 탱크 바꾸기" style="cursor:pointer">${tankChip(tn + ' ▸', acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}</button>` : tankChip(tn, acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}
     </div>${kickBtn(i, 0)}</div>`;
   const t = st.teams[i], can = mine || me === st.host, dense = team === 2;
@@ -2116,7 +2117,7 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
     ${tankSvg(dense ? 100 : 140, 0, col, k, 'position:relative;flex-shrink:0')}
     <div style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:${dense ? 4 : 8}px">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        <span style="font-size:${dense ? 20 : 24}px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm}</span>
+        <span style="font-size:${(dense ? 20 : 24) - (n && n.length > 8 ? 6 : n && n.length > 5 ? 3 : 0)}px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm}</span>
         ${mine ? `<span style="font-size:13px;font-weight:900;color:#04061a;background:${col};padding:2px 10px;border-radius:999px;flex:none">나</span>` : ''}
         ${host ? `<span style="color:#ffd23a;display:flex;flex:none">${CROWN(18)}</span>` : ''}
         ${rdyChip(i)}
@@ -2217,7 +2218,7 @@ function renderRoom() {
     $('start').hidden = true; $('mtabs').style.display = 'none';
     $('rmsg').textContent = `🏆 랭크전 · ${Math.max(0, Math.ceil((st.rankAt - Date.now()) / 1000))}초 뒤 자동으로 시작해요 · 탱크를 골라 두세요 (맵은 무작위)`;
   } else if (st.rated && !solo) $('rmsg').textContent += ' · 🏆 티어 점수가 걸린 판이에요';
-  else if (st.rated && solo) $('rmsg').textContent += ' · 🏆 어려움 이상이라 티어 점수가 걸려요';
+  else if (st.rated && solo) $('rmsg').textContent += ' · 🏆 hard 이상이라 티어 점수가 걸려요';
 }
 setInterval(() => { if (st && st.type === 'room' && st.ranked && !$('room').hidden) renderRoom(); }, 1000);   // 랭크전 자동 시작까지 남은 초
 $('mffa').onclick = () => sendMsg({ type: 'mode', mode: 'ffa' });
@@ -2547,7 +2548,7 @@ function applyJoy() {   // 내 탱크 종류가 바뀔 때만 다시 칠해요
 let mvDir = 0;
 makePad($('mv'), (dx, dy, Rm) => { mvDir = dx > Rm * 0.3 ? 1 : dx < -Rm * 0.3 ? -1 : 0; }, true, { horiz: true, rm: p => p.offsetHeight * 0.46 });
 let kbDir = 0;   // 키보드 A/D 이동 방향
-setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phase !== 'order' ? -d0 : d0; if (d && canAct() && st.fuel > 0) sendMsg({ type: 'move', dir: d }); else if (d && canAct() && st.players[me]) SFX.sputter(st.players[me].x); }, 40);   // 연료가 없으면 털털털   // 저주 '거꾸로 조작'
+setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phase !== 'order' ? -d0 : d0; if (d && canAct() && st.fuel > 0) sendMsg({ type: 'move', dir: d }); else if (d && canAct() && st.players[me]) SFX.sputter(st.players[me].x); }, 32);   // 탱크 이동: 32ms 마다 한 걸음 (예전 40ms → 약 25% 빠르게)   // 연료가 없으면 털털털   // 저주 '거꾸로 조작'
 
 // 조준: 방향 = 각도(0~180°), 당긴 거리 = 파워. 놓아도 값은 유지돼요.
 const modsMemo = new Map();
@@ -2587,6 +2588,7 @@ function setPower(p, user) {
 function placeAim() {
   const pad = $('am'), d = pad.offsetWidth * 0.27, a = my.angle * Math.PI / 180;
   pad.querySelector('.knob').style.transform = `translate(${Math.cos(a) * d}px,${-Math.sin(a) * d}px)`;
+  const dg = Math.round(my.angle) + '°'; if ($('amdeg').textContent !== dg) $('amdeg').textContent = dg;
   setBeam();
 }
 function setBeam() {
@@ -6264,7 +6266,7 @@ const closeSet = () => { $('setp').hidden = true; };
 // ===== 티어 안내 팝업 (홈 화면 '🏅 티어' 버튼 · 프로필 카드의 티어 배지) =====
 function paintTierInfo() {
   const cur = account ? tierOfRp(account.rp) : null, placing = account && (account.placed | 0) < 5;
-  const AI = ['쉬움', '쉬움', '보통', '보통', '어려움', '엑스퍼트', '인세인', '인세인', '인세인'];
+  const AI = ['easy', 'easy', 'normal', 'normal', 'hard', 'expert', 'insane', 'insane', 'insane'];
   const rows = TIER_LIST.map((tl, i) => {
     const apex = tl.key === 'apex', lo = i * 300, on = cur && cur.i === i && !placing;
     return `<div class="row${on ? ' cur' : ''}${apex ? ' apexrow' : ''}" style="--tc:${tl.col}">${emblemSvg(tl.key, apex ? 0 : 3, 34, { mini: true })}
@@ -6275,7 +6277,7 @@ function paintTierInfo() {
     const t = cur, pct = t.i === 8 ? 100 : Math.round((account.rp - t.lo));
     me = `<div class="me" style="--tc:${placing ? '#8fa8ff' : t.col}">${emblemSvg(t.key, t.div, 58, { mini: true })}<div class="mi">
       <b>${placing ? '배치고사 ' + (account.placed | 0) + '/5' : t.lh}${t.i === 8 && myRank ? ' #' + myRank : ''}</b>
-      <span>${account.rp | 0} RP${placing ? ' · 5판 모두 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인)' : t.i < 8 ? ' · 다음 단계까지 ' + (t.hi - account.rp) + ' RP' : ' · 최고 티어'}</span>
+      <span>${account.rp | 0} RP${placing ? ' · 5판 모두 난이도가 달라요 (easy → normal → hard → expert → insane)' : t.i < 8 ? ' · 다음 단계까지 ' + (t.hi - account.rp) + ' RP' : ' · 최고 티어'}</span>
       <div class="bar"><i style="width:${placing ? (account.placed | 0) * 20 : pct}%"></i></div></div></div>`;
   }
   const g = TIER_LIST[2];
@@ -6291,7 +6293,7 @@ function paintTierInfo() {
     <h5>점수 얻는 법</h5>
     <ul>
       <li><i>🏆</i><span><b>랭크전</b> · 내 티어에 맞춘 AI와 1:1 · 이기면 <span class="p">+25</span>, 지면 <span class="m">−20</span></span></li>
-      <li><i>🤖</i><span><b>AI 솔로</b> (어려움 이상) · 얻는 점수 × 어려움 0.6 · 엑스퍼트 0.8 · 인세인 0.9 · 임파서블 1 · 져도 점수가 깎이지 않아요 · 점수 상한은 없어요</span></li>
+      <li><i>🤖</i><span><b>AI 솔로</b> (hard 이상) · 얻는 점수 × hard 0.6 · expert 0.8 · insane 0.9 · impossible 1 · 져도 점수가 깎이지 않아요 · 점수 상한은 없어요</span></li>
     </ul>
     </div><div class="col"><h5>추가 점수</h5><ul>
       <li><i>💥</i><span><b>파괴 보너스</b> · 한 대 부술 때마다 <span class="p">+2</span> (최대 +6)</span></li>
@@ -6299,7 +6301,7 @@ function paintTierInfo() {
     </ul>
     <h5>보호 규칙</h5>
     <ul>
-      <li><i>🎯</i><span><b>배치고사 5판</b> · 랭크전에서 판마다 AI 난이도가 달라요 (쉬움 → 보통 → 어려움 → 엑스퍼트 → 인세인) · 이기면 100 · 200 · 300 · 400 · 500 RP, 지면 0 · 모두 이기면 오닉스 I 에서 시작해요 · 배치 중에는 AI 솔로로 점수를 받을 수 없어요</span></li>
+      <li><i>🎯</i><span><b>배치고사 5판</b> · 랭크전에서 판마다 AI 난이도가 달라요 (easy → normal → hard → expert → insane) · 이기면 100 · 200 · 300 · 400 · 500 RP, 지면 0 · 모두 이기면 오닉스 I 에서 시작해요 · 배치 중에는 AI 솔로로 점수를 받을 수 없어요</span></li>
       <li><i>🛡️</i><span><b>강등 보호</b> · 단계가 내려가기 전 <b>2판</b>, 티어가 내려가기 전 <b>3판</b>은 그 자리에서 버텨요</span></li>
       <li><i>🔰</i><span><b>아이언</b>은 잃는 점수 절반, <b>스틸</b>은 ×0.75</span></li>
     </ul>
