@@ -5,6 +5,7 @@ const FMAP = require('./maps.js');
 const FAUG = require('./augments.js');
 const ACC = require('./accounts.js');
 const TIERS = require('./tiers.js');
+const TSTAT = require('./tankstats.js');   // 모드별 탱크 승률 통계
 
 const path = require('path');
 const crypto = require('crypto');
@@ -55,6 +56,8 @@ const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'l
 const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element' && k !== 'phoenix').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
 const BO_WIN = 3;
 const isBoMode = m => m === 'bo3' || m === 'banpick';   // 세트제 모드 (BO5 · BO5 밴픽)
+const TEAMABLE = ['bo3', 'squad', 'chaos'];   // 방장이 '팀전'을 켤 수 있는 모드 (BO5 · 드래프트 · 카오스) — 규칙은 그대로, A팀 vs B팀으로 나뉘어요
+const teamRoom = r => r.mode === 'team' || (!!r.teamOn && TEAMABLE.includes(r.mode));
 const TWO_MODES = ['mirror', 'banpick'];   // 2명 전용 모드
 const BAN_MS = 12000, DRAFT_MS = 15000;   // 밴픽: 금지 탱크 고르는 시간 / 미러전 드래프트: 한 번 고르는 시간
 const SQ_PICK_MS = 25000, SQ_SWAP_MS = 15000, SQ_MIN = 2, SQ_MAX = 3;   // 드래프트(squad) 모드: 탱크 편성 시간 · 파괴된 뒤 다음 탱크 고르는 시간 · 편성 탱크 수
@@ -228,11 +231,11 @@ const host = r => r.slots.findIndex(Boolean);
 const toRoom = (r, m) => { r.slots.forEach(s => s && send(s.ws, m)); if (r.watch) r.watch.forEach(w => send(w, m)); };   // 토너먼트 경기방은 관전자(watch)에게도 보내요
 const slotRp = s => (!s ? null : s.bot ? (s.rankRp != null ? s.rankRp : null) : s.ws && s.ws.acc ? s.ws.acc.rp | 0 : null);   // 티어 표시용 점수 (랭크전 AI 는 내 티어에 맞춘 점수)
 const slotPl = s => (!s ? null : s.bot ? (s.rankRp != null ? 5 : null) : s.ws && s.ws.acc ? Math.min(5, s.ws.acc.placed | 0) : null);   // 배치고사 진행 (5 = 끝)
-const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament', priv: !!r.priv, ready: r.slots.map((s, i) => !!s && (s.bot || i === host(r) || !!s.ready)) });   // ready: 준비 완료 (AI · 방장은 늘 준비)   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
+const roomMsg = r => ({ type: 'room', code: r.code, host: host(r), mapId: r.mapId, mode: r.mode, team: teamRoom(r), solo: !!r.solo, bots: r.slots.map(s => (s && s.bot ? s.level : null)), teams: r.slots.map(s => s && s.team), tanks: r.slots.map(s => s && (FIXED_TANK[r.mode] || (r.mode === 'mirror' ? 'random' : tankOk(r.mode, s.tank) ? s.tank : 'random'))), names: r.slots.map(s => s && s.name), icons: r.slots.map(s => s && s.icon), rps: r.slots.map(slotRp), pls: r.slots.map(slotPl), ranked: !!r.ranked, rankAt: r.rankAt || 0, rated: !!rateKind(r, null) || r.mode === 'tournament', priv: !!r.priv, ready: r.slots.map((s, i) => !!s && (s.bot || i === host(r) || !!s.ready)) });   // ready: 준비 완료 (AI · 방장은 늘 준비)   // rps: 티어 표시용 점수 · ranked: 랭크전 방 · rankAt: 자동 시작 시각 · rated: 점수가 걸린 방
 const listMsg = () => ({
   type: 'rooms',
   rooms: [...rooms.values()].filter(r => !r.solo && !r.ranked && !r.priv).map(r => ({
-    code: r.code, count: count(r), map: r.mapId, mode: r.mode, host: r.slots[host(r)].name, playing: !!r.game || !!r.tour,
+    code: r.code, count: count(r), map: r.mapId, mode: r.mode, team: teamRoom(r), host: r.slots[host(r)].name, playing: !!r.game || !!r.tour,
   })),
 });
 const pushList = () => { const m = listMsg(); wss.clients.forEach(c => !c.room && send(c, m)); };
@@ -330,14 +333,14 @@ function spawnXs(r) {
   if (n <= 2) {
     const used = [0, 0];
     ids.forEach((i, k) => {
-      const side = r.mode === 'team' ? r.slots[i].team : k % 2, c = used[side]++;
+      const side = teamRoom(r) ? r.slots[i].team : k % 2, c = used[side]++;
       xs[i] = side === 0 ? EDGE[c] : W - EDGE[c];
     });
     return xs;
   }
   const pos = Array.from({ length: n }, (_, k) => Math.round(EDGE[0] + k * (W - 2 * EDGE[0]) / (n - 1)));
   let seq;
-  if (r.mode === 'team') {   // 같은 팀끼리 같은 쪽에 모여요: 한 팀이 왼쪽, 다른 팀이 오른쪽 (팀 안의 순서는 랜덤, 어느 팀이 왼쪽인지는 아래에서 랜덤)
+  if (teamRoom(r)) {   // 같은 팀끼리 같은 쪽에 모여요: 한 팀이 왼쪽, 다른 팀이 오른쪽 (팀 안의 순서는 랜덤, 어느 팀이 왼쪽인지는 아래에서 랜덤)
     const shuf = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
     seq = shuf(ids.filter(i => r.slots[i].team === 0)).concat(shuf(ids.filter(i => r.slots[i].team !== 0)));
   } else {
@@ -350,14 +353,14 @@ function spawnXs(r) {
 }
 
 // ===== 순서 정하기용 개인 맵 =====
-// 모두 다른 거리의 목표물을 받아요 (가까운 것부터 먼 것까지 고르게 나눠서 섞어요). 지형은 사람마다 따로 뽑고, 목표물은 쏘는 방향 앞쪽에 서요.
+// 모두 같은 거리의 목표물을 받아요 (거리는 매번 무작위로 하나만 뽑아요). 지형 · 방향은 사람마다 따로 뽑고, 목표물은 쏘는 방향 앞쪽에 서요.
 const ORDER_DIST = [800, 2400];   // 목표물까지의 거리 범위 (px)
 const ORDER_WIND = 5;              // 개인 맵의 바람 세기 한계 (거리가 달라서 바람이 너무 세면 운이 되어버려요)
 function buildOrderMaps(r, g) {
   const ids = g.players.map((p, i) => (p.on ? i : -1)).filter(i => i >= 0), n = ids.length;
   const shuf = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
-  const step = n > 1 ? (ORDER_DIST[1] - ORDER_DIST[0]) / (n - 1) : 0;
-  const dists = shuf(ids.map((_, k) => Math.round(n > 1 ? ORDER_DIST[0] + k * step + (k > 0 && k < n - 1 ? (Math.random() - .5) * step * .3 : 0) : (ORDER_DIST[0] + ORDER_DIST[1]) / 2)));
+  const sd = Math.round(ORDER_DIST[0] + Math.random() * (ORDER_DIST[1] - ORDER_DIST[0]));   // 모두 똑같은 거리 (한 명만 가깝고 한 명만 멀면 불공평해서 거리는 하나로 맞춰요)
+  const dists = ids.map(() => sd);
   const maps = shuf(Array.from({ length: FMAP.PUBLIC }, (_, k) => k));   // 사람마다 다른 맵 (6명 ≤ 12개라서 겹치지 않아요)
   g.om = [];
   const same = g.mode === 'bull' ? { d: Math.round(ORDER_DIST[0] + Math.random() * (ORDER_DIST[1] - ORDER_DIST[0])), dir: Math.random() < .5 ? 1 : -1, map: maps[0], p: Math.random() * 6, q: Math.random() * 6, wind: Math.round((Math.random() * 2 - 1) * ORDER_WIND), u: Math.random() } : null;   // 불스아이: 모두 똑같은 맵 · 거리 · 바람에서 겨뤄요
@@ -383,7 +386,7 @@ function newGame(r) {
   const map = FMAP.DUEL[r.mode] !== undefined ? FMAP.DUEL[r.mode] : r.mapId === RANDOM_MAP ? Math.floor(Math.random() * FMAP.PUBLIC) : r.mapId;
   const terr = FMAP.terrain(map, r.slots.map((sl, i) => (sl ? xs[i] : null)).filter(v => v != null));
   r.game = {
-    map, terrain: terr, walls: terr.walls || null, wind: rndWind(), winner: -1, mode: r.mode, winTeam: -1, fires: [], ice: [], water: [], tornado: [], dark: [], frozen: false, iceSeq: 0, waterSeq: 0, tornadoSeq: 0, darkSeq: 0,
+    map, terrain: terr, walls: terr.walls || null, wind: rndWind(), winner: -1, mode: r.mode, team: teamRoom(r), winTeam: -1, fires: [], ice: [], water: [], tornado: [], dark: [], frozen: false, iceSeq: 0, waterSeq: 0, tornadoSeq: 0, darkSeq: 0,
     players: SPAWN.map((sx, i) => ({ x: xs[i] ?? sx, hp: r.slots[i] ? 100 : 0, maxHp: 100, zero: r.mode === 'zero', charge: 0, mods: FAUG.calc([]), aug: [], lastHp: 100, lostFrac: 0, augTaken: 0, on: !!r.slots[i], team: r.slots[i] ? r.slots[i].team : 0, tank: r.slots[i] ? pickTank(r, i) : 'basic', name: r.slots[i] ? r.slots[i].name : '', icon: r.slots[i] ? r.slots[i].icon : '' })),
   };
   const g = r.game;
@@ -399,7 +402,7 @@ function newGame(r) {
   g.crate = null; g.crateSeq = 0; g.supN = 0;   // 보급 상자   // 튕김 링 (2~3개)
   g.turn = g.players.findIndex(p => p.on);
   g.fuel = fuelOf(g, g.turn);
-  // 순서 정하기: 사람마다 '자기만의 맵'에서, 사람마다 '다른 거리'에 서 있는 목표물을 동시에 한 발씩 쏴요. 목표물에 가장 가깝게 맞힌 순서대로 차례가 정해져요
+  // 순서 정하기: 사람마다 '자기만의 맵'에서, 사람마다 '같은 거리'에 서 있는 목표물을 동시에 한 발씩 쏴요. 목표물에 가장 가깝게 맞힌 순서대로 차례가 정해져요
   g.phase = 'order'; g.order = null; g.oshots = {}; g.target = null;
   buildOrderMaps(r, g);
   const ordMs = r.tut ? TUT_MS : ORDER_MS;   // 튜토리얼은 설명을 읽을 시간이 필요해서 제한시간이 길어요
@@ -415,7 +418,7 @@ function snapshot(r) {
     type: 'state', tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, fuelMax: fuelOf(g, g.turn),
     phase: g.phase, target: g.target, crate: crateOf(g), om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
-    teams: g.players.map(p => p.team),
+    team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
     players: g.players.map(p => ({ rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
@@ -510,7 +513,7 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
   g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; } });
   const a = alive(g);
   if (r.solo && !a.some(i => !isBot(r, i))) { /* 솔로: 내가 쓰러지면 AI 끼리 계속 싸우지 않고 바로 끝나요 */ }
-  else if (g.mode === 'team') {   // 팀전: 살아있는 팀이 하나 이하면 종료
+  else if (g.team) {   // 팀전: 살아있는 팀이 하나 이하면 종료
     const ts = new Set(a.map(i => g.players[i].team));
     if (ts.size > 1) return false;
     g.winTeam = ts.size ? [...ts][0] : -1;
@@ -520,16 +523,32 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
   finishGame(r, g, animMs);
   return true;
 }
+// 📊 탱크 승률 통계: 이번 판에 나온 탱크마다 이겼는지 졌는지를 모드별로 모아요 (튜토리얼 · 무승부 · 대진 정하기용 목표 맞추기는 빼요)
+function recordTankStats(r, g) {
+  if (r.tut || (g.tm && g.tm.seed) || g.winner === -2) return;
+  const mode = r.parent ? r.parent.mode : g.mode, base = mode === 'banpick' ? 'bo3' : mode, key = g.team && TEAMABLE.includes(base) ? base + 't' : base;   // 팀전으로 한 BO5 · 드래프트 · 카오스는 따로 세요 (bo3t · squadt · chaost)   // 토너먼트 1:1 경기는 토너먼트로 · 밴픽은 BO5 와 합쳐요
+  if (!TSTAT.MODES.includes(key)) return;
+  const ps = g.players.map((p, i) => ({ p, i })).filter(x => x.p.on);
+  if (ps.length < 2) return;
+  const entries = [];
+  ps.forEach(({ p, i }) => {
+    const win = g.team ? g.winTeam != null && g.winTeam >= 0 && p.team === g.winTeam : g.winner === i;
+    const tanks = base === 'squad' && p.sqAll ? [...new Set(p.sqAll)] : [p.tank];   // 드래프트: 편성한 탱크 모두에 한 판씩
+    tanks.forEach(t => { if (KINDS.includes(t)) entries.push({ tank: t, win }); });
+  });
+  TSTAT.record(key, entries, ps.every(({ i }) => r.slots[i] && !r.slots[i].bot));
+}
 function finishGame(r, g, animMs) {   // 승자가 정해진 뒤: 타이머 정리 → (BO5 는 스코어 반영) → 5초 뒤 대기실 / 다음 경기 / 다음 세트
   clearTimeout(g.orderTimer); clearTimeout(g.augTimer); clearTimeout(g.introTimer); BOT.clearBots(g);
-  if (!g.recorded) { g.recorded = true; rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
+  if (!g.recorded) { g.recorded = true; try { recordTankStats(r, g); } catch (e) { console.error('tankstats', e.message); } rateGame(r, g); if (r.ranked) { r.ranked = false; r.rankAt = 0; }   // 랭크전 한 판이 끝나면 일반 방이 돼요 (다시 하려면 홈에서 랭크전)
  r.slots.forEach((sl, i) => {   // 계정 기록: 판 수 · 승리 · 티어 점수
     if (!sl || sl.bot || r.tut || !sl.acc || !g.players[i] || !g.players[i].on) return;   // 튜토리얼 연습판은 전적에 넣지 않아요
-    const win = g.mode === 'team' ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
+    const win = g.team ? g.winTeam != null && g.winTeam >= 0 && g.players[i].team === g.winTeam : g.winner === i;
     ACC.record(sl.acc, { win }).then(a => { if (a && sl.ws && sl.ws.acc && sl.ws.acc.id === a.id) { sl.ws.acc = a; send(sl.ws, { type: 'account', acc: ACC.pub(a) }); } }).catch(e => console.error('record', e.message));
   }); }
   if (isBoMode(g.mode) && r.bo && !r.parent) {
-    if (g.winner >= 0) r.bo.score[g.winner]++;
+    if (g.team) { if (g.winTeam >= 0) g.players.forEach((p, i) => { if (p.on && p.team === g.winTeam) r.bo.score[i]++; }); }   // 팀전 BO5: 이긴 팀 모두가 1점씩 (한 팀의 점수 = 팀원 점수)
+    else if (g.winner >= 0) r.bo.score[g.winner]++;
     g.players.forEach((p, i) => { if (p.on && r.slots[i] && !r.bo.used[i].includes(p.tank)) r.bo.used[i].push(p.tank); });   // 이번 세트에 쓴 탱크는 다음 세트부터 못 써요
     const top = Math.max(...r.bo.score);
     g.bo = { score: r.bo.score.slice(), set: r.bo.set, need: BO_WIN, win: g.winner, done: top >= BO_WIN };
@@ -612,7 +631,7 @@ function crater(g, cx, cy, rad) {
 
 // 직격(DIRECT 이내)은 전체 피해, 멀어질수록 줄어들어 최소 25%
 const dmgAt = (base, d, reach, direct = DIRECT) => d >= reach ? 0 : d <= direct ? base : Math.max(Math.round(base * .25), Math.round(base * (1 - (d - direct) / (reach - direct))));
-const isAlly = (g, a, b) => g.mode === 'team' && a !== b && g.players[a].team === g.players[b].team;
+const isAlly = (g, a, b) => !!g.team && a !== b && g.players[a].team === g.players[b].team;
 const tankY = (g, q) => g.terrain[q.x] - 10 * TS - liftOf(g, q);   // 회오리에 떠 있으면 그만큼 위에 있어요 (맞는 높이도 같이 올라가요)
 const liftOf = (g, q) => {   // 🌪️ 이 탱크가 지금 회오리 안이라 공중에 떠 있으면 떠오른 높이(px), 아니면 0
   const tn = g.tornado; if (!tn || !tn.length || q.hp <= 0) return 0;
@@ -1549,14 +1568,14 @@ function leave(ws) {
 // 1) 모두 목표 맞추기 → 가까운 순서가 시드(1~4번)
 // 2) 4명: 1번 vs 4번 · 2번 vs 3번 준결승을 '동시에' / 3명: 1번은 부전승, 2번 vs 3번 준결승
 // 5~6명: 8강(5명은 4·5번, 6명은 3·6 / 4·5번)을 먼저 치르고 1·2번 시드는 준결승에서 합류 (1번 vs 4·5번 승자 · 2번 vs 3번 또는 3·6번 승자)
-// 3) 준결승 승자끼리 결승 → 우승. 경기가 없는 사람(이긴 사람 · 진 사람 · 부전승)은 진행 중인 다른 경기를 관전해요
+// 3) 준결승 승자끼리 결승 → 우승. 4명 이상이면 결승 전에 준결승 패자끼리 3.4위전을 먼저 치러요 (순위: 챔피언 · 2등 · 3등 · 4등). 경기가 없는 사람(이긴 사람 · 진 사람 · 부전승)은 진행 중인 다른 경기를 관전해요
 // 경기 하나 = 작은 방(match room): 두 사람 자리만 채운 slots 로 기존 게임 코드를 그대로 써요 (r.parent = 원래 방)
 let TID = 0;   // 토너먼트 번호 (클라이언트가 결과 애니메이션을 한 번만 보여주는 데 써요)
 const MATCH_INTRO = 3200, FINAL_DELAY = 4200, NEXT_DELAY = 3200, TOUR_END_MS = 9000;   // 우승 뒤 대진표를 보여주는 시간
 const tourMsg = (r, show = true) => {
   const T = r.tour;
   return { type: 'tour', show, key: 't' + T.id + '_', seeds: T.seeds, bye: T.bye, champ: T.champ, info: T.info,
-    matches: T.matches.map(mt => ({ id: mt.id, label: mt.label, final: !!mt.final, sf: !!mt.sf, p: mt.p, winner: mt.winner, state: mt.state, from: mt.from || null })) };
+    places: T.places || null, matches: T.matches.map(mt => ({ id: mt.id, label: mt.label, final: !!mt.final, sf: !!mt.sf, third: !!mt.third, p: mt.p, winner: mt.winner, state: mt.state, from: mt.from || null })) };
 };
 const liveMatchOf = (r, i) => r.tour && r.tour.matches.find(mt => mt.state === 'live' && mt.room && mt.p.includes(i));
 function startTournament(r, g) {
@@ -1565,6 +1584,11 @@ function startTournament(r, g) {
   r.slots.forEach((s, i) => { if (s && g.players[i]) s.tourTank = g.players[i].tank; });   // 대진 정하기 때 정해진 탱크를 토너먼트 내내 써요 (랜덤이어도 경기마다 바뀌지 않아요)
   const T = r.tour = { id: ++TID, seeds, bye: -1, champ: -1, matches: [], info: r.slots.map(s => s && { name: s.name, icon: s.icon, tank: s.tourTank }) };
   const n = seeds.length;
+  const addFinal = (a, b) => {   // a, b: 준결승 번호 · 3.4위전(준결승 패자끼리)을 먼저, 그게 끝나야 결승이 시작돼요
+    const t = T.matches.length;
+    T.matches.push({ id: t, label: '3.4위전', third: true, p: [-1, -1], from: [a, b] });
+    T.matches.push({ id: t + 1, label: '결승', final: true, p: [-1, -1], from: [a, b], after: [t] });
+  };
   if (n >= 5) {   // 5~6명: 8강 → 준결승 → 결승. 상위 시드는 8강을 건너뛰어요
     if (n >= 6) {
       T.matches.push({ id: 0, label: '8강 1', p: [seeds[2], seeds[5]] }, { id: 1, label: '8강 2', p: [seeds[3], seeds[4]] });
@@ -1573,10 +1597,10 @@ function startTournament(r, g) {
       T.matches.push({ id: 0, label: '8강', p: [seeds[3], seeds[4]] });
       T.matches.push({ id: 1, label: '준결승 1', sf: true, p: [seeds[0], -1], from: [null, 0] }, { id: 2, label: '준결승 2', sf: true, p: [seeds[1], seeds[2]] });
     }
-    T.matches.push({ id: T.matches.length, label: '결승', final: true, p: [-1, -1], from: [T.matches.length - 2, T.matches.length - 1] });
+    addFinal(T.matches.length - 2, T.matches.length - 1);
   } else if (n >= 4) {
     T.matches.push({ id: 0, label: '준결승 1', sf: true, p: [seeds[0], seeds[3]] }, { id: 1, label: '준결승 2', sf: true, p: [seeds[1], seeds[2]] });
-    T.matches.push({ id: 2, label: '결승', final: true, p: [-1, -1], from: [0, 1] });
+    addFinal(0, 1);
   } else if (n === 3) {
     T.bye = seeds[0];
     T.matches.push({ id: 0, label: '준결승', sf: true, p: [seeds[1], seeds[2]] });
@@ -1602,7 +1626,7 @@ function startMatch(r, mt) {
   newGame(m);
   const g = m.game;
   clearTimeout(g.orderTimer);   // 경기에서는 목표 맞추기 없이 시드가 높은 쪽이 먼저 쏴요
-  g.tm = { id: mt.id, label: mt.label, final: !!mt.final, sf: !!mt.sf, p: mt.p.slice() };
+  g.tm = { id: mt.id, label: mt.label, final: !!mt.final, sf: !!mt.sf, third: !!mt.third, p: mt.p.slice() };
   g.phase = 'intro'; g.order = mt.p.slice(); g.turn = mt.p[0]; g.fuel = fuelOf(g, g.turn); g.busy = true; g.target = null;
   g.introTimer = setTimeout(() => { if (m.game === g && g.winner === -1) { g.phase = 'play'; endBusy(g); startAugment(m, g); } }, MATCH_INTRO);   // 시작 연출 → 증강 고르기 → 경기
   mt.p.forEach(i => { const w = r.slots[i] && r.slots[i].ws; if (w) r.tour.matches.forEach(x => x !== mt && x.room && x.room.watch.delete(w)); });   // 경기에 나가는 사람은 관전을 그만둬요
@@ -1617,20 +1641,25 @@ function matchEnd(m, g) {
   mt.winner = g.winner; mt.state = 'done'; mt.room = null;
   progress(r);
 }
+const loserOf = mt => { const q = mt.p.find(x => x >= 0 && x !== mt.winner); return q == null ? -1 : q; };   // 진 사람 (없으면 -1)
 function progress(r) {   // 경기가 끝날 때마다: 다음 경기 준비 / 우승 확정 / 남는 사람은 관전
   const T = r.tour;
   if (!T || r.dead) return;
   const fin = T.matches.find(mt => mt.final);
   if (fin.state === 'done') {   // 우승!
     T.champ = fin.winner;
+    const th = T.matches.find(mt => mt.third), sf = T.matches.find(mt => mt.sf);
+    T.places = [fin.winner, loserOf(fin)];   // 순위: 챔피언 · 2등 · (3등 · 4등)
+    if (th) T.places.push(th.winner, loserOf(th)); else if (T.bye >= 0 && sf) T.places.push(loserOf(sf));   // 3명이면 준결승 패자가 3등
     toRoom(r, tourMsg(r));
     setTimeout(() => { if (r.tour === T && !r.dead) { r.tour = null; r.slots.forEach(sl => { if (sl) delete sl.tourTank; }); toRoom(r, roomMsg(r)); pushList(); } }, TOUR_END_MS);
     return;
   }
   let finReady = false;
   T.matches.forEach(mt => {   // 앞 경기가 모두 끝난 경기는 승자를 채우고 곧 시작해요 (8강 → 준결승 → 결승)
-    if (mt.state !== 'wait' || !mt.from || !mt.from.every(k => k == null || T.matches[k].state === 'done')) return;
-    mt.p = mt.p.map((q, k) => mt.from[k] == null ? q : T.matches[mt.from[k]].winner);
+    if (mt.state !== 'wait' || !mt.from || !mt.from.every(k => k == null || T.matches[k].state === 'done') || !(mt.after || []).every(k => T.matches[k].state === 'done')) return;
+    mt.p = mt.p.map((q, k) => mt.from[k] == null ? q : mt.third ? loserOf(T.matches[mt.from[k]]) : T.matches[mt.from[k]].winner);
+    if (mt.third) mt.p.sort((a, b) => (a < 0) - (b < 0) || T.seeds.indexOf(a) - T.seeds.indexOf(b));   // 3.4위전도 시드가 높은 쪽이 먼저 쏴요
     mt.state = 'ready';
     if (mt.final) finReady = true;
     setTimeout(() => startMatch(r, mt), mt.final ? FINAL_DELAY : NEXT_DELAY);
@@ -1845,7 +1874,7 @@ async function accountMsg(ws, m) {
   if (m.type === 'link') { const r = await ACC.link(ws.acc, m.user, m.pass); return r.err ? err('link', r.err) : send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'link' }); }
   if (m.type === 'chpass') { const r = await ACC.changePass(ws.acc, m.old, m.pass, ws.ip, ws.token); if (r.err) return err('chpass', r.err); kickOthers(ws); return send(ws, { type: 'account', acc: ACC.pub(r.acc), op: 'chpass' }); }
 }
-['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { try { ACC.store.flushNow(); } catch (e) {} process.exit(0); }));   // 서버가 꺼질 때 저장을 마무리해요
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { try { ACC.store.flushNow(); TSTAT.flushNow(); } catch (e) {} process.exit(0); }));   // 서버가 꺼질 때 저장을 마무리해요
 
 // ===== 보안 집계: 막은 일의 횟수를 모아서 10분마다 한 줄로 남겨요 (갑자기 늘면 공격이 들어온 거예요) =====
 const SEC = {}, SEC_IP = new Map();
@@ -1924,6 +1953,7 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.type !== 'string' || m.type.length > 16) return;   // null · 숫자 · 배열 같은 건 여기서 걸러요 (예전엔 null 하나로 서버가 꺼질 수 있었어요)
     if (HEAVY.has(m.type) && !take(ws.rlHeavy)) { sec('heavy_limit', ws.ip); return send(ws, { type: 'error', msg: '너무 빨리 눌렀어요. 잠시 뒤 다시 해 주세요' }); }
     ws.isAlive = true; ws.lastRx = Date.now();
+    if (m.type === 'tstat') { const now = Date.now(); if (now - (ws.lastTstat || 0) < 1000) return; ws.lastTstat = now; return send(ws, TSTAT.snapshot()); }   // 📊 탱크 승률 통계 요청
     if (m.type === 'ping') return send(ws, { type: 'pong' });   // 클라이언트 연결 점검 (iPad 등 절전에서 돌아왔을 때 소켓이 살아 있는지 확인해요)
     if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
       if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
@@ -1987,10 +2017,13 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'map' && !r.game && ws.slot === host(r)) {
       r.mapId = Math.max(0, Math.min(RANDOM_MAP, (+m.id) | 0));
       toRoom(r, roomMsg(r)); pushList();
+    } else if (r && m.type === 'teamon' && !r.game && !r.bo && !r.sq && !r.solo && !r.ranked && ws.slot === host(r) && TEAMABLE.includes(r.mode)) {   // 방장이 팀전 켜기 / 끄기
+      r.teamOn = !!m.on; toRoom(r, roomMsg(r)); pushList();
     } else if (r && m.type === 'mode' && !r.game && !r.bo && !r.sq && !r.solo && ws.slot === host(r)) {
       const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb'].includes(m.mode) ? m.mode : 'ffa';
       if (TWO_MODES.includes(nm) && count(r) > 2) return send(ws, { type: 'error', msg: TWO_MSG });
-      r.mode = nm;
+      const wasTeam = r.mode === 'team'; r.mode = nm;
+      if (!TEAMABLE.includes(nm)) r.teamOn = false; else if (wasTeam) r.teamOn = true;   // 팀전에서 BO5 · 드래프트 · 카오스로 바꾸면 팀 구성을 그대로 이어가요
       if (r.mode === 'zero') r.slots.forEach(sl => { if (sl && !tankOk('zero', sl.tank)) sl.tank = 'random'; });   // 제로 포인트: 금지 탱크를 골라 둔 사람은 랜덤으로 바꿔요
         // chaos: 카오스 서든데스   // tournament: 3~6명 1:1 대진   // 에스컬레이션: 개인전 규칙 + 모두 쏠 때마다 포탄이 랜덤
       toRoom(r, roomMsg(r)); pushList();
@@ -2005,7 +2038,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'team' && !r.game && !r.solo) {
       // 본인 팀은 누구나, 다른 사람의 팀은 방장만 바꿀 수 있어요
       const target = Number.isInteger(m.slot) && ws.slot === host(r) ? m.slot : ws.slot;
-      if (r.mode === 'team' && r.slots[target]) { r.slots[target].team = m.team === 1 ? 1 : 0; toRoom(r, roomMsg(r)); }
+      if (teamRoom(r) && r.slots[target]) { r.slots[target].team = m.team === 1 ? 1 : 0; toRoom(r, roomMsg(r)); }
     } else if (r && m.type === 'tank' && !r.game && isTank(m.kind)) {
       if (!tankOk(r.mode, m.kind)) return send(ws, { type: 'error', msg: ZERO_TANK_MSG });
       r.slots[ws.slot].tank = m.kind; toRoom(r, roomMsg(r));
@@ -2014,7 +2047,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
       if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
       r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
-      if (r.mode === 'team') {
+      if (teamRoom(r)) {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });
       }
