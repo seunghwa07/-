@@ -670,6 +670,17 @@
   #c.zoomin{animation:czoom 1.3s cubic-bezier(.2,.7,.2,1) both}
   @keyframes czoom{0%{transform:scale(1.22);filter:brightness(2.2) blur(3px)}100%{transform:scale(1);filter:none}}
   /* 가운데 큰 안내 문구 / 순서 결과 카드 / 순서 표시 */
+  #kfx{position:absolute;left:50%;bottom:5%;z-index:13;width:150px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:'Noto Sans KR',system-ui,sans-serif}
+  #kfx canvas{width:150px;height:150px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+  #kfx .kl{margin-top:-20px;font-size:16px;font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px var(--kc),0 2px 0 rgba(0,0,0,.6);white-space:nowrap}
+  #kfx .kv{margin-top:2px;font-size:10px;font-weight:700;color:var(--kc);background:rgba(6,8,22,.72);border:1px solid color-mix(in srgb,var(--kc) 55%,transparent);padding:2px 12px;border-radius:999px;white-space:nowrap}
+  #kfx.on .kl{animation:kfxl .45s cubic-bezier(.2,1.6,.4,1) .12s both}
+  #kfx.on .kv{animation:kfxv .4s ease-out .28s both}
+  #kfx.on{animation:kfxo .38s ease-in 1.92s forwards}
+  @keyframes kfxl{0%{opacity:0;transform:scale(1.8);letter-spacing:.4em}100%{opacity:1;transform:none}}
+  @keyframes kfxv{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
+  @keyframes kfxo{to{opacity:0;transform:translateX(-50%) translateY(10px)}}
+  @media (max-height:520px){#kfx{bottom:3%;width:116px}#kfx canvas{width:116px;height:116px}#kfx .kl{font-size:13px;margin-top:-16px}#kfx .kv{font-size:9px}}
   #banner{position:absolute;left:0;right:0;top:22%;z-index:12;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif;opacity:0;--bc:#ffd23a}
   #banner .bp{position:relative;display:flex;align-items:center;gap:16px;max-width:min(760px,88vw);padding:12px 30px 12px 14px;
     background:linear-gradient(180deg,rgba(18,26,60,.94),rgba(6,10,28,.94));clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
@@ -1479,7 +1490,7 @@
         <button id="mlaser" role="tab" title="모두 레이저 탱크 · 한 방이면 끝"><span class="mi">🔦</span><span class="mt"><b>레이저</b><small>벽에 튕기는 즉사 빔</small></span></button>
         <button id="msniper" role="tab" title="모두 스나이퍼 탱크 · 한 방 한 방이 묵직해요"><span class="mi">🔭</span><span class="mt"><b>스나이퍼</b><small>모두 저격탄 탱크</small></span></button>
         <button id="mzero" role="tab" title="모두 체력 1 · 한 방만 맞아도 파괴 · 플라즈마/에코/레일건/유도탄 탱크 금지"><span class="mi">💀</span><span class="mt"><b>제로 포인트</b><small>한 방이면 끝</small></span></button>
-        <button id="mbomb" role="tab" title="포탄은 피해가 없어요 · 맞히면 폭탄이 그 사람에게 · 폭탄을 든 채 3번 쏘면 터져서 탈락"><span class="mi">💣</span><span class="mt"><b>폭탄 돌리기</b><small>맞히면 폭탄 전달 · 터지면 탈락</small></span></button>
+        <button id="mbomb" role="tab" title="포탄은 피해가 없어요 · 맞히면 폭탄이 그 사람에게 · 넘겨도 심지는 이어져요 · 심지가 다 타면 든 사람이 탈락"><span class="mi">💣</span><span class="mt"><b>폭탄 돌리기</b><small>맞히면 폭탄 전달 · 터지면 탈락</small></span></button>
         <button id="mchaos" role="tab" title="2턴마다 증강 선택 · 저주가 섞여 나와요"><span class="mi">🃏</span><span class="mt"><b>카오스</b><small>무작위 증강 · 저주</small></span></button>
         <button id="mdisaster" role="tab" title="3차례마다 자연재해 · 중앙 토네이도 · 지진 · 화산 분출 · 유성우 · 해일"><span class="mi">🌋</span><span class="mt"><b>자연재해</b><small>토네이도 · 지진 · 화산 · 해일</small></span></button>
       </div></div>
@@ -1546,6 +1557,7 @@
 
 <div id="game" hidden>
   <canvas id="c" width="1000" height="600"></canvas>
+  <div id="kfx" hidden><canvas width="440" height="440"></canvas><b class="kl"></b><small class="kv"></small></div>
   <div id="info"></div>
   <div id="hpl" class="hpcol"></div><div id="hpr" class="hpcol r"></div>
   <div id="wind" data-lv="0"><span class="wi">🌬️</span><div id="wgauge"><u class="wmid"></u><div id="wfill"></div></div><div class="wnum"><b id="wt">0</b><small>m/s</small><i id="wdir">➜</i></div></div>
@@ -2166,7 +2178,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요!' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요!' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
     $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 순서 정하기는 첫 웨이브에서만 해요 (선공/후공이 끝까지 유지돼요) · 웨이브를 클리어할 때마다 증강을 하나 고르고 체력을 조금 회복해요 · 체력바 두 칸(절반)이 깎일 때마다 증강을 하나 더 골라요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
   $('vs').hidden = !team;
@@ -2292,7 +2304,7 @@ function bombAnnounce(m) {   // 폭탄이 넘어가거나 터졌을 때 알려�
   const ev = m.bomb.ev; if (!ev || ev.n <= lastBombN) return; lastBombN = ev.n;
   const nm = i => i === me ? '나' : m.players[i] ? m.players[i].name : 'P' + (i + 1);
   if (ev.boom != null) showBanner(`💥 ${nm(ev.boom)} 폭탄 폭발! 탈락`, ev.to >= 0 && m.players[ev.to] && m.players[ev.to].hp > 0 ? `💣 마지막 탄에 가장 가까운 ${nm(ev.to)}에게 폭탄이 넘어갔어요` : '');
-  else if (ev.to !== ev.from) showBanner(`💣 ${nm(ev.from)} → ${nm(ev.to)}`, ev.to === me ? '폭탄이 내게 왔어요! 다른 탱크를 맞혀서 넘겨요' : '폭탄이 넘어갔어요');
+  else if (ev.to !== ev.from) showBanner(`💣 ${nm(ev.from)} → ${nm(ev.to)}`, (ev.to === me ? '폭탄이 내게 왔어요! 다른 탱크를 맞혀서 넘겨요' : '폭탄이 넘어갔어요') + (m.bomb ? ` · 남은 심지 ${m.bomb.f}` : ''));
 }
 function canAct() {
   return st && st.type === 'state' && st.phase !== 'order' && me >= 0 && st.turn === me && st.winner === -1 && !anim && !st.busy && !augState && st.players[me].hp > 0;
@@ -5526,13 +5538,29 @@ function showChampion(i, m) {
 let actx = null;
 const audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(() => {}); } catch (e) { actx = null; } return actx; };   // 기본 설정 그대로 (버퍼를 키우는 설정은 일부 PC 크롬에서 소리가 안 나거나 깨져서 뺐어요)
 // 소리 깨우기: 첫 터치에 켜고, 그 뒤에도 휴대폰이 소리를 멈춰 두면(전체 화면 전환 · 앱 전환 · iOS 'interrupted') 다음 터치 때 다시 켜요
-const wakeAudio = () => { const a = audio(); if (a && a.state !== 'running' && a.state !== 'closed') { try { a.resume(); } catch (e) {} } };
+// 📱 iPhone 대책: ① 무음 스위치(벨소리 끔)가 켜져 있으면 Web Audio 가 통째로 꺼져요 → 소리 종류를 '재생(playback)'으로 바꾸고, 소리 없는 <audio> 를 함께 틀어 두면 무음 모드에서도 들려요
+//                ② 옛 iOS 는 터치 안에서 실제로 소리를 한 번 내야 잠금이 풀려요 → 1샘플짜리 빈 소리를 재생
+let silentEl = null, unlocked = false;
+function silentWav() {   // 0.5초짜리 무음 WAV (8kHz · 8bit)
+  const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function iosAudioFix(a) {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: 무음 스위치를 무시하고 재생
+  try {
+    if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.preload = 'auto'; silentEl.volume = 0.01; }
+    if (silentEl.paused) { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); }   // 옛 iOS: 미디어가 재생 중이면 Web Audio 도 무음 모드에서 나와요
+  } catch (e) {}
+  if (!unlocked && a) { try { const src = a.createBufferSource(); src.buffer = a.createBuffer(1, 1, 22050); src.connect(a.destination); src.start(0); unlocked = true; } catch (e) {} }
+}
+const wakeAudio = () => { const a = audio(); if (!a) return; iosAudioFix(a); if (a.state !== 'running' && a.state !== 'closed') { try { const p = a.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } };
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wakeAudio, { passive: true, capture: true }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') wakeAudio(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { silentEl && silentEl.pause(); } catch (e) {} } else if (actx && actx.state !== 'running') wakeAudio(); });   // 화면을 벗어나면 무음 오디오도 멈춰요 (잠금 화면에 재생 표시가 남지 않게)
 function sfxChamp(kind) {
   if (SFX.muted || SFX.volume <= 0) return;
   const a = actx; if (!a || a.state !== 'running') return;
-  const t0 = a.currentTime + .02, out = a.createGain(); out.gain.value = .2 * SFX.volume;   // 설정창의 효과음 크기를 따라가요 out.connect(a.destination);
+  const t0 = a.currentTime + .02, out = a.createGain(); out.gain.value = .2 * SFX.volume; out.connect(a.destination);   // 설정창의 효과음 크기를 따라가요 (예전엔 연결이 주석 안에 들어가 있어서 소리가 안 났어요)
   const tone = (f, t, d, type = 'sawtooth', v = .5) => {   // 금관 느낌: 톱니파 + 저역 통과 필터 + 짧은 어택
     const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
     o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(3200, t + .08);
@@ -5887,6 +5915,10 @@ const SFX = (() => {
     else if (k === 'tsunami') { const V = voice(null, .7, 4.2, .4); nz(V, { d: 3.6, brown: true, f0: 260, v: .85, at: .9, hold: 2 }); nz(V, { t: .4, d: 3, ft: 'bandpass', f0: 600, f1: 1800, q: .7, v: .45, at: 1.1, hold: 1.2 }); debris(V, 10, .8, 3.2, { v: .08 }); }
     else { const V = voice(null, .5, 2.4, .3); nz(V, { d: 1.8, ft: 'bandpass', f0: 3000, f1: 600, q: 4, v: .3, at: 1, hold: .6 }); nz(V, { d: 2, brown: true, f0: 140, v: .35, at: .8, hold: .8 }); }
   }
+  function killMark(n, kind) {   // 💀 처치 소리: KSND (웅장한 공통 바탕 + 탱크마다 다른 시그니처)
+    const V = voice(null, .62, 4.6, .55); if (!V) return;
+    try { KSND(V.a, V.out, V.t, n, kind); } catch (e) { console.error('ksnd', e); }
+  }
   function stamp() { const V = voice(null, .28, 1, .2); thump(V, { f0: 120, f1: 60, d: .18, v: .7 }); nz(V, { d: .05, f0: 2000, v: .4 }); nz(V, { t: .02, d: .25, brown: true, f0: 500, v: .25 }); }   // 골랐어요 '쿵'
   function tap() { if (!ok('tap', 60)) return; const V = voice(null, .16, .3, .02); tone(V, { f0: 900, f1: 650, d: .05, v: .5, at: .004 }); thump(V, { f0: 220, f1: 140, d: .05, v: .3, at: .004 }); }   // 버튼 '톡' (날카로운 딸깍은 지지직처럼 들려서 둥글게 바꿨어요)
 
@@ -5961,7 +5993,7 @@ const SFX = (() => {
   }
   const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); Object.keys(eng).forEach(stopMove); } paintSet(); };
   const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
-  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, prick, doors, nature, get muted() { return muted; }, setMuted };
+  return { get volume() { return vol; }, setVolume, killMark, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, prick, doors, nature, get muted() { return muted; }, setMuted };
 })();
 
 
@@ -6690,9 +6722,362 @@ function revive(i) {   // 드래프트: 파괴된 뒤 다음 탱크로 다시 �
   dying.delete(i);
   if (i === me) hideDefeat();   // 회색 화면 · 패배 표시도 거둬요
 }
+// ===== 💀 처치 소리: 웅장한 공통 바탕(땅울림 · 금관 화음 · 합창 · 심벌 상승) + 탱크마다 다른 시그니처 소리 =====
+// a: AudioContext · out: 내보낼 곳(잔향 포함) · t0: 시작 시각 · n: 연속 처치 · kind: 탱크 종류
+function KSND(a, out, t0, n, kind) {
+  let NB = KSND.nb; if (!NB || NB.sampleRate !== a.sampleRate) { NB = KSND.nb = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const R = Math.random, mt = s => Math.pow(2, s / 12);
+  const G = (t, v, at, d, hold = 0) => { const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + at); if (hold) g.gain.setValueAtTime(v, t + at + hold); g.gain.exponentialRampToValueAtTime(.0004, t + at + hold + d); return g; };
+  const pan = (node, p) => { if (!a.createStereoPanner || !p) { node.connect(out); return; } const s = a.createStereoPanner(); s.pan.value = p; node.connect(s); s.connect(out); };
+  const osc = (type, f0, f1, t, d, v, o = {}) => { const s = a.createOscillator(), g = G(t, v, o.at || .004, d, o.hold); s.type = type; s.frequency.setValueAtTime(f0, t); if (f1) s.frequency.exponentialRampToValueAtTime(f1, t + (o.fd || d)); if (o.det) s.detune.value = o.det;
+    let n2 = s; if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t); if (o.lp1) f.frequency.exponentialRampToValueAtTime(o.lp1, t + (o.lpd || d)); f.Q.value = o.q || .7; s.connect(f); n2 = f; }
+    n2.connect(g); pan(g, o.pan); s.start(t); s.stop(t + (o.at || .004) + (o.hold || 0) + d + .05); return s; };
+  const noise = (t, d, v, type, f0, f1, o = {}) => { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = G(t, v, o.at || .003, d, o.hold); s.buffer = NB; s.loop = true; s.playbackRate.value = o.rate || 1; f.type = type; f.Q.value = o.q || .8; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + (o.fd || d)); s.connect(f); f.connect(g); pan(g, o.pan); s.start(t, R()); s.stop(t + (o.at || .003) + (o.hold || 0) + d + .05); };
+  // --- 악기 ---
+  const brass = (f, t, d, v, at = .03) => { for (const det of [-9, 0, 9]) osc('sawtooth', f, 0, t, d, v / 3, { at, det, lp: 380, lp1: 2600, lpd: .12 }); osc('sine', f / 2, 0, t, d, v * .5, { at }); };   // 두툼한 금관 (필터가 확 열렸다 닫혀요)
+  const choir = (f, t, d, v) => { for (const det of [-14, -5, 5, 14]) { const s = a.createOscillator(), g = G(t, v / 4, .35, d, .2), f1 = a.createBiquadFilter(), f2 = a.createBiquadFilter(), m = a.createGain(); s.type = 'sawtooth'; s.frequency.value = f; s.detune.value = det;
+    f1.type = 'bandpass'; f1.frequency.value = 760; f1.Q.value = 5; f2.type = 'bandpass'; f2.frequency.value = 1180; f2.Q.value = 6; s.connect(f1); s.connect(f2); f1.connect(m); f2.connect(m); m.connect(g); g.connect(out); s.start(t); s.stop(t + .6 + d); } };   // '아—' 하는 합창
+  const bell = (f, t, d, v, p) => { [[1, 1], [2.76, .45], [5.4, .25], [8.9, .12]].forEach(([k, w]) => osc('sine', f * k, 0, t, d / k ** .3, v * w, { pan: p })); };
+  const boom = (t, v, f0 = 70) => { osc('sine', f0, 26, t, 1.6, v, { fd: .7 }); noise(t, .9, v * .55, 'lowpass', 260, 60); noise(t, .12, v * .4, 'lowpass', 4000, 600); };
+  const swell = (t, d, v) => noise(t, .9, v, 'highpass', 5000, 9000, { at: d, q: .5 });   // 심벌이 '쉬이이—' 차오르다 터져요
+  const whoosh = (t, d, f0, f1, v, p) => noise(t, d, v, 'bandpass', f0, f1, { at: d * .4, q: 1.4, pan: p });
+  // --- 공통 바탕: 연속 처치가 쌓일수록 조가 올라가고, 짧은 팡파르 음이 늘어나요 ---
+  const minor = ['vampire', 'shadow', 'gravity'].includes(kind);
+  const root = 98 * mt([0, 2, 4, 5, 7, 9][Math.min(n, 6) - 1] || 9), third = minor ? 3 : 4, T = t0 + .02;
+  boom(T, .9); swell(T - .02 + 0, .05, .08);
+  const pick = Math.min(n - 1, 4), seq = [0, 7, 12, 7 + 12];
+  for (let j = 0; j < pick; j++) brass(root * 2 * mt(seq[j % 4] - 12 + j), T + .02 + j * .085, .14, .16, .01);   // 처치 수만큼 빠른 팡파르
+  const C = T + .04 + pick * .085;
+  [0, third, 7, 12].forEach((s, j) => brass(root * mt(s), C, 1.5 + (n >= 5 ? .6 : 0), j ? .16 : .22));   // 웅장한 금관 화음
+  choir(root * 2, C + .05, 1.4, .12); choir(root * 2 * mt(7), C + .05, 1.4, .08);
+  noise(C, 2.2, .14, 'highpass', 6000, 3000, { at: .01 });   // 크래시 심벌
+  osc('sine', 40, 30, C, 1.8, .5);                             // 바닥을 받치는 저음
+  if (n >= 5) { bell(root * 8, C + .2, 2.4, .08); choir(root * 4, C + .25, 1.8, .07); osc('triangle', 30, 20, C, 2, .5); }   // 펜타: 종소리 + 높은 합창
+  const S = C + .02;   // 시그니처 시작
+  // --- 탱크마다 다른 소리 ---
+  const sig = {
+    basic() { noise(S, .5, .4, 'bandpass', 2300, 0, { q: 25 }); noise(S + .04, .45, .25, 'bandpass', 3500, 0, { q: 25 }); for (let j = 0; j < 6; j++) noise(T + j * .03, .05, .2, 'bandpass', 1800, 0, { q: 2 }); },   // 쇳소리 '쨍' + 스네어
+    incendiary() { noise(S, 1.4, .5, 'lowpass', 500, 3000, { at: .15 }); for (let j = 0; j < 18; j++) noise(S + R() * 1.2, .02, .25, 'highpass', 3000, 0, { pan: R() * 2 - 1 }); },   // 불길이 확 + 타닥타닥
+    cluster() { for (let j = 0; j < 8; j++) { const t = S + j * .05 + R() * .02; osc('sine', 900 + R() * 500, 200, t, .1, .2, { pan: Math.sin(j * 1.7) }); noise(t, .08, .25, 'lowpass', 2500, 400, { pan: Math.sin(j * 1.7) }); } },   // 사방에서 팡팡
+    homing() { [0, .16, .28, .36, .42].forEach((d, j) => osc('square', 1700 + j * 120, 0, T + d, .05, .07)); osc('sine', 2600, 0, T + .48, .3, .1); whoosh(S, .6, 600, 3000, .35); },   // 삑 삑 삐빅 → 잠금 → 미사일
+    heavy() { boom(S + .05, 1, 55); boom(S + .3, .7, 45); osc('sine', 48, 44, S, 2, .4, { det: 10 }); noise(S, 1.4, .25, 'bandpass', 220, 120, { q: 3 }); },   // 쿵—쿵 + 철판 신음
+    pierce() { noise(T, .25, .5, 'bandpass', 7000, 1200, { q: 3, pan: -.6 }); noise(T + .12, .25, .5, 'bandpass', 5000, 900, { q: 3, pan: .6 }); osc('sine', 300, 90, S, .2, .5); },   // 휘익— 퍽
+    laser() { osc('sawtooth', 3200, 400, T, .4, .12, { lp: 6000 }); [0, 4, 7, 11].forEach((s, j) => bell(1320 * mt(s), S + j * .06, 1.6, .05, j % 2 ? .5 : -.5)); },   // 쀼웅 + 프리즘 반짝
+    carpet() { for (let j = 0; j < 3; j++) { osc('sine', 1800 - j * 120, 500, T + j * .14, .4, .08); boom(S + j * .18, .55, 80 - j * 8); } },   // 휘이익 ×3 → 쾅쾅쾅
+    bumper() { [0, .22, .38, .5].forEach((d, j) => osc('sine', 220, 520 - j * 60, S + d, .18, .3 - j * .06, { fd: .06 })); },   // 띠용 띠용
+    sniper() { noise(T, .06, .9, 'highpass', 2000, 0); for (let j = 1; j <= 5; j++) noise(T + j * .22, .3, .25 / j, 'bandpass', 1200, 400, { q: 1 }); },   // 탕! 산을 울리는 메아리
+    rail() { osc('sawtooth', 180, 2400, T - .0, .4, .1, { lp: 4000, at: .35 }); noise(S, .1, .9, 'highpass', 1500, 0); osc('sine', 120, 0, S, 1.6, .25, { det: 6 }); osc('sine', 121.5, 0, S, 1.6, .2); },   // 위이잉 충전 → 콰직 → 웅—
+    gravity() { noise(T, .7, .5, 'lowpass', 120, 3000, { at: .6 }); osc('sine', 30, 60, S, 1.8, .7); osc('sine', 61, 58, S, 2, .2, { det: -20 }); },   // 빨려 드는 역회전 소리 + 깊은 진동
+    electro() { for (let j = 0; j < 14; j++) noise(T + j * .045 + R() * .02, .03, .4, 'bandpass', 2000 + R() * 2500, 0, { q: 3, pan: R() * 2 - 1 }); noise(S + .1, 1.6, .5, 'lowpass', 200, 60, { at: .08 }); },   // 지지직 + 천둥
+    grinder() { osc('sawtooth', 900, 300, S, .9, .1, { lp: 3000 }); noise(S, .9, .3, 'bandpass', 4000, 1500, { q: 4 }); for (let j = 0; j < 12; j++) osc('sine', 4000 + R() * 2000, 0, S + R() * .8, .03, .06, { pan: R() * 2 - 1 }); },   // 끼이이익 + 불꽃 튀는 소리
+    frost() { for (let j = 0; j < 7; j++) bell(1760 * mt([0, 3, 7, 12, 15, 19, 24][j]), S + j * .05, 1.8, .045, R() * 1.6 - .8); noise(T, .3, .4, 'highpass', 6000, 0); },   // 얼음이 쨍 + 수정 종소리
+    vampire() { [0, .26, 1, 1.26].forEach(d => osc('sine', 60, 40, S + d * .55, .2, .55)); choir(root * mt(3) * 2, S, 1.6, .1); noise(S, 1.2, .2, 'bandpass', 900, 300, { q: 6, at: .4 }); },   // 두근 두근 + 어두운 합창
+    water() { noise(S, .8, .6, 'bandpass', 2400, 300, { q: .8 }); for (let j = 0; j < 7; j++) osc('sine', 300 + R() * 200, 900 + R() * 500, S + .2 + j * .09, .08, .12, { pan: R() * 2 - 1 }); },   // 촤악 + 뽀글뽀글
+    explosive() { boom(S, 1, 60); noise(S, 2, .45, 'lowpass', 1200, 150); for (let j = 0; j < 14; j++) noise(S + .2 + R() * 1.2, .05, .15, 'bandpass', 600 + R() * 1500, 0, { q: 3, pan: R() * 2 - 1 }); },   // 초대형 폭발 + 파편
+    intercept() { [0, .5].forEach(d => { osc('sine', 1500, 0, T + d * .5, .5, .12); osc('sine', 1500, 0, T + d * .5 + .18, .4, .04); }); noise(S, .08, .7, 'highpass', 1800, 0); },   // 레이더 핑— + 격추
+    plasma() { noise(S, 1.1, .3, 'highpass', 3000, 8000, { at: .1 }); osc('sawtooth', 200, 1600, S, .9, .12, { lp: 600, lp1: 6000, q: 6 }); },   // 치이익 + 날카롭게 솟는 공명
+    echo() { for (let j = 0; j < 6; j++) osc('sine', 880, 820, S + j * .18, .3, .2 / (1 + j * .6), { pan: j % 2 ? .6 : -.6 }); },   // 소나 핑이 메아리치며 퍼져요
+    shadow() { noise(T, 1.2, .25, 'bandpass', 3000, 600, { q: 4, at: .5 }); [0, 1, 6].forEach(s => osc('sawtooth', 55 * mt(s), 0, S, 1.6, .08, { lp: 400 })); },   // 속삭이는 바람 + 불길한 낮은 화음
+    element() { noise(S, .3, .4, 'lowpass', 600, 3000); osc('sine', 400, 1000, S + .16, .12, .2); osc('sine', 80, 40, S + .3, .3, .6); whoosh(S + .44, .5, 1500, 4000, .3); },   // 불 · 물 · 땅 · 바람 차례로
+    splitter() { noise(T, .08, .7, 'highpass', 2500, 0); [-5, 0, 7].forEach((s, j) => osc('triangle', 660, 660 * mt(s * 2), S, .5, .1, { pan: (j - 1) * .7 })); },   // 쩍 + 세 갈래로 갈라지는 음
+    burster() { for (let j = 0; j < 12; j++) { const p = Math.sin(j / 12 * 6.28); noise(S + j * .025, .07, .3, 'lowpass', 3000, 500, { pan: p }); } bell(2200, S + .3, .8, .06); },   // 사방 연쇄 파열 + 팅
+    phoenix() { choir(root * 2, S, 1.8, .1); osc('sawtooth', root * 2, root * 8, S, 1.4, .06, { lp: 2000, at: .2 }); osc('sine', 2400, 3800, S + .5, .18, .12); osc('sine', 2600, 4200, S + .72, .22, .1); noise(S, 1.4, .35, 'lowpass', 400, 2600, { at: .3 }); },   // 솟구치는 합창 + 새 울음 + 불길
+    cactus() { osc('sine', 900, 500, T, .06, .4); noise(T, .05, .4, 'bandpass', 1200, 0, { q: 4 }); for (let j = 0; j < 10; j++) osc('sine', 3000 + j * 180, 0, S + j * .035, .07, .07, { pan: R() * 2 - 1 }); },   // 톡 + 가시가 촤르륵
+    escalation() { for (let j = 0; j < 9; j++) noise(T + j * .045, .03, .3, 'bandpass', 2500 + R() * 1500, 0, { q: 5, pan: R() - .5 }); [0, 4, 7, 12].forEach((s, j) => bell(1046 * mt(s), S + j * .07, 1, .06)); },   // 주사위 달그락 + 잭팟
+  };
+  (sig[kind] || sig.basic)();
+}
+// ===== 💀 처치 효과: 내가 탱크를 파괴하면 화면 아래 가운데에 내 탱크 특징을 담은 엠블럼이 '쾅' 하고 떠요 =====
+// 연속 처치(이번 판)만큼 엠블럼 위 다이아 표식이 켜지고 소리도 한 단계씩 높아져요 · 탱크마다 아이콘 · 입자 · 테두리 · 소리가 달라요
+const KFX_MS = 2300, KFX_LBL = ['', '파괴', '더블 킬', '트리플 킬', '쿼드라 킬', '펜타 킬'];
+const KFX = {   // fx: 입자 종류 · ring: 테두리 움직임 · snd: 소리 색
+  basic:      { fx: 'spark', ring: 'spin',  snd: 'metal', tag: '정통 일격' },
+  incendiary: { fx: 'ember', ring: 'flame', snd: 'fire',  tag: '불태워 버림' },
+  cluster:    { fx: 'pop',   ring: 'spin',  snd: 'pop',   tag: '집중 포화' },
+  homing:     { fx: 'spark', ring: 'lock',  snd: 'lock',  tag: '추적 완료' },
+  heavy:      { fx: 'wave',  ring: 'pulse', snd: 'heavy', tag: '짓눌러 버림' },
+  pierce:     { fx: 'shard', ring: 'spin',  snd: 'pierce',tag: '관통' },
+  laser:      { fx: 'beam',  ring: 'spin',  snd: 'laser', tag: '광선 적중' },
+  carpet:     { fx: 'ember', ring: 'pulse', snd: 'fire',  tag: '초토화' },
+  bumper:     { fx: 'pop',   ring: 'pulse', snd: 'pop',   tag: '튕겨 맞힘' },
+  sniper:     { fx: 'spark', ring: 'lock',  snd: 'pierce',tag: '원샷' },
+  rail:       { fx: 'beam',  ring: 'spin',  snd: 'laser', tag: '레일 관통' },
+  gravity:    { fx: 'orb',   ring: 'swirl', snd: 'void',  tag: '빨아들임' },
+  electro:    { fx: 'bolt',  ring: 'spin',  snd: 'zap',   tag: '감전' },
+  grinder:    { fx: 'spark', ring: 'saw',   snd: 'metal', tag: '갈아 버림' },
+  frost:      { fx: 'snow',  ring: 'spin',  snd: 'ice',   tag: '얼려 버림' },
+  vampire:    { fx: 'orb',   ring: 'pulse', snd: 'void',  tag: '흡수' },
+  water:      { fx: 'bubble',ring: 'wave',  snd: 'water', tag: '물에 잠김' },
+  explosive:  { fx: 'ember', ring: 'pulse', snd: 'heavy', tag: '대폭발' },
+  intercept:  { fx: 'spark', ring: 'radar', snd: 'lock',  tag: '격추' },
+  plasma:     { fx: 'beam',  ring: 'pulse', snd: 'laser', tag: '플라즈마 소각' },
+  echo:       { fx: 'wave',  ring: 'wave',  snd: 'echo',  tag: '공명 파괴' },
+  shadow:     { fx: 'smoke', ring: 'swirl', snd: 'void',  tag: '그림자 습격' },
+  element:    { fx: 'orb',   ring: 'spin',  snd: 'echo',  tag: '원소 폭주' },
+  splitter:   { fx: 'shard', ring: 'spin',  snd: 'pop',   tag: '산산조각' },
+  burster:    { fx: 'shard', ring: 'saw',   snd: 'pop',   tag: '파열' },
+  phoenix:    { fx: 'feather', ring: 'flame', snd: 'fire', tag: '불사조 강림' },
+  cactus:     { fx: 'spine', ring: 'saw',   snd: 'pop',   tag: '가시 박힘' },
+  escalation: { fx: 'pop',   ring: 'spin',  snd: 'metal', tag: '운명의 주사위' },
+};
+const kfxCol = k => TANKC[k] || '#fff6b0';
+// ---- 가운데 아이콘: 반지름 ~40 안에 그려요 (u: 0~1 등장 진행, T: 초) ----
+const KICON = {
+  basic(c, k, u, T) {   // 방패 + 가운데 포탄
+    c.beginPath(); c.moveTo(0, -36); c.lineTo(30, -24); c.lineTo(26, 12); c.quadraticCurveTo(14, 30, 0, 38); c.quadraticCurveTo(-14, 30, -26, 12); c.lineTo(-30, -24); c.closePath();
+    c.fillStyle = shade(k, -.55); c.fill(); c.lineWidth = 3.5; c.strokeStyle = k; c.stroke();
+    c.fillStyle = k; c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(10, -10, 9, 6); c.lineTo(9, 18); c.lineTo(-9, 18); c.lineTo(-9, 6); c.quadraticCurveTo(-10, -10, 0, -20); c.fill();
+    c.fillStyle = '#fff'; c.globalAlpha = .7; c.fillRect(-4, -8, 3, 22); c.globalAlpha = 1;
+  },
+  incendiary(c, k, u, T) {   // 일렁이는 불꽃
+    for (const [s, col] of [[1, k], [.62, '#ffd36a'], [.32, '#fff6d8']]) {
+      const w = Math.sin(T * 9) * 3 * s;
+      c.beginPath(); c.moveTo(0, 34 * s); c.bezierCurveTo(-30 * s, 20 * s, -24 * s, -6 * s, -6 * s + w, -38 * s); c.bezierCurveTo(-2 * s, -18 * s, 10 * s, -22 * s, 12 * s + w, -30 * s); c.bezierCurveTo(30 * s, -6 * s, 30 * s, 22 * s, 0, 34 * s);
+      c.fillStyle = col; c.fill();
+    }
+  },
+  cluster(c, k, u, T) {   // 가운데 포탄 + 퍼지는 작은 탄 8개
+    const r = 10 + 20 * Math.min(1, u * 1.6);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + T * 1.5; c.fillStyle = i % 2 ? k : '#fff2b0'; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, 6, 0, 7); c.fill(); }
+    c.fillStyle = shade(k, -.4); c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); c.strokeStyle = k; c.lineWidth = 3; c.stroke();
+  },
+  homing(c, k, u, T) {   // 조준선 + 조여드는 화살표 4개 → 잠금
+    const g = 34 - 14 * Math.min(1, u * 2);
+    c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 22, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fillStyle = k; c.fill();
+    for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(0, -g - 12); c.lineTo(-7, -g - 2); c.lineTo(7, -g - 2); c.closePath(); c.fill(); c.restore(); }
+    c.lineWidth = 2; c.beginPath(); c.moveTo(-38, 0); c.lineTo(-26, 0); c.moveTo(26, 0); c.lineTo(38, 0); c.moveTo(0, -38); c.lineTo(0, -26); c.moveTo(0, 26); c.lineTo(0, 38); c.stroke();
+  },
+  heavy(c, k, u, T) {   // 묵직한 육각 철판 + 리벳
+    c.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; c.lineTo(Math.cos(a) * 36, Math.sin(a) * 36); } c.closePath();
+    c.fillStyle = shade(k, -.45); c.fill(); c.lineWidth = 5; c.strokeStyle = k; c.stroke();
+    c.fillStyle = k; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; c.beginPath(); c.arc(Math.cos(a) * 26, Math.sin(a) * 26, 3.5, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.fillStyle = shade(k, -.6); c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill();
+  },
+  pierce(c, k, u, T) {   // 고리를 꿰뚫고 지나가는 화살
+    const x = -46 + 70 * Math.min(1, u * 2.2);
+    c.strokeStyle = shade(k, -.3); c.lineWidth = 6; c.beginPath(); c.ellipse(0, 0, 14, 30, 0, Math.PI * .5, Math.PI * 1.5); c.stroke();
+    c.fillStyle = k; c.beginPath(); c.moveTo(x + 22, 0); c.lineTo(x + 4, -11); c.lineTo(x + 6, -4); c.lineTo(x - 24, -4); c.lineTo(x - 30, -10); c.lineTo(x - 26, 0); c.lineTo(x - 30, 10); c.lineTo(x - 24, 4); c.lineTo(x + 6, 4); c.lineTo(x + 4, 11); c.closePath(); c.fill();
+    c.strokeStyle = k; c.beginPath(); c.ellipse(0, 0, 14, 30, 0, -Math.PI * .5, Math.PI * .5); c.stroke();
+  },
+  laser(c, k, u, T) {   // 프리즘 + 튕기는 광선
+    c.beginPath(); c.moveTo(0, -30); c.lineTo(28, 22); c.lineTo(-28, 22); c.closePath(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+    c.globalCompositeOperation = 'lighter'; c.strokeStyle = k; c.lineWidth = 4; c.shadowColor = k; c.shadowBlur = 12;
+    const L = Math.min(1, u * 2); c.beginPath(); c.moveTo(-44, -6); c.lineTo(-12, 0); c.lineTo(10 + 30 * L, -24 * L); c.moveTo(-12, 0); c.lineTo(10 + 30 * L, 24 * L); c.stroke(); c.shadowBlur = 0; c.globalCompositeOperation = 'source-over';
+  },
+  carpet(c, k, u, T) {   // 줄지어 떨어지는 폭탄 3개
+    for (let i = -1; i <= 1; i++) { const y = -30 + ((T * 70 + i * 22) % 60); c.save(); c.translate(i * 22, y); c.fillStyle = k; c.beginPath(); c.ellipse(0, 0, 7, 12, 0, 0, 7); c.fill(); c.fillStyle = shade(k, -.45); c.fillRect(-6, -16, 12, 5); c.restore(); }
+    c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.moveTo(-38, 34); c.lineTo(38, 34); c.stroke();
+  },
+  bumper(c, k, u, T) {   // 통통 튀는 공 + 궤적
+    const b = Math.abs(Math.sin(T * 6)), y = 24 - b * 44;
+    c.strokeStyle = shade(k, -.2); c.setLineDash([4, 6]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(-38, 24); c.quadraticCurveTo(-20, -40, 0, 24); c.quadraticCurveTo(20, -40, 38, 24); c.stroke(); c.setLineDash([]);
+    c.fillStyle = k; c.beginPath(); c.ellipse(0, y, 12 + (1 - b) * 3, 12 - (1 - b) * 3, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.globalAlpha = .6; c.beginPath(); c.arc(-4, y - 4, 3.5, 0, 7); c.fill(); c.globalAlpha = 1;
+  },
+  sniper(c, k, u, T) {   // 스코프: 확대되며 가운데 맞춤
+    const z = 1.4 - .4 * Math.min(1, u * 2);
+    c.save(); c.scale(z, z); c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 28, 0, 7); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(-28, 0); c.lineTo(-6, 0); c.moveTo(6, 0); c.lineTo(28, 0); c.moveTo(0, -28); c.lineTo(0, -6); c.moveTo(0, 6); c.lineTo(0, 28); c.stroke();
+    for (let i = 1; i <= 3; i++) { c.beginPath(); c.moveTo(-3, 6 + i * 6); c.lineTo(3, 6 + i * 6); c.stroke(); } c.fillStyle = '#ff4d6a'; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); c.restore();
+  },
+  rail(c, k, u, T) {   // 두 레일 + 충전 코일 + 가로지르는 빔
+    c.fillStyle = shade(k, -.4); c.fillRect(-34, -16, 68, 8); c.fillRect(-34, 8, 68, 8);
+    for (let i = 0; i < 5; i++) { const on = (T * 8 + i) % 5 < 2.5; c.fillStyle = on ? '#cfe0ff' : k; c.fillRect(-28 + i * 13, -8, 6, 16); }
+    if (u > .25) { c.globalCompositeOperation = 'lighter'; const a = Math.min(1, (u - .25) * 4); c.strokeStyle = `rgba(200,220,255,${a})`; c.shadowColor = k; c.shadowBlur = 16; c.lineWidth = 5; c.beginPath(); c.moveTo(-46, 0); c.lineTo(46, 0); c.stroke(); c.shadowBlur = 0; c.globalCompositeOperation = 'source-over'; }
+  },
+  gravity(c, k, u, T) {   // 빨아들이는 소용돌이
+    for (let a = 0; a < 3; a++) { c.strokeStyle = a % 2 ? k : shade(k, .35); c.lineWidth = 3.5; c.beginPath(); for (let t = 0; t < 1; t += .02) { const r = 36 * (1 - t), an = t * 9 - T * 4 + a * 2.1; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.stroke(); }
+    c.fillStyle = '#05010a'; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.fill(); c.strokeStyle = k; c.lineWidth = 2; c.stroke();
+  },
+  electro(c, k, u, T) {   // 번개
+    const j = Math.sin(T * 40) * 1.5;
+    c.beginPath(); c.moveTo(8 + j, -38); c.lineTo(-18, 4); c.lineTo(-2, 4); c.lineTo(-10 - j, 38); c.lineTo(20, -6); c.lineTo(4, -6); c.lineTo(16, -38); c.closePath();
+    c.fillStyle = k; c.shadowColor = k; c.shadowBlur = 18; c.fill(); c.shadowBlur = 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  },
+  grinder(c, k, u, T) {   // 도는 톱날
+    c.save(); c.rotate(T * 7); c.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 26 : 36; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath();
+    c.fillStyle = k; c.fill(); c.fillStyle = shade(k, -.5); c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.fillStyle = k; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(Math.cos(i * 1.57) * 9, Math.sin(i * 1.57) * 9, 2.5, 0, 7); c.fill(); } c.restore();
+  },
+  frost(c, k, u, T) {   // 눈꽃
+    c.strokeStyle = k; c.lineWidth = 4; c.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3 + T * .4); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -36); c.moveTo(0, -14); c.lineTo(-9, -22); c.moveTo(0, -14); c.lineTo(9, -22); c.moveTo(0, -25); c.lineTo(-7, -31); c.moveTo(0, -25); c.lineTo(7, -31); c.stroke(); c.restore(); }
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill();
+  },
+  vampire(c, k, u, T) {   // 송곳니 + 빨려 드는 물방울
+    c.fillStyle = shade(k, -.55); c.beginPath(); c.moveTo(-32, -16); c.quadraticCurveTo(0, -4, 32, -16); c.lineTo(28, -6); c.quadraticCurveTo(0, 6, -28, -6); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 16, -8); c.lineTo(s * 8, -8); c.lineTo(s * 12, 14); c.closePath(); c.fill(); }
+    const y = 28 - ((T * 40) % 30); c.fillStyle = k; c.beginPath(); c.moveTo(0, y - 10); c.quadraticCurveTo(8, y, 0, y + 6); c.quadraticCurveTo(-8, y, 0, y - 10); c.fill();
+  },
+  water(c, k, u, T) {   // 물방울 + 퍼지는 물결
+    for (let i = 0; i < 2; i++) { const r = ((T * .8 + i * .5) % 1); c.strokeStyle = `rgba(160,230,255,${1 - r})`; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, 26, 10 + r * 30, 3 + r * 8, 0, 0, 7); c.stroke(); }
+    c.beginPath(); c.moveTo(0, -36); c.bezierCurveTo(14, -16, 22, -2, 22, 8); c.arc(0, 8, 22, 0, Math.PI); c.bezierCurveTo(-22, -2, -14, -16, 0, -36); c.fillStyle = k; c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-8, 4, 4, 8, -.4, 0, 7); c.fill();
+  },
+  explosive(c, k, u, T) {   // 터지는 별
+    const s = .7 + .3 * Math.min(1, u * 3) + Math.sin(T * 14) * .03;
+    for (const [r, col] of [[38, k], [26, '#ffd36a'], [14, '#fff7e0']]) { c.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, rr = (i % 2 ? r * .55 : r) * s; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fillStyle = col; c.fill(); }
+  },
+  intercept(c, k, u, T) {   // 레이더 + 방패
+    c.strokeStyle = shade(k, -.2); c.lineWidth = 2; for (const r of [14, 26, 36]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); }
+    c.save(); c.rotate(T * 4); const g = c.createLinearGradient(0, 0, 36, 0); g.addColorStop(0, k); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.globalAlpha = .7; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 36, -.6, 0); c.closePath(); c.fill(); c.restore(); c.globalAlpha = 1;
+    c.fillStyle = '#ff4d6a'; c.beginPath(); c.arc(18, -16, 4, 0, 7); c.fill(); c.strokeStyle = '#ff4d6a'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, -22); c.lineTo(24, -10); c.moveTo(24, -22); c.lineTo(12, -10); c.stroke();
+  },
+  plasma(c, k, u, T) {   // 빛나는 부채꼴
+    c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(-30, 0, 0, -30, 0, 70); g.addColorStop(0, '#fff'); g.addColorStop(.3, k); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(-30, 0); c.arc(-30, 0, 66, -.42 - Math.sin(T * 8) * .04, .42 + Math.sin(T * 8) * .04); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = shade(k, -.4); c.beginPath(); c.arc(-30, 0, 9, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  },
+  echo(c, k, u, T) {   // 퍼지는 음파 호
+    for (let i = 0; i < 4; i++) { const r = 8 + ((T * 30 + i * 10) % 40); c.strokeStyle = k; c.globalAlpha = 1 - r / 48; c.lineWidth = 4; c.beginPath(); c.arc(-14, 0, r, -.7, .7); c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = k; c.beginPath(); c.arc(-14, 0, 7, 0, 7); c.fill();
+  },
+  shadow(c, k, u, T) {   // 어둠 속 초승달 + 빛나는 눈
+    c.fillStyle = '#1a0f2a'; c.beginPath(); c.arc(0, 0, 32, 0, 7); c.fill(); c.strokeStyle = k; c.lineWidth = 3; c.stroke();
+    c.fillStyle = k; c.beginPath(); c.arc(-4, -2, 26, -1.9, 1.9); c.arc(8, -2, 22, 1.7, -1.7, true); c.fill();
+    const bl = Math.sin(T * 3) > .95 ? .2 : 1; c.fillStyle = '#fff'; c.shadowColor = k; c.shadowBlur = 10; c.beginPath(); c.ellipse(-12, 4, 5, 3 * bl, -.2, 0, 7); c.ellipse(6, 4, 5, 3 * bl, .2, 0, 7); c.fill(); c.shadowBlur = 0;
+  },
+  element(c, k, u, T) {   // 불·물·땅·바람 구슬 4개가 돌아요
+    [['#ff6a2a', 0], ['#4dc3ff', 1], ['#b58a4a', 2], ['#e6fbff', 3]].forEach(([col, i]) => { const a = i * Math.PI / 2 + T * 2.2, x = Math.cos(a) * 22, y = Math.sin(a) * 22; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10; c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); });
+    c.shadowBlur = 0; c.fillStyle = k; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill();
+  },
+  splitter(c, k, u, T) {   // 포탄이 셋으로 갈라져요
+    const s = Math.min(1, u * 2.4);
+    [-1, 0, 1].forEach(i => { c.save(); c.translate(0, 14); c.rotate(i * .62 * s); c.translate(0, -16 - 14 * s); c.fillStyle = i ? shade(k, .2) : k; c.beginPath(); c.moveTo(0, -12); c.quadraticCurveTo(7, -4, 6, 6); c.lineTo(-6, 6); c.quadraticCurveTo(-7, -4, 0, -12); c.fill(); c.restore(); });
+    c.fillStyle = shade(k, -.4); c.beginPath(); c.arc(0, 24, 9, 0, 7); c.fill(); c.strokeStyle = k; c.lineWidth = 3; c.stroke();
+  },
+  burster(c, k, u, T) {   // 가시 기뢰
+    c.save(); c.rotate(T * 2); c.fillStyle = k; for (let i = 0; i < 10; i++) { c.save(); c.rotate(i / 10 * Math.PI * 2); c.beginPath(); c.moveTo(-4, -18); c.lineTo(0, -36); c.lineTo(4, -18); c.fill(); c.restore(); }
+    c.fillStyle = shade(k, -.35); c.beginPath(); c.arc(0, 0, 20, 0, 7); c.fill(); c.strokeStyle = k; c.lineWidth = 3; c.stroke(); c.restore();
+    c.fillStyle = Math.sin(T * 12) > 0 ? '#fff' : k; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill();
+  },
+  phoenix(c, k, u, T) {   // 날개를 펼친 불사조
+    const f = Math.sin(T * 5) * .12, s = .6 + .4 * Math.min(1, u * 2);
+    for (const sd of [-1, 1]) { c.save(); c.scale(sd * s, s); c.rotate(-f); c.beginPath(); c.moveTo(4, 4); c.bezierCurveTo(20, -30, 44, -34, 44, -20); c.bezierCurveTo(36, -18, 40, -8, 32, -6); c.bezierCurveTo(30, 2, 22, 2, 18, 8); c.closePath();
+      const g = c.createLinearGradient(0, 0, 44, -30); g.addColorStop(0, '#ffd36a'); g.addColorStop(1, k); c.fillStyle = g; c.fill(); c.restore(); }
+    c.fillStyle = '#ffe9a8'; c.beginPath(); c.ellipse(0, 4, 7, 15, 0, 0, 7); c.fill(); c.beginPath(); c.arc(0, -14, 6, 0, 7); c.fill();
+    c.fillStyle = k; c.beginPath(); c.moveTo(-6, 18); c.lineTo(0, 36); c.lineTo(6, 18); c.fill();
+  },
+  cactus(c, k, u, T) {   // 동그란 선인장 탄 (게임 속 탄과 같은 모양)
+    c.fillStyle = k; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = shade(k, -.45); c.lineWidth = 3; c.stroke();
+    c.strokeStyle = shade(k, -.3); c.lineWidth = 2.5; for (const x of [-12, 0, 12]) { c.beginPath(); c.ellipse(x * .9, 0, 4, 24 - Math.abs(x) * .6, 0, 0, 7); c.stroke(); }
+    c.strokeStyle = '#fff6d0'; c.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.beginPath(); c.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); c.lineTo(Math.cos(a) * 34, Math.sin(a) * 34); c.stroke(); }
+    c.fillStyle = '#ff7ab6'; c.beginPath(); c.arc(0, -26, 6, 0, 7); c.fill();
+  },
+  escalation(c, k, u, T) {   // 굴러가는 주사위
+    c.save(); c.rotate(Math.sin(T * 3) * .3); c.fillStyle = '#fff'; rrPath(c, -24, -24, 48, 48, 9); c.fill(); c.strokeStyle = k; c.lineWidth = 4; c.stroke();
+    const n = 1 + (Math.floor(T * 6) % 6), P = { 1: [[0, 0]], 2: [[-10, -10], [10, 10]], 3: [[-12, -12], [0, 0], [12, 12]], 4: [[-11, -11], [11, -11], [-11, 11], [11, 11]], 5: [[-11, -11], [11, -11], [0, 0], [-11, 11], [11, 11]], 6: [[-11, -12], [11, -12], [-11, 0], [11, 0], [-11, 12], [11, 12]] }[n];
+    c.fillStyle = k; P.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }); c.restore();
+  },
+};
+function rrPath(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// ---- 입자 ----
+function kfxSpawn(kind, n) {
+  const S = KFX[kind] || KFX.basic, k = kfxCol(kind), P = [], R = Math.random, cnt = 26 + n * 8;
+  for (let i = 0; i < cnt; i++) {
+    const a = R() * Math.PI * 2, sp = 2 + R() * 4 + n * .4, q = { x: Math.cos(a) * 30, y: Math.sin(a) * 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: -R() * 10, l: 40 + R() * 40, r: 2 + R() * 3, a: R() * 7, va: (R() - .5) * .4, c: R() < .5 ? k : shade(k, .45), f: S.fx };
+    if (S.fx === 'ember' || S.fx === 'feather') { q.vy = -1 - R() * 2.5; q.vx *= .5; q.c = R() < .5 ? '#ffd36a' : k; }
+    if (S.fx === 'snow') { q.vx *= .45; q.vy *= .45; q.c = R() < .5 ? '#fff' : k; q.l += 30; }
+    if (S.fx === 'bubble') { q.vy = -1 - R() * 2; q.vx *= .4; }
+    if (S.fx === 'orb') { q.x = Math.cos(a) * (90 + R() * 40); q.y = Math.sin(a) * (90 + R() * 40); q.vx = q.vy = 0; q.l = 34 + R() * 20; }   // 바깥에서 가운데로 빨려 들어요
+    if (S.fx === 'smoke') { q.vx *= .5; q.vy = q.vy * .4 - .8; q.r = 5 + R() * 6; q.c = R() < .6 ? '#241632' : k; }
+    if (S.fx === 'wave' && i > 3) continue;
+    P.push(q);
+  }
+  return P;
+}
+function kfxParts(c, P, S) {
+  for (const q of P) {
+    q.t++; if (q.t < 0 || q.t > q.l) continue;
+    const u = q.t / q.l, al = 1 - u;
+    if (q.f === 'orb') { const k2 = Math.min(1, u * 1.3); const x = q.x * (1 - k2), y = q.y * (1 - k2); c.globalAlpha = al; c.fillStyle = q.c; c.beginPath(); c.arc(x, y, q.r * 1.3, 0, 7); c.fill(); continue; }
+    if (q.f === 'wave') { c.globalAlpha = al * .8; c.strokeStyle = q.c; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 40 + u * 110, 0, 7); c.stroke(); continue; }
+    q.x += q.vx; q.y += q.vy; q.a += q.va;
+    if (q.f === 'spark' || q.f === 'beam') { q.vx *= .95; q.vy *= .95; c.globalAlpha = al; c.strokeStyle = q.c; c.lineWidth = q.f === 'beam' ? 3 : 2; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * 4, q.y - q.vy * 4); c.stroke(); }
+    else if (q.f === 'ember') { c.globalAlpha = al * (.6 + .4 * Math.sin(q.t * .6)); c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, q.r * (1 - u * .5), 0, 7); c.fill(); }
+    else if (q.f === 'shard' || q.f === 'spine') { q.vy += .08; c.globalAlpha = al; c.fillStyle = q.c; c.save(); c.translate(q.x, q.y); c.rotate(q.f === 'spine' ? Math.atan2(q.vy, q.vx) : q.a); c.beginPath(); if (q.f === 'spine') { c.moveTo(7, 0); c.lineTo(-5, -1.5); c.lineTo(-5, 1.5); } else { c.moveTo(0, -5); c.lineTo(4, 4); c.lineTo(-4, 4); } c.fill(); c.restore(); }
+    else if (q.f === 'snow') { c.globalAlpha = al; c.strokeStyle = q.c; c.lineWidth = 1.5; c.save(); c.translate(q.x, q.y); c.rotate(q.a); for (let j = 0; j < 3; j++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(-q.r, 0); c.lineTo(q.r, 0); c.stroke(); } c.restore(); }
+    else if (q.f === 'bubble') { c.globalAlpha = al; c.strokeStyle = '#d8f6ff'; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x + Math.sin(q.t * .2) * 2, q.y, q.r + 1, 0, 7); c.stroke(); }
+    else if (q.f === 'bolt') { c.globalAlpha = al * (q.t % 4 < 2 ? 1 : .3); c.strokeStyle = q.c; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + 6, q.y + 5); c.lineTo(q.x - 2, q.y + 9); c.lineTo(q.x + 4, q.y + 15); c.stroke(); }
+    else if (q.f === 'smoke') { c.globalAlpha = al * .55; c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, q.r * (1 + u), 0, 7); c.fill(); }
+    else if (q.f === 'feather') { q.vx += Math.sin(q.t * .15) * .08; c.globalAlpha = al; c.fillStyle = q.c; c.save(); c.translate(q.x, q.y); c.rotate(Math.sin(q.t * .1) * .6); c.beginPath(); c.ellipse(0, 0, 2.5, 7, 0, 0, 7); c.fill(); c.restore(); }
+    else { q.vy += .05; c.globalAlpha = al; c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }   // pop
+  }
+  c.globalAlpha = 1;
+}
+// ---- 테두리 (탱크마다 움직임이 달라요) ----
+function kfxRing(c, S, k, el, T) {
+  const R = 54;
+  c.lineWidth = 4; c.strokeStyle = k; c.shadowColor = k; c.shadowBlur = 14; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.shadowBlur = 0;
+  c.lineWidth = 2; c.strokeStyle = shade(k, .4); c.globalAlpha = .7; c.beginPath(); c.arc(0, 0, R - 8, 0, 7); c.stroke(); c.globalAlpha = 1;
+  c.save();
+  if (S.ring === 'spin' || S.ring === 'lock') {
+    c.rotate(S.ring === 'lock' ? Math.max(0, 1 - el / 600) * 3 : T * 1.2); c.strokeStyle = k; c.lineWidth = 5;
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(0, 0, R + 8, i * Math.PI / 2 + .2, i * Math.PI / 2 + 1.1); c.stroke(); }
+  } else if (S.ring === 'pulse') {
+    const p = (T * 1.6) % 1; c.globalAlpha = 1 - p; c.strokeStyle = k; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, R + 4 + p * 16, 0, 7); c.stroke();
+  } else if (S.ring === 'flame') {
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, h = 8 + 6 * Math.sin(T * 10 + i * 1.7); c.fillStyle = i % 2 ? k : '#ffd36a'; c.beginPath(); c.moveTo(Math.cos(a - .12) * (R + 2), Math.sin(a - .12) * (R + 2)); c.lineTo(Math.cos(a) * (R + 2 + h), Math.sin(a) * (R + 2 + h)); c.lineTo(Math.cos(a + .12) * (R + 2), Math.sin(a + .12) * (R + 2)); c.fill(); }
+  } else if (S.ring === 'saw') {
+    c.rotate(T * 2.4); c.fillStyle = k; for (let i = 0; i < 20; i++) { c.save(); c.rotate(i / 20 * Math.PI * 2); c.beginPath(); c.moveTo(-4, -R - 1); c.lineTo(2, -R - 10); c.lineTo(4, -R - 1); c.fill(); c.restore(); }
+  } else if (S.ring === 'swirl') {
+    c.rotate(-T * 2); c.strokeStyle = k; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R + 9, i * 2.09, i * 2.09 + 1.3); c.stroke(); c.beginPath(); c.arc(0, 0, R + 15, i * 2.09 + .6, i * 2.09 + 1.1); c.stroke(); }
+  } else if (S.ring === 'wave') {
+    c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); for (let a = 0; a <= Math.PI * 2 + .01; a += .05) { const r = R + 9 + Math.sin(a * 10 + T * 6) * 3; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke();
+  } else if (S.ring === 'radar') {
+    c.rotate(T * 3); c.strokeStyle = k; c.lineWidth = 2; for (let i = 0; i < 36; i++) { c.globalAlpha = (i / 36); c.beginPath(); c.moveTo(R + 4, 0); c.lineTo(R + (i % 3 ? 9 : 14), 0); c.stroke(); c.rotate(-Math.PI * 2 / 36); }
+  }
+  c.restore(); c.globalAlpha = 1;
+}
+// ---- 한 장면 그리기 (el: 시작 뒤 ms) ----
+function kfxDraw(c, W0, kind, n, el, parts) {
+  const S = KFX[kind] || KFX.basic, k = kfxCol(kind), T = el / 1000, ic = KICON[kind] || KICON.basic;
+  c.clearRect(0, 0, W0, W0);
+  const out = el > KFX_MS - 380 ? (el - (KFX_MS - 380)) / 380 : 0, pop = el < 260 ? 1 + .6 * Math.pow(1 - el / 260, 2) * (el < 130 ? 1 : -.25) : 1, sc = W0 / 220 * 1.22 * pop * (1 - out * .25);
+  c.save(); c.translate(W0 / 2, W0 / 2 - 8 * W0 / 220); c.scale(sc, sc); c.globalAlpha = 1 - out;
+  if (el < 320) { const f = el / 320; c.fillStyle = `rgba(255,255,255,${.55 * (1 - f)})`; c.beginPath(); c.arc(0, 0, 50 + f * 70, 0, 7); c.fill(); }   // 번쩍
+  const bg = c.createRadialGradient(0, 0, 0, 0, 0, 62); bg.addColorStop(0, shade(k, -.62)); bg.addColorStop(1, 'rgba(6,8,22,.92)');
+  c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill();
+  kfxParts(c, parts, S); c.globalAlpha = 1 - out;
+  kfxRing(c, S, k, el, T);
+  c.save(); c.beginPath(); c.arc(0, 0, 50, 0, 7); c.clip(); ic(c, k, Math.min(1, el / 900), T); c.restore();
+  // 연속 처치 표식: 위쪽 호 위의 다이아 (켜지는 건 하나씩 순서대로)
+  const N = Math.max(5, n);
+  for (let i = 0; i < Math.min(N, 9); i++) {
+    const a = -Math.PI / 2 + (i - (Math.min(N, 9) - 1) / 2) * .26, x = Math.cos(a) * 76, y = Math.sin(a) * 76, on = i < n, lit = on && el > 140 + i * 90;
+    c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); const z = lit && i === n - 1 ? 1 + .4 * Math.max(0, 1 - (el - 140 - i * 90) / 300) : 1; c.scale(z, z);
+    c.beginPath(); c.moveTo(0, -8); c.lineTo(6, 0); c.lineTo(0, 8); c.lineTo(-6, 0); c.closePath();
+    c.fillStyle = lit ? (n >= 5 ? '#ffd23a' : k) : 'rgba(255,255,255,.12)'; if (lit) { c.shadowColor = c.fillStyle; c.shadowBlur = 10; } c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = lit ? '#fff' : 'rgba(255,255,255,.25)'; c.lineWidth = 1.2; c.stroke(); c.restore();
+  }
+  c.restore();
+}
+let kfxStreak = { gid: null, n: 0 }, kfxRaf = 0;
+function killFx(victim, killer) {   // 내가 파괴했을 때만 · 같은 판에서 몇 번째 처치인지 세요
+  if (killer !== me || victim === me || !st || !st.players || !st.players[me]) return;
+  if (kfxStreak.gid !== curGid) kfxStreak = { gid: curGid, n: 0 };
+  const n = ++kfxStreak.n, kind = KFX[st.players[me].tank] ? st.players[me].tank : 'basic';
+  kfxShow(kind, n, st.players[victim] ? st.players[victim].name : '');
+}
+function kfxShow(kind, n, vname) {
+  const box = $('kfx'); if (!box) return;
+  const cv = box.querySelector('canvas'), c = cv.getContext('2d'), S = KFX[kind] || KFX.basic, k = kfxCol(kind);
+  box.style.setProperty('--kc', k);
+  box.querySelector('.kl').textContent = n >= 2 ? KFX_LBL[Math.min(5, n)] : S.tag;
+  box.querySelector('.kv').textContent = (vname ? vname + ' 파괴' : '파괴') + (n >= 2 ? ` · ${S.tag}` : '');
+  box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); box.hidden = false;
+  SFX.killMark && SFX.killMark(n, kind);
+  const parts = kfxSpawn(kind, n), t0 = performance.now();
+  cancelAnimationFrame(kfxRaf);
+  const step = () => {
+    const el = performance.now() - t0;
+    if (el > KFX_MS) { box.hidden = true; box.classList.remove('on'); return; }
+    kfxDraw(c, cv.width, kind, n, el, parts); kfxRaf = requestAnimationFrame(step);
+  };
+  step();
+}
 function killTank(i, next) {
   if (!st || !st.players || !st.players[i] || dying.has(i)) return;
   dying.add(i);
+  try { killFx(i, anim && !anim.order && anim.by >= 0 ? anim.by : null); } catch (e) { console.error('kfx', e); }   // 💀 내가 파괴했으면 처치 엠블럼
   const p = st.players[i], v = vis[i] || p, x = v.x, gy = v.y, y = gy - 12 * TS, col = pc(i), R = Math.random;
   spawnBoom(x, y, 2.8); SFX.kill(x);                      // 첫 폭발
   FX.flash = Math.max(FX.flash, .95); FX.shake = Math.max(FX.shake, 30);
@@ -6868,7 +7253,7 @@ function introBanner() {   // 시작 연출 뒤에 뜨는 배너: 토너먼트�
     return [T, `${st.bo ? boLine(st) + ' · ' : ''}${who ? who + ' 시작해요' : '전투 개시!'}`];
   }
   if (st && st.mode === 'bull') { const b = st.bullR || { round: 1, rounds: 3, miss: 2500 }; return [`🏹 불스아이 · ${b.round}/${b.rounds} 라운드`, `모두 같은 맵 · 거리 · 바람 · 라운드마다 한 발 · 목표물에서 떨어진 거리를 ${b.rounds}라운드 동안 더해 가장 짧은 사람이 우승! · 못 맞히면 +${Math.round(b.miss / MPP)}m`]; }
-  if (st && st.mode === 'bomb') { const h = st.bomb && st.players[st.bomb.h]; return ['💣 폭탄 돌리기', `포탄은 피해가 없어요 · 폭탄을 든 사람이 맞히면 폭탄이 넘어가요 · ${st.bomb ? st.bomb.max : 3}번 쏘도록 못 맞히면 폭발! · 처음 폭탄: ${h ? (st.bomb.h === me ? '나' : h.name) : '?'}`]; }
+  if (st && st.mode === 'bomb') { const h = st.bomb && st.players[st.bomb.h]; return ['💣 폭탄 돌리기', `포탄은 피해가 없어요 · 폭탄을 든 사람이 맞히면 폭탄이 넘어가요 · 심지 ${st.bomb ? st.bomb.max : 3}칸 · 넘겨도 심지는 이어져요 · 다 타면 폭발! · 처음 폭탄: ${h ? (st.bomb.h === me ? '나' : h.name) : '?'}`]; }
   if (st && st.mode === 'mirror') { const mt = (st.players.find(p => p.on) || {}).tank; return ['🪞 미러전', `둘 다 ${TN[mt] || '같은'} 탱크 · 순서 정하기 → 증강 드래프트(후공이 먼저 골라요) · 실력으로 승부!`]; }
   if (st && st.bo) return [`🏅 SET ${st.bo.set}`, `${boLine(st)} · 먼저 ${st.bo.need}세트 이기면 최종 승리${st.mode === 'banpick' ? ' · 밴픽' : ''} · 순서 정하기부터!`];
   if (st && st.mode === 'disaster') return ['🌋 자연재해', '3차례마다 토네이도 · 지진 · 화산 · 유성우 · 해일이 덮쳐요 · 먼저 순서를 정해요'];

@@ -61,7 +61,7 @@ const teamRoom = r => r.mode === 'team' || (!!r.teamOn && TEAMABLE.includes(r.mo
 const TWO_MODES = ['mirror', 'banpick'];   // 2명 전용 모드
 const BAN_MS = 12000, DRAFT_MS = 15000;   // 밴픽: 금지 탱크 고르는 시간 / 미러전 드래프트: 한 번 고르는 시간
 const SQ_PICK_MS = 25000, SQ_SWAP_MS = 15000, SQ_MIN = 2, SQ_MAX = 3;   // 드래프트(squad) 모드: 탱크 편성 시간 · 파괴된 뒤 다음 탱크 고르는 시간 · 편성 탱크 수
-const BOMB_FUSE = 3;   // 폭탄 돌리기: 폭탄을 든 사람이 쏜 횟수가 이만큼 되도록 아무도 못 맞히면 터져요
+const BOMB_FUSE = 3;   // 폭탄 돌리기: 심지 횟수. 폭탄을 든 사람이 못 맞히고 쏠 때마다 하나씩 타요 · 넘겨도 심지는 그대로 이어지고, 다 타면 든 사람이 탈락 (터진 뒤 새 폭탄은 다시 3)
 const BULL_ROUNDS = 3, BULL_MISS = 2500;   // 불스아이: 라운드 수 · 못 맞혔거나 못 쏜 라운드의 벌점 거리(px, 목표물 최대 거리보다 멀어요)
 const TWO_MSG = '이 모드는 정확히 2명이 있어야 해요';
 const BO_PICK_MS = 15000, BO_SHOW_MS = 3500;   // BO5: 세트 결과를 보여준 뒤 다음 세트 탱크를 고르는 시간   // BO5 모드: 먼저 3세트를 이기면 최종 승리
@@ -489,7 +489,7 @@ function bombStep(r, g) {
   const h = g.players[b.holder], li = h.lastImp || [h.x, tankY(g, h)], from = b.holder;
   if (hits.length) {   // 명중: 폭탄이 맞은 사람에게 (여럿이면 탄이 떨어진 곳에 가장 가까운 사람)
     const to = hits.sort((p, q) => Math.hypot(g.players[p].x - li[0], tankY(g, g.players[p]) - li[1]) - Math.hypot(g.players[q].x - li[0], tankY(g, g.players[q]) - li[1]))[0];
-    b.holder = to; b.fuse = BOMB_FUSE; g.bombEv = { n: ++g.bombSeq, from, to, boom: null };
+    b.holder = to; g.bombEv = { n: ++g.bombSeq, from, to, boom: null };   // 심지는 이어져요: 넘겨받은 사람은 남은 횟수 안에 다시 넘겨야 해요 (터진 뒤에만 새 폭탄으로 다시 BOMB_FUSE)
   } else if (--b.fuse <= 0) {   // 폭발: 탈락 + 마지막 탄에 가장 가까운 탱크에게 폭탄 전달
     h.hp = 0; const to = bombNear(g, from, li[0], li[1]);
     if (to >= 0) { b.holder = to; b.fuse = BOMB_FUSE; }
@@ -1769,7 +1769,7 @@ function dropFromGame(r, i) {   // 게임 중에 나간 플레이어: 쓰러진 
   const g = r.game;
   if (g.players[i].on && g.winner === -1) {
     g.players[i].hp = 0; g.players[i].res = [];   // 나간 사람은 예비 탱크도 없어요
-    if (g.mode === 'bomb' && g.bomb && g.bomb.holder === i) { const t = bombNear(g, i, g.players[i].x, tankY(g, g.players[i])); if (t >= 0) { g.bomb.holder = t; g.bomb.fuse = BOMB_FUSE; g.bombEv = { n: ++g.bombSeq, from: i, to: t, boom: null }; } }   // 폭탄을 든 채 나가면 가장 가까운 탱크에게 넘어가요
+    if (g.mode === 'bomb' && g.bomb && g.bomb.holder === i) { const t = bombNear(g, i, g.players[i].x, tankY(g, g.players[i])); if (t >= 0) { g.bomb.holder = t; g.bombEv = { n: ++g.bombSeq, from: i, to: t, boom: null }; } }   // 폭탄을 든 채 나가면 가장 가까운 탱크에게 넘어가요
     if (!checkEnd(r)) {
       if (g.phase === 'order') { if (allFired(g)) { toRoom(r, snapshot(r)); resolveOrder(r, g); return true; } }
       else if (g.phase === 'augment') { if (allPicked(g)) finishAugment(r, g); }
