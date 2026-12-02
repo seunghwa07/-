@@ -345,7 +345,7 @@
   #mpop .mgr{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
   #mpop .mgr button{--c:#5dffb0;position:relative;height:92px;padding:10px 12px;border-radius:16px;border:2px solid #2a3556;background:#0d1433;display:flex;align-items:center;gap:12px;text-align:left;transition:border-color .15s,transform .15s,box-shadow .15s}
   #mpop .mgr button:hover{border-color:var(--c);transform:translateY(-2px);box-shadow:0 8px 20px -8px var(--c)}
-  #mpop button#mteam{--c:#4dd2ff}#mpop button#mesc{--c:#ffb347}#mpop button#mlaser{--c:#7df3ff}#mpop button#msniper{--c:#c58cff}#mpop button#mtour{--c:#ffd23a}#mpop button#mchaos{--c:#ff4d8a}#mpop button#mzero{--c:#ff6b6b}#mpop button#mbull{--c:#b6ff4d}#mpop button#mbo3{--c:#7aa8ff}#mpop button#mmirror{--c:#d9a8ff}#mpop button#mbanpick{--c:#ff9f5a}#mpop button#msquad{--c:#5ad6a0}#mpop button#mbomb{--c:#ff6a3d}
+  #mpop button#mteam{--c:#4dd2ff}#mpop button#mesc{--c:#ffb347}#mpop button#mlaser{--c:#7df3ff}#mpop button#msniper{--c:#c58cff}#mpop button#mtour{--c:#ffd23a}#mpop button#mchaos{--c:#ff4d8a}#mpop button#mdisaster{--c:#ff7a3a}#mpop button#mzero{--c:#ff6b6b}#mpop button#mbull{--c:#b6ff4d}#mpop button#mbo3{--c:#7aa8ff}#mpop button#mmirror{--c:#d9a8ff}#mpop button#mbanpick{--c:#ff9f5a}#mpop button#msquad{--c:#5ad6a0}#mpop button#mbomb{--c:#ff6a3d}
   #mpop .mi{font-size:32px;line-height:1;flex:none;filter:grayscale(.5);opacity:.85;transition:transform .15s}
   #mpop .mt{display:flex;flex-direction:column;gap:4px;min-width:0;line-height:1.2}
   #mpop .mt b{font-size:16px;font-weight:900;color:#e4eaff;white-space:nowrap}
@@ -620,22 +620,51 @@
   /* ---------- 시작 연출: 로딩 화면 → 문이 열리며 전장이 나타나요 ---------- */
   #intro{position:absolute;inset:0;z-index:30;overflow:hidden;pointer-events:auto}
   #intro[hidden]{display:none}
-  #intro .half{position:absolute;left:0;right:0;height:50.5%;background:radial-gradient(900px 400px at 50% 100%,#1b2a6b 0%,rgba(27,42,107,0) 70%),#05081c;transition:transform .85s cubic-bezier(.77,0,.18,1)}
-  #intro .half.t{top:0;border-bottom:2px solid #4dd2ff;box-shadow:0 6px 30px rgba(77,210,255,.55)}
-  #intro .half.b{bottom:0;background:radial-gradient(900px 400px at 50% 0%,#2a1060 0%,rgba(42,16,96,0) 70%),#05081c;border-top:2px solid #4dd2ff;box-shadow:0 -6px 30px rgba(77,210,255,.55)}
+  /* ---------- 로딩 화면: 위아래 두 짝 패널(별 하늘 · 네온 격자 바닥) + 탄도를 따라 날아가는 포탄이 진행 표시 → 착탄하면 '전투 개시!' 와 함께 열려요 ---------- */
+  #intro .half{position:absolute;left:0;right:0;height:50.5%;overflow:hidden;transition:transform .85s cubic-bezier(.77,0,.18,1)}
+  #intro .half.t{top:0;background:
+      radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 27% 64%,#cfe 50%,transparent 51%),radial-gradient(1.5px 1.5px at 41% 31%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 58% 72%,#dff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 69% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 83% 48%,#cfe 50%,transparent 51%),
+      radial-gradient(1px 1px at 91% 80%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 6% 78%,#dff 50%,transparent 51%),
+      radial-gradient(900px 420px at 50% 115%,rgba(160,60,255,.42),transparent 70%),linear-gradient(180deg,#03051a,#0a0b2e)}
+  #intro .half.b{bottom:0;background:linear-gradient(180deg,#0d0a30,#05061a)}
+  #intro .half.b::before{content:'';position:absolute;left:-50%;right:-50%;top:0;height:220%;transform-origin:50% 0;transform:perspective(320px) rotateX(62deg);
+    background:repeating-linear-gradient(90deg,rgba(93,255,176,.2) 0 2px,transparent 2px 70px),repeating-linear-gradient(0deg,rgba(93,255,176,.2) 0 2px,transparent 2px 70px);
+    animation:igrid 1.2s linear infinite;mask-image:linear-gradient(180deg,#000 10%,transparent 75%);-webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 75%)}   /* 다가오는 네온 격자 바닥 */
+  #intro .half.t::after,#intro .half.b::after{content:'';position:absolute;left:0;right:0;height:2px;background:#5dffb0;box-shadow:0 0 14px #5dffb0,0 0 34px rgba(93,255,176,.6)}
+  #intro .half.t::after{bottom:0}
+  #intro .half.b::after{top:0}
+  @keyframes igrid{to{background-position:0 70px,0 70px}}
   #intro.open .half.t{transform:translateY(-102%)}
   #intro.open .half.b{transform:translateY(102%)}
-  #intro .core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#eaf0ff;font-family:'Noto Sans KR',system-ui,sans-serif;text-align:center;transition:opacity .4s,transform .6s}
+  #intro .core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,calc(1.2 * var(--vh,1vh)),10px);color:#eaf0ff;font-family:'Noto Sans KR',system-ui,sans-serif;text-align:center;transition:opacity .4s,transform .6s}
   #intro.open .core{opacity:0;transform:scale(1.35)}
-  #intro .logo2{width:92px;height:92px;border-radius:26px;border:2px solid #4dd2ff;background:#0d1433;display:flex;align-items:center;justify-content:center;font-size:50px;box-shadow:0 0 30px rgba(77,210,255,.6);animation:inpulse 1s ease-in-out infinite}
-  #intro .ttl{font:700 clamp(26px,calc(6 * var(--vh,1vh)),44px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.2em;text-shadow:0 0 18px rgba(77,210,255,.7);padding-left:.2em}
-  #intro .isub{font-size:clamp(13px,calc(2.6 * var(--vh,1vh)),17px);color:#a9b8de;min-height:1.4em}
-  #intro .ibar{width:min(340px,60vw);height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
-  #intro .ibar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#4dd2ff,#5dffb0,#ffe94a);box-shadow:0 0 12px #5dffb0}
-  #intro.load .ibar i{animation:infill 1.85s cubic-bezier(.45,.05,.3,1) forwards}
-  #intro .tip{font-size:clamp(11px,calc(2.2 * var(--vh,1vh)),14px);color:#7f8db8;margin-top:6px;max-width:80vw}
-  @keyframes infill{0%{width:0}35%{width:42%}60%{width:58%}100%{width:100%}}
-  @keyframes inpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  #intro .ilogo{position:relative;width:clamp(64px,calc(15 * var(--vh,1vh)),104px);aspect-ratio:1;border-radius:26%;overflow:hidden;box-shadow:0 0 22px rgba(93,255,176,.45),0 10px 30px rgba(0,0,0,.6);animation:inpulse 1.4s ease-in-out infinite}
+  #intro .ilogo i{position:absolute;left:-30%;top:-30%;width:160%;height:160%;background:conic-gradient(from 0deg,#5dffb0,#4dd2ff,#b46bff,#ff4d8a,#ffd23a,#5dffb0);animation:ispin 2.4s linear infinite}   /* 무지개 테두리 (회전) */
+  #intro .ilogo img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:24%;display:block}
+  @keyframes ispin{to{transform:rotate(1turn)}}
+  #intro .ttl{font:800 clamp(24px,calc(6.4 * var(--vh,1vh)),46px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.18em;padding-left:.18em;background:linear-gradient(180deg,#fff 30%,#9fe9ff 55%,#4b7bff 56%,#c9f2ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(77,210,255,.55)) drop-shadow(0 3px 0 #10164a)}
+  #intro .ttl b{font-weight:800;background:linear-gradient(180deg,#fffbe0 30%,#ffd23a 55%,#ff7a2a 56%,#ffe6a0 100%);-webkit-background-clip:text;background-clip:text}
+  #intro .iarc{position:relative;width:min(520px,76vw);aspect-ratio:400/110;margin-top:2px}
+  #intro .iarc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #intro .iarc .base{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2;stroke-dasharray:3 7}
+  #intro .iarc .prog{fill:none;stroke:url(#igr);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px rgba(93,255,176,.9))}
+  #intro.load .iarc .prog{animation:iprog 1.85s cubic-bezier(.45,.05,.3,1) forwards}
+  @keyframes iprog{0%{stroke-dashoffset:1}35%{stroke-dashoffset:.58}60%{stroke-dashoffset:.42}100%{stroke-dashoffset:0}}
+  #intro .iarc .shell{offset-path:path('M28 92 Q200 -52 372 92');offset-distance:0%;offset-rotate:auto}
+  #intro.load .iarc .shell{animation:ishell 1.85s cubic-bezier(.45,.05,.3,1) forwards}
+  @keyframes ishell{0%{offset-distance:0%}35%{offset-distance:42%}60%{offset-distance:58%}100%{offset-distance:100%;opacity:0}}
+  #intro .iarc .boom{transform-origin:372px 92px;transform:scale(0);opacity:0}
+  #intro.load .iarc .boom{animation:iboom .7s 1.8s ease-out forwards}
+  @keyframes iboom{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.4);opacity:0}}
+  #intro .isub{font-size:clamp(12px,calc(2.6 * var(--vh,1vh)),16px);color:#b9c6ea;min-height:1.4em;display:flex;align-items:center;gap:10px}
+  @property --ip{syntax:'<integer>';inherits:false;initial-value:0}
+  #intro .ipct{font:700 clamp(12px,calc(2.6 * var(--vh,1vh)),16px)/1 'Chakra Petch',sans-serif;color:#5dffb0;letter-spacing:.08em;counter-reset:ip var(--ip);text-shadow:0 0 8px rgba(93,255,176,.7)}
+  #intro .ipct::after{content:counter(ip) '%'}
+  #intro.load .ipct{animation:ipct 1.85s cubic-bezier(.45,.05,.3,1) forwards}
+  @keyframes ipct{0%{--ip:0}35%{--ip:42}60%{--ip:58}100%{--ip:100}}
+  #intro .tip{font-size:clamp(11px,calc(2.2 * var(--vh,1vh)),13px);color:#9aa8d4;margin-top:4px;max-width:min(560px,82vw);padding:6px 14px;border-radius:99px;background:rgba(10,14,40,.75);border:1px solid rgba(93,255,176,.22)}
+  @keyframes inpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
   #c.zoomin{animation:czoom 1.3s cubic-bezier(.2,.7,.2,1) both}
   @keyframes czoom{0%{transform:scale(1.22);filter:brightness(2.2) blur(3px)}100%{transform:scale(1);filter:none}}
   /* 가운데 큰 안내 문구 / 순서 결과 카드 / 순서 표시 */
@@ -955,9 +984,10 @@
   #wclr[hidden]{display:none}
   #wclr .wf{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(120,255,225,.85),rgba(40,200,255,.25) 40%,transparent 70%);opacity:0;animation:wcflash .7s ease-out both}
   #wclr .wb{position:absolute;left:-10%;right:-10%;top:50%;height:calc(34 * var(--vh,1vh));margin-top:calc(-17 * var(--vh,1vh));transform:skewY(-6deg) scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,rgba(0,14,34,0),rgba(0,18,40,.78) 18%,rgba(0,18,40,.78) 82%,rgba(0,14,34,0));border-top:2px solid rgba(90,255,220,.7);border-bottom:2px solid rgba(90,255,220,.7);box-shadow:0 0 30px rgba(60,230,210,.35);animation:wcband .55s .05s cubic-bezier(.2,.9,.2,1) both,wcbandout .5s 3.9s ease-in forwards}
-  #wclr .wr{position:absolute;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:4px solid #6dffe0;box-shadow:0 0 24px #34e6c8,inset 0 0 24px #34e6c8;opacity:0;animation:wcring 1.5s var(--d) ease-out both}
+  #wclr .wr{position:absolute;z-index:1;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:4px solid #6dffe0;box-shadow:0 0 24px #34e6c8,inset 0 0 24px #34e6c8;opacity:0;animation:wcring 1.5s var(--d) ease-out both}
+  #wclr .ws{position:absolute;inset:0;z-index:1}
   #wclr .ws i{position:absolute;left:50%;top:50%;width:6px;height:calc(var(--l) * 1px);margin:0;background:linear-gradient(#fff,#58f5d6 60%,transparent);border-radius:3px;transform-origin:50% 0;opacity:0;animation:wcspark 1.1s var(--d) ease-out both}
-  #wclr .wt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #wclr .wt{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px}
   #wclr .wt small{font:700 clamp(12px,calc(2.8 * var(--vh,1vh)),18px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.5em;color:#a8fff0;text-shadow:0 0 12px #1ec8b0;opacity:0;animation:dsmall .5s .35s ease both}
   #wclr .wn{display:flex;align-items:baseline;gap:.12em;font:900 clamp(64px,calc(22 * var(--vh,1vh)),150px)/1 'Chakra Petch','Noto Sans KR',sans-serif;opacity:0;animation:wcnum .7s .25s cubic-bezier(.2,1.4,.3,1) both}
   #wclr .wn em{font-style:normal;background:linear-gradient(#fff,#8bfff0 50%,#26c9ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(60,255,220,.9)) drop-shadow(0 6px 0 #04415a)}
@@ -968,6 +998,31 @@
   #wclr .wg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26c9ff,#6dffe0);box-shadow:0 0 12px #34e6c8;animation:wcgauge 2.6s 1.3s linear forwards}
   #wclr .wx{font:700 clamp(11px,calc(2.4 * var(--vh,1vh)),15px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.3em;color:#8ff5e0;opacity:0;animation:dsmall .4s 1.3s ease both}
   #wclr .wt{animation:wcout .5s 3.9s ease-in forwards}
+
+  /* 웨이브 클리어 배경: 위아래에서 철문이 쾅 닫히고 → 그 위에 기존 문구·디자인이 떠요 → 끝나면 다시 열려요 */
+  #wclr .wb{display:none}
+  #wclr .wd{position:absolute;left:0;right:0;height:50.5%;overflow:hidden;background:linear-gradient(180deg,#0a1230,#070d22);box-shadow:inset 0 0 50px rgba(0,0,0,.55)}   /* 단순한 남색 문 두 짝 */
+  #wclr .wd.t{top:0;transform:translateY(-102%);animation:wdclose .42s .02s cubic-bezier(.55,0,.9,.4) forwards,wdbump .26s .44s ease-out,wdopenT .5s 3.95s cubic-bezier(.5,0,.75,0) forwards}
+  #wclr .wd.b{bottom:0;transform:translateY(102%);animation:wdclose .42s .02s cubic-bezier(.55,0,.9,.4) forwards,wdbumpB .26s .44s ease-out,wdopenB .5s 3.95s cubic-bezier(.5,0,.75,0) forwards}
+  #wclr .wd .wdl{position:absolute;left:0;right:0;height:3px;background:#6dffe0;box-shadow:0 0 10px #34e6c8,0 0 26px rgba(30,200,176,.7)}   /* 맞물리는 끝: 청록 네온 한 줄 */
+  #wclr .wd.t .wdl{bottom:0}
+  #wclr .wd.b .wdl{top:0}
+  #wclr .wd::before{content:'';position:absolute;left:0;right:0;height:1px;background:rgba(109,255,224,.22)}   /* 끝에서 조금 떨어진 가는 선 하나 */
+  #wclr .wd.t::before{bottom:14px}
+  #wclr .wd.b::before{top:14px}
+  #wclr .wd::after{content:'';position:absolute;left:50%;width:min(36vw,260px);height:6px;margin-left:calc(min(36vw,260px) / -2);border-radius:3px;background:rgba(109,255,224,.5);box-shadow:0 0 12px rgba(52,230,200,.6)}   /* 가운데 잠금 표시 */
+  #wclr .wd.t::after{bottom:9px;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+  #wclr .wd.b::after{top:9px;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+  #wclr .wsm{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#fff;box-shadow:0 0 18px #6dffe0,0 0 40px #34e6c8;transform:scaleX(0);opacity:0;animation:wsm .7s .42s ease-out both}
+  #wclr.open .wd.t{transform:translateY(0);animation:wdopenT .5s cubic-bezier(.5,0,.75,0) forwards}
+  #wclr.open .wd.b{transform:translateY(0);animation:wdopenB .5s cubic-bezier(.5,0,.75,0) forwards}
+  #wclr.open .wt,#wclr.open .wr,#wclr.open .ws,#wclr.open .wsm{animation:wcout .3s ease-in forwards}
+  @keyframes wdclose{to{transform:translateY(0)}}
+  @keyframes wdbump{0%{transform:translateY(0)}35%{transform:translateY(-2.2%)}100%{transform:translateY(0)}}
+  @keyframes wdbumpB{0%{transform:translateY(0)}35%{transform:translateY(2.2%)}100%{transform:translateY(0)}}
+  @keyframes wdopenT{from{transform:translateY(0)}to{transform:translateY(-102%)}}
+  @keyframes wdopenB{from{transform:translateY(0)}to{transform:translateY(102%)}}
+  @keyframes wsm{0%{opacity:1;transform:scaleX(0)}25%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
   @keyframes wcflash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
   @keyframes wcband{from{transform:skewY(-6deg) scaleX(0)}to{transform:skewY(-6deg) scaleX(1)}}
   @keyframes wcbandout{to{transform:skewY(-6deg) scaleX(0);transform-origin:100% 50%}}
@@ -1394,6 +1449,7 @@
         <button id="mzero" role="tab" title="모두 체력 1 · 한 방만 맞아도 파괴 · 플라즈마/에코/레일건/유도탄 탱크 금지"><span class="mi">💀</span><span class="mt"><b>제로 포인트</b><small>한 방이면 끝</small></span></button>
         <button id="mbomb" role="tab" title="포탄은 피해가 없어요 · 맞히면 폭탄이 그 사람에게 · 폭탄을 든 채 3번 쏘면 터져서 탈락"><span class="mi">💣</span><span class="mt"><b>폭탄 돌리기</b><small>맞히면 폭탄 전달 · 터지면 탈락</small></span></button>
         <button id="mchaos" role="tab" title="2턴마다 증강 선택 · 저주가 섞여 나와요"><span class="mi">🃏</span><span class="mt"><b>카오스</b><small>무작위 증강 · 저주</small></span></button>
+        <button id="mdisaster" role="tab" title="3차례마다 자연재해 · 중앙 토네이도 · 지진 · 화산 분출 · 유성우"><span class="mi">🌋</span><span class="mt"><b>자연재해</b><small>토네이도 · 지진 · 화산</small></span></button>
       </div></div>
       <div class="mg"><h4>🎉 이벤트</h4><div class="mgr">
         <button id="mtour" role="tab" title="3~6명 · 목표 맞추기로 대진을 정하고 1:1로 겨뤄요"><span class="mi">🏆</span><span class="mt"><b>토너먼트</b><small>3~6명 · 1:1 대진</small></span></button>
@@ -1483,7 +1539,7 @@
     <div id="abot"><div id="aown"></div><div id="apl"></div></div></div>
   <div id="champ" hidden><div class="cbg"></div><div class="cspot l"></div><div class="cspot r"></div><div class="chalo"></div><div class="cring" style="--k:0"></div><div class="cring" style="--k:1"></div><div class="cring" style="--k:2"></div><div class="cdust"></div><div class="ccf"></div><div class="fws"></div><div class="cbox"><div class="cav"><span class="ccr">👑</span><div class="cio"></div></div><div class="cword"></div><div class="cline"></div><div class="cname"></div><div class="csub"></div></div><div class="cflash"></div></div>
   <div id="victory" hidden><div class="vv"></div><div class="vr"><i style="--x:16%;--a:-15deg;--sd:2.6s"></i><i style="--x:50%;--a:0deg;--sd:3.1s"></i><i style="--x:84%;--a:15deg;--sd:2.3s"></i></div><div class="cf"></div><div class="vt"><small>VICTORY</small><b>승리</b><span class="vs"></span></div></div>
-  <div id="wclr" hidden><div class="wf"></div><div class="wb"></div><div class="wr" style="--d:.05s"></div><div class="wr" style="--d:.25s"></div><div class="wr" style="--d:.45s"></div><div class="ws"></div><div class="wt"><small>CLEARED</small><div class="wn"><span>WAVE</span><em></em></div><div class="wk">CLEAR</div><div class="wv"></div><div class="wg"><i></i></div><div class="wx"></div></div></div>
+  <div id="wclr" hidden><div class="wf"></div><div class="wd t"><i class="wdl"></i></div><div class="wd b"><i class="wdl"></i></div><div class="wsm"></div><div class="wb"></div><div class="wr" style="--d:.05s"></div><div class="wr" style="--d:.25s"></div><div class="wr" style="--d:.45s"></div><div class="ws"></div><div class="wt"><small>CLEARED</small><div class="wn"><span>WAVE</span><em></em></div><div class="wk">CLEAR</div><div class="wv"></div><div class="wg"><i></i></div><div class="wx"></div></div></div>
   <div id="bop" hidden><div class="bpb"><div class="bph"><div><h3 id="bpt">🏅 SET 2 탱크 선택</h3><p id="bpp">앞 세트에서 쓴 탱크는 🔒 다시 못 써요 · 시간 안에 안 고르면 남은 탱크 중 랜덤</p></div><div class="bptm"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle id="bpring" cx="20" cy="20" r="17"/></svg><b id="bpn">15</b></div></div><div class="bpm"><div id="bpg"></div><aside id="bpsd"><div id="bpsv"></div><button id="bpok" hidden>편성 확정</button></aside></div><div class="bpf"><span id="bpme"></span><span id="bpst"></span></div></div></div>
   <div id="supp" hidden><div class="spb">
     <div class="sph"><span class="spi">📦</span><div><h3 id="spt">보급탄 획득!</h3><p id="spp"></p></div><button class="spx" aria-label="닫기">✕</button></div>
@@ -1493,7 +1549,16 @@
   </div></div>
   <div id="defeat" hidden><div class="dv"></div><div class="dt"><small>TANK DESTROYED</small><b>패배</b><span></span></div></div>
   <div id="intro" hidden><div class="half t"></div><div class="half b"></div>
-    <div class="core"><div class="logo2">💥</div><div class="ttl">APEX FORTRESS</div><div class="isub" id="isub"></div><div class="ibar"><i></i></div><div class="tip" id="itip"></div></div></div>
+    <div class="core"><div class="ilogo"><i></i><img src="/icon-192.png?v=2" alt=""></div><div class="ttl"><b>APEX</b> FORTRESS</div>
+      <div class="iarc"><svg viewBox="0 0 400 110" aria-hidden="true"><defs><linearGradient id="igr" x1="0" x2="1"><stop offset="0" stop-color="#4dd2ff"/><stop offset=".55" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffe94a"/></linearGradient></defs>
+        <path class="base" d="M28 92 Q200 -52 372 92"/><path class="prog" pathLength="1" d="M28 92 Q200 -52 372 92"/>
+        <g fill="#4dd2ff"><rect x="12" y="94" width="30" height="9" rx="3"/><rect x="19" y="87" width="14" height="8" rx="3"/><rect x="29" y="88" width="13" height="3" rx="1.5" transform="rotate(-38 30 90)"/></g>
+        <g fill="#ff4d8a"><rect x="358" y="94" width="30" height="9" rx="3"/><rect x="367" y="87" width="14" height="8" rx="3"/><rect x="357" y="88" width="13" height="3" rx="1.5" transform="rotate(38 370 90)"/></g>
+        <line x1="0" y1="104" x2="400" y2="104" stroke="rgba(93,255,176,.35)" stroke-width="1.5"/>
+        <g class="shell"><ellipse cx="0" cy="0" rx="7" ry="4.2" fill="#fff"/><ellipse cx="-9" cy="0" rx="9" ry="2.4" fill="rgba(255,233,74,.55)"/></g>
+        <g class="boom"><circle cx="372" cy="92" r="16" fill="rgba(255,210,90,.85)"/><circle cx="372" cy="92" r="26" fill="none" stroke="#ffe94a" stroke-width="3"/></g>
+      </svg></div>
+      <div class="isub"><span class="ipct"></span><span id="isub"></span></div><div class="tip" id="itip"></div></div></div>
   <div id="tut" hidden><div id="tutr"></div>
     <div id="tutc" hidden><div class="th"><b id="tutt"></b></div><p id="tutm"></p><div class="tb"><button id="tutk" type="button" hidden></button></div></div>
     <button id="tutx" type="button">📖 튜토리얼 그만하기</button></div>
@@ -1615,7 +1680,7 @@ let augState = null, augGot = new Set(), augTick = 0;   // 증강 선택 화면 
 function show(v) {
   const was = !$('game').hidden;
   if (v !== 'game') closeAug();
-  if (v !== 'game') { hideDefeat(); hideVictory(); }
+  if (v !== 'game') { hideDefeat(); hideVictory(true); }
   ['menu', 'room', 'game'].forEach(x => { $(x).hidden = x !== v; });
   fitLobby();
   if (was && v !== 'game') exitFS();
@@ -1793,10 +1858,11 @@ function onMsg(m) {
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
+  else if (m.type === 'nature') natureFx(m);   // 🌋 자연재해
   else if (m.type === 'burn') {   // 불길 틱: 체력/불길 갱신 (애니메이션 중이면 끝난 뒤 적용될 상태에 반영)
     const t = anim ? anim.pending : st;
     if (t && t.players) {
@@ -1871,9 +1937,9 @@ function renderRooms() {
   const box = $('rooms'); box.textContent = ''; $('rcnt').textContent = rooms.length ? rooms.length + '개' : '';
   if (!rooms.length) (box.innerHTML = '<div class="rempty"><div><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#5a6aa0" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="font-size:22px;font-weight:700;color:#cfd9f5">열린 방이 없어요</span><span style="font-size:15px">오른쪽 아래 방 만들기로 첫 방을 열어 보세요</span></div></div>');
   rooms.forEach(r => {
-    const b = el('button', null, box), cap = r.mode === 'mirror' || r.mode === 'banpick' ? 2 : 6, full = r.count >= cap, dead = r.playing || full, col = dead ? '#ff8a6a' : TM(r) ? '#4dd2ff' : r.mode === 'escalation' ? '#ffb347' : r.mode === 'laser' ? '#7df3ff' : r.mode === 'sniper' ? '#c58cff' : r.mode === 'tournament' ? '#ffd23a' : r.mode === 'chaos' ? '#ff4d8a' : r.mode === 'mirror' ? '#d9a8ff' : r.mode === 'banpick' ? '#ff9f5a' : r.mode === 'squad' ? '#5ad6a0' : r.mode === 'bomb' ? '#ff6a3d' : '#5dffb0';
+    const b = el('button', null, box), cap = r.mode === 'mirror' || r.mode === 'banpick' ? 2 : 6, full = r.count >= cap, dead = r.playing || full, col = dead ? '#ff8a6a' : TM(r) ? '#4dd2ff' : r.mode === 'escalation' ? '#ffb347' : r.mode === 'laser' ? '#7df3ff' : r.mode === 'sniper' ? '#c58cff' : r.mode === 'tournament' ? '#ffd23a' : r.mode === 'chaos' ? '#ff4d8a' : r.mode === 'mirror' ? '#d9a8ff' : r.mode === 'banpick' ? '#ff9f5a' : r.mode === 'squad' ? '#5ad6a0' : r.mode === 'bomb' ? '#ff6a3d' : r.mode === 'disaster' ? '#ff7a3a' : '#5dffb0';
     b.className = 'rc'; b.style.setProperty('--c', col);
-    b.innerHTML = `<span class="blob"></span><span class="rt"><span class="cp pp">${r.team && r.mode !== 'team' ? '팀 ' : ''}${r.mode === 'team' ? '팀전' : r.mode === 'escalation' ? '에스컬레이션' : r.mode === 'laser' ? '레이저' : r.mode === 'sniper' ? '스나이퍼' : r.mode === 'tournament' ? '토너먼트' : r.mode === 'chaos' ? '카오스' : r.mode === 'zero' ? '제로 포인트' : r.mode === 'bull' ? '불스아이' : r.mode === 'bo3' ? 'BO5' : r.mode === 'mirror' ? '미러전' : r.mode === 'banpick' ? 'BO5 밴픽' : r.mode === 'squad' ? '드래프트' : r.mode === 'bomb' ? '폭탄 돌리기' : '개인전'}</span><span class="st">${r.playing ? '게임 중' : full ? '가득 참' : r.count + ' / ' + cap}</span></span><span class="rcode">${esc(r.code)}</span><span class="rb"><span class="rh">${esc(r.host)}의 방</span><span class="chp"><i></i>${FMAP.DUEL[r.mode] !== undefined ? esc(MAPS[FMAP.DUEL[r.mode]].name) : r.map === RANDOM ? '랜덤 맵' : esc(MAPS[r.map].name)}</span></span>`;
+    b.innerHTML = `<span class="blob"></span><span class="rt"><span class="cp pp">${r.team && r.mode !== 'team' ? '팀 ' : ''}${r.mode === 'team' ? '팀전' : r.mode === 'escalation' ? '에스컬레이션' : r.mode === 'laser' ? '레이저' : r.mode === 'sniper' ? '스나이퍼' : r.mode === 'tournament' ? '토너먼트' : r.mode === 'chaos' ? '카오스' : r.mode === 'zero' ? '제로 포인트' : r.mode === 'bull' ? '불스아이' : r.mode === 'bo3' ? 'BO5' : r.mode === 'mirror' ? '미러전' : r.mode === 'banpick' ? 'BO5 밴픽' : r.mode === 'squad' ? '드래프트' : r.mode === 'bomb' ? '폭탄 돌리기' : r.mode === 'disaster' ? '자연재해' : '개인전'}</span><span class="st">${r.playing ? '게임 중' : full ? '가득 참' : r.count + ' / ' + cap}</span></span><span class="rcode">${esc(r.code)}</span><span class="rb"><span class="rh">${esc(r.host)}의 방</span><span class="chp"><i></i>${FMAP.DUEL[r.mode] !== undefined ? esc(MAPS[FMAP.DUEL[r.mode]].name) : r.map === RANDOM ? '랜덤 맵' : esc(MAPS[r.map].name)}</span></span>`;
     b.disabled = r.playing || r.count >= cap;
     b.onclick = () => joinRoom(r.code);
   });
@@ -2058,9 +2124,9 @@ function renderRoom() {
     pb.innerHTML = st.priv ? '<i>🔒</i><span>비공개</span>' : '<i>🔓</i><span>공개</span>'; pb.onclick = () => { if (canP) sendMsg({ type: 'priv', on: !st.priv }); }; } $('mtabs').style.display = solo ? 'none' : 'flex';   // 솔로는 방 코드 · 팀전이 없어요
   const team = !solo && TM(st), isHost = me === st.host, filled = st.names.map((n, i) => n ? i : -1).filter(i => i >= 0), cnt = filled.length;
   // 모드 전환
-  const fixm = !solo && (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper') ? st.mode : null, escm = !!fixm || (!solo && (st.mode === 'mirror' || st.mode === 'bomb')), two = !solo && (st.mode === 'mirror' || st.mode === 'banpick'), tour = !solo && st.mode === 'tournament', chaos = !solo && st.mode === 'chaos', nm3 = !solo && ['zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb'].includes(st.mode) ? st.mode : null, mdn = nm3 || (chaos ? 'chaos' : team ? 'team' : fixm === 'escalation' ? 'esc' : fixm === 'laser' ? 'laser' : fixm === 'sniper' ? 'sniper' : tour ? 'tour' : 'ffa');
+  const fixm = !solo && (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper') ? st.mode : null, escm = !!fixm || (!solo && (st.mode === 'mirror' || st.mode === 'bomb')), two = !solo && (st.mode === 'mirror' || st.mode === 'banpick'), tour = !solo && st.mode === 'tournament', chaos = !solo && st.mode === 'chaos', nm3 = !solo && ['zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster'].includes(st.mode) ? st.mode : null, mdn = nm3 || (chaos ? 'chaos' : team ? 'team' : fixm === 'escalation' ? 'esc' : fixm === 'laser' ? 'laser' : fixm === 'sniper' ? 'sniper' : tour ? 'tour' : 'ffa');
   const canPick = isHost && !solo;   // 솔로에서는 개인전 고정 · 방장만 바꿀 수 있어요
-  [['mffa', 'ffa'], ['mteam', 'team'], ['mesc', 'esc'], ['mlaser', 'laser'], ['msniper', 'sniper'], ['mtour', 'tour'], ['mchaos', 'chaos'], ['mzero', 'zero'], ['mbull', 'bull'], ['mbo3', 'bo3'], ['mmirror', 'mirror'], ['mbanpick', 'banpick'], ['msquad', 'squad'], ['mbomb', 'bomb']].forEach(([id, k]) => { const b = $(id); b.classList.toggle('on', mdn === k); b.classList.toggle('lock', !canPick); b.setAttribute('aria-selected', mdn === k); if (mdn === k) paintModeBtn(b); });
+  [['mffa', 'ffa'], ['mteam', 'team'], ['mesc', 'esc'], ['mlaser', 'laser'], ['msniper', 'sniper'], ['mtour', 'tour'], ['mchaos', 'chaos'], ['mzero', 'zero'], ['mbull', 'bull'], ['mbo3', 'bo3'], ['mmirror', 'mirror'], ['mbanpick', 'banpick'], ['msquad', 'squad'], ['mbomb', 'bomb'], ['mdisaster', 'disaster']].forEach(([id, k]) => { const b = $(id); b.classList.toggle('on', mdn === k); b.classList.toggle('lock', !canPick); b.setAttribute('aria-selected', mdn === k); if (mdn === k) paintModeBtn(b); });
   $('mbtn').classList.toggle('lock', !canPick); $('mps').textContent = canPick ? '함께 할 규칙을 골라요 · 고르면 바로 바뀌어요' : '방장만 모드를 바꿀 수 있어요 · 지금 모드를 확인해요';
   // 참가자 / 팀 구성
   { const tb = $('mteamon'), able = !solo && !st.ranked && ['bo3', 'squad', 'chaos'].includes(st.mode), canT = able && me === st.host;   // 👥 BO5 · 드래프트 · 카오스는 팀전으로도 할 수 있어요
@@ -2068,7 +2134,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 위로 휘말려요) · 🌍 지진(땅 모양이 바뀌고 모두 피해) · 🌋 화산 분출(용암탄이 쏟아져요) · ☄️ 유성우 · 재해도 잘 이용해 보세요!' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 채 3번 쏠 때까지 아무도 못 맞히면 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
     $('psub').textContent = '🌊 AI를 모두 쓰러뜨리면 다음 웨이브예요 · AI는 체력이 약해서 한두 방이면 쓰러져요 · 🌊 웨이브 전용 증강도 나와요 · 순서 정하기는 첫 웨이브에서만 해요 (선공/후공이 끝까지 유지돼요) · 웨이브를 클리어할 때마다 증강을 하나 고르고(맞아서 받는 증강은 없어요) 체력을 조금 회복해요 · 3웨이브마다 AI가 한 명씩 늘고, 2웨이브마다 더 강해져요 (최대 5명) · 내 탱크가 파괴되면 끝 · 점수(RP)는 오르내리지 않아요'; }
   $('vs').hidden = !team;
@@ -2130,6 +2196,7 @@ $('mlaser').onclick = () => sendMsg({ type: 'mode', mode: 'laser' });
 $('msniper').onclick = () => sendMsg({ type: 'mode', mode: 'sniper' });
 $('mtour').onclick = () => sendMsg({ type: 'mode', mode: 'tournament' });
 $('mchaos').onclick = () => sendMsg({ type: 'mode', mode: 'chaos' });
+$('mdisaster').onclick = () => sendMsg({ type: 'mode', mode: 'disaster' });
 $('mzero').onclick = () => sendMsg({ type: 'mode', mode: 'zero' });
 function paintModeBtn(src) {   // 상단 버튼: 지금 모드의 아이콘 · 이름 · 한 줄 설명 · 색
   const b = $('mbtn'); b.querySelector('.mi').textContent = src.querySelector('.mi').textContent;
@@ -2173,7 +2240,7 @@ function apply(m) {
   if (m.fires) { const now = performance.now(); m.fires.forEach(f => { f.at = now; }); }   // 남은 시간을 화면에서 줄여가요
   if (m.type === 'room') { cancelAnimationFrame(chaosRaf); chaosT.forEach(clearTimeout); $('chaos').hidden = true; }
   if (m.type === 'room') { closeBoPick(); iceSeen.clear(); fresh = true; curGid = null; tourSt = null; closeTour(); champT.forEach(clearTimeout); $('champ').hidden = true; show('room'); renderRoom(); return; }
-  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
+  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; natFx = null; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
   show('game');
   if (m.phase === 'order') { const n = performance.now(); m.goAt = n + m.orderGo; m.endAt = n + m.orderLeft; }
   if (fresh) {
@@ -2250,6 +2317,7 @@ function ui() {
   if (mine && !ordering && st.players[me].dbl) $('rd').textContent += ' · ⚔️ 다음 발사 피해 2배';
   if (mine && !ordering && supUsing()) $('rd').textContent += ` · 📦 ${TN[st.players[me].sup] || ''} (점선은 기본탄 기준)`;
   updAugBtn();
+  if (st.mode === 'disaster' && st.natLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '🌋 재해 발생 중!' : st.natLeft <= 1 ? '⚠️ 다음 차례에 자연재해!' : '🌋 ' + st.natLeft + '턴 뒤 자연재해'}`;   // 다음 재해까지
   if (st.mode === 'chaos' && st.chaosLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스!' : st.chaosLeft + '턴 뒤 카오스'}`;   // 다음 강제 증강까지
   const fp = !ordering && st.turn === me && st.winner === -1 ? Math.max(0, st.fuel) / (st.fuelMax || FMAP.FUEL) * 100 : 0;
   $('fuelf').setAttribute('stroke-dasharray', `${fp} 100`); $('fuelf').style.opacity = fp > 0 ? 1 : 0; $('fuelsvg').classList.toggle('low', fp > 0 && fp <= 20);
@@ -4484,18 +4552,55 @@ function drawLaser(an) {
   }
   const base = hexRgb(col), lvAt = x => { const k = Math.min(n - 1, Math.floor(x)), t = x - k; return k + 1 < n ? P.lv[k] + (P.lv[k + 1] - P.lv[k]) * t : P.lv[k]; };
   const cAt = (L, a) => { const c = lzMix(base, L); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
-  ctx.lineCap = 'butt';   // 조각끼리 겹쳐서 구슬처럼 밝아지지 않게 (끝은 평평하게 이어 붙여요)
-  [[52, .13], [28, .38], [12, .75], [5, 1]].forEach(([lw, al], j) => {   // 바깥 번짐부터 하얀 심지까지 층마다
-    for (let k = 1; k <= Math.min(hf + 1, n - 1); k++) {
-      const a0 = P[k - 1], b0 = k <= hf ? P[k] : hp; if (k > hf && hi <= hf) break;
-      const L0 = P.lv[k - 1], L1 = k <= hf ? P.lv[k] : lvAt(hi), wm = 1 + .22 * (L0 + L1) / 2;
-      const g = ctx.createLinearGradient(a0[0], a0[1], b0[0], b0[1]);
-      if (j < 3) { const aa = al * (1 + .12 * (L0 + L1) / 2) * f * (j === 2 ? .8 : 1); g.addColorStop(0, cAt(L0, aa)); g.addColorStop(1, cAt(L1, aa)); }
-      else { g.addColorStop(0, `rgba(255,255,255,${al * f})`); g.addColorStop(1, `rgba(255,255,255,${al * f})`); }
-      ctx.strokeStyle = g; ctx.lineWidth = lw * w * wm * (an.beam || 1);   // 증폭 증강: 빔이 굵어져요
-      ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke();
+  // 날아가는 모습: 경로 전체가 줄로 남는 대신, 빛나는 '광탄'이 꼬리를 끌며 날아가요 (꼬리는 머리 쪽이 굵고 밝고 뒤로 갈수록 가늘게 사라져요)
+  //   지나간 길은 아주 옅은 잔상만 남고, 머리가 끝에 닿으면 꼬리가 끝점으로 빨려 들어가며 사라져요
+  if (!P.cd) { P.cd = [0]; for (let k = 1; k < n; k++) P.cd[k] = P.cd[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); }
+  const headD = P.cd[hf] + (hi > hf && hf + 1 < n ? Math.hypot(hp[0] - P[hf][0], hp[1] - P[hf][1]) : 0);
+  const lvNow = bn.filter(k => k <= hi).length, TR = (260 + 70 * lvNow) * (an.beam || 1), tailD = headD - TR * f;   // 꼬리 길이: 튕길수록 길어져요
+  // 지나간 길: 옅은 잔상 한 줄 (꼬리 뒤쪽만)
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.lineWidth = 5 * (an.beam || 1);
+  for (let k0 = 1; k0 <= Math.min(hf, n - 1); k0 += 24) {   // 24 조각씩 한 줄로 이어 그려요 (구슬처럼 끊겨 보이지 않게)
+    if (P.cd[k0 - 1] >= tailD) break;
+    const k1 = Math.min(hf, n - 1, k0 + 24), dm = (P.cd[k0 - 1] + P.cd[k1]) / 2, ga = .07 * f * Math.max(0, 1 - (headD - dm) / 2600); if (ga < .005) continue;
+    ctx.strokeStyle = cAt(P.lv[k0 - 1], ga); ctx.beginPath(); ctx.moveTo(P[k0 - 1][0], P[k0 - 1][1]);
+    for (let k = k0; k <= k1 && P.cd[k - 1] < tailD; k++) ctx.lineTo(P[k][0], P[k][1]);
+    ctx.stroke();
+  }
+  // 꼬리: 머리 쪽은 굵고 밝고 뒤로 갈수록 가늘어지는 매끈한 띠 (층마다 하나씩 · 이음매 없이)
+  const tr = [];   // [x, y, u(0 꼬리끝 → 1 머리), 단계]
+  if (TR * f > 1) {
+    const at = d => { let lo = 1, h2 = Math.max(1, hf); while (lo < h2) { const m = (lo + h2) >> 1; if (P.cd[m] < d) lo = m + 1; else h2 = m; } const a = P[lo - 1], b = P[lo], sd = P.cd[lo] - P.cd[lo - 1] || 1, t = Math.max(0, Math.min(1, (d - P.cd[lo - 1]) / sd)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    const d0 = Math.max(0, tailD);
+    if (hf >= 1) tr.push([...at(d0), (d0 - tailD) / (TR * f), lvAt(Math.max(0, d0 > 0 ? hf : 0))]);
+    for (let k = 1; k <= hf; k++) if (P.cd[k] > d0 + 2) tr.push([P[k][0], P[k][1], (P.cd[k] - tailD) / (TR * f), P.lv[k]]);
+    tr.push([hp[0], hp[1], 1, lvAt(hi)]);
+  }
+  if (tr.length >= 2) {
+    const sm = tr.map((q, k) => {   // 법선 (앞뒤 점으로 매끈하게)
+      const a = tr[Math.max(0, k - 1)], b = tr[Math.min(tr.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      return [-dy / l, dx / l];
+    });
+    const tl = tr[0], hd = tr[tr.length - 1], Lh = hd[3], Lt = tl[3];
+    [[48, .2], [24, .5], [11, .8], [4.5, 1]].forEach(([lw, al], j) => {
+      const hw = q => lw / 2 * w * (an.beam || 1) * (1 + .22 * q[3]) * (.08 + .92 * Math.pow(Math.max(0, q[2]), .8));
+      ctx.beginPath();
+      tr.forEach((q, k) => { const r = hw(q); k ? ctx.lineTo(q[0] + sm[k][0] * r, q[1] + sm[k][1] * r) : ctx.moveTo(q[0] + sm[k][0] * r, q[1] + sm[k][1] * r); });
+      for (let k = tr.length - 1; k >= 0; k--) { const q = tr[k], r = hw(q); ctx.lineTo(q[0] - sm[k][0] * r, q[1] - sm[k][1] * r); }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(tl[0], tl[1], hd[0], hd[1]), A = al * f * (j === 2 ? .85 : 1);
+      if (j < 3) { g.addColorStop(0, cAt(Lt, 0)); g.addColorStop(.55, cAt((Lt + Lh) / 2, A * .45)); g.addColorStop(1, cAt(Lh, A)); }
+      else { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.6, `rgba(255,255,255,${A * .5})`); g.addColorStop(1, `rgba(255,255,255,${A})`); }
+      ctx.fillStyle = g; ctx.fill();
+    });
+  }
+  { // 꼬리를 따라 흩날리는 빛 알갱이
+    const ptD = d => { let lo = 0, h2 = Math.min(hf + 1, n - 1); while (lo < h2) { const m = (lo + h2) >> 1; if (P.cd[m] < d) lo = m + 1; else h2 = m; } const k = Math.max(1, lo), a = P[k - 1], b = P[k], sd = P.cd[k] - P.cd[k - 1] || 1, t = Math.max(0, Math.min(1, (d - P.cd[k - 1]) / sd)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / sd, (b[1] - a[1]) / sd, P.lv[k]]; };
+    for (let q = 0; q < 14; q++) {
+      const seed = q * 97.13, ph = ((now / 420 + q / 14) % 1), d = headD - ph * TR * f * 1.1; if (d < 0 || d < tailD - 20) continue;
+      const [x, y, ux, uy, L] = ptD(d), off = Math.sin(seed + now / 160) * (6 + ph * 22) * (an.beam || 1), a = (1 - ph) * .9 * f;
+      ctx.fillStyle = cAt(L || 0, a); ctx.beginPath(); ctx.arc(x - uy * off, y + ux * off, 1.6 + 2.2 * (1 - ph), 0, 7); ctx.fill();
     }
-  });
+  }
   ctx.lineCap = 'round';
   // 튕긴 순간: 커지는 충격파 고리 + 지금 피해 숫자가 떠요 (레이저 모드는 어차피 한 방이라 숫자는 생략)
   P.bseen = P.bseen || {};
@@ -4507,7 +4612,8 @@ function drawLaser(an) {
     }
     const e = (now - P.bseen[k]) / 620;
     if (e < 1) { ctx.strokeStyle = cAt(j + 1, .6 * (1 - e)); ctx.lineWidth = (4 + j * 1.5) * (1 - e) + 1; ctx.beginPath(); ctx.arc(P[k][0], P[k][1], 12 + e * (60 + j * 22), 0, 7); ctx.stroke(); }
-    flare(P[k][0], P[k][1], (36 + j * 14) * (.5 + .5 * f), .9 * f);
+    const fe = Math.max(.12, 1 - (now - P.bseen[k]) / 900);   // 튕긴 자리의 섬광도 잠깐 빛나고 은은하게 줄어요
+    flare(P[k][0], P[k][1], (36 + j * 14) * (.5 + .5 * f) * (.6 + .4 * fe), .9 * f * fe);
   });
   if (!P.bends) {   // 꺾이는 지점은 한 번만 계산해 둬요
     P.bends = [];
@@ -4517,13 +4623,19 @@ function drawLaser(an) {
       if (Math.abs(Math.atan2(cr, dt)) > .15) P.bends.push(k);
     }
   }
-  for (const k of P.bends) { if (k >= hi) break; if (!bn.includes(k)) flare(P[k][0], P[k][1], 44 * (.5 + .5 * f), .9 * f); }   // 링 반사 등 (튕김 지점은 위에서 더 크게)
+  for (const k of P.bends) { if (k >= hi) break; if (!bn.includes(k) && P.cd && P.cd[k] > tailD) flare(P[k][0], P[k][1], 44 * (.5 + .5 * f), .9 * f); }   // 링 반사 등 (튕김 지점은 위에서 더 크게)
   if (an.i < 14) flare(P[0][0], P[0][1], 70 * (1 - an.i / 14) + 20, 1 - an.i / 18);   // 발사구 섬광
-  if (an.i < n) {   // 머리: 큰 섬광 + 십자 반짝임 (튕긴 만큼 커져요)
-    const lv = bn.filter(k => k <= hi).length, pt = hp, len = (46 + 10 * Math.sin(now / 30)) * (1 + .22 * lv);
-    flare(pt[0], pt[1], 50 * (1 + .25 * lv), 1);
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(pt[0] - len, pt[1]); ctx.lineTo(pt[0] + len, pt[1]); ctx.moveTo(pt[0], pt[1] - len); ctx.lineTo(pt[0], pt[1] + len); ctx.stroke();
+  if (an.i < n) {   // 머리: 진행 방향으로 늘어진 광탄 + 섬광 + 작은 십자 반짝임 (튕긴 만큼 커져요)
+    const lv = lvNow, pt = hp, bk = ptAt(P, Math.max(0, hi - 4)), dx = pt[0] - bk[0], dy = pt[1] - bk[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+    const bl = (30 + 8 * lv) * (an.beam || 1), bw = (1 + .2 * lv) * (an.beam || 1), hc = cAt(lv, 1);
+    flare(pt[0], pt[1], 46 * (1 + .25 * lv), 1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = cAt(lv, .55); ctx.lineWidth = 18 * bw; ctx.beginPath(); ctx.moveTo(pt[0] - ux * bl, pt[1] - uy * bl); ctx.lineTo(pt[0] + ux * 4, pt[1] + uy * 4); ctx.stroke();
+    ctx.strokeStyle = hc; ctx.lineWidth = 10 * bw; ctx.beginPath(); ctx.moveTo(pt[0] - ux * bl * .8, pt[1] - uy * bl * .8); ctx.lineTo(pt[0] + ux * 3, pt[1] + uy * 3); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5 * bw; ctx.beginPath(); ctx.moveTo(pt[0] - ux * bl * .6, pt[1] - uy * bl * .6); ctx.lineTo(pt[0] + ux * 2, pt[1] + uy * 2); ctx.stroke();
+    const len = (24 + 6 * Math.sin(now / 30)) * (1 + .2 * lv), ra = now / 260;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); for (let k = 0; k < 2; k++) { const a = ra + k * Math.PI / 2, cx = Math.cos(a) * len, cy = Math.sin(a) * len; ctx.moveTo(pt[0] - cx, pt[1] - cy); ctx.lineTo(pt[0] + cx, pt[1] + cy); } ctx.stroke();
   }
   ctx.restore();
 }
@@ -4706,7 +4818,6 @@ function drawShell(an) {   // an: { path, i, by, kind, small, big }
   if (an.kind === 'rail') { drawRail(an); return; }
   if (an.kind === 'echo' && an.echo) { drawEcho(an); return; }
   if (an.kind === 'plasma' && an.plasma) { drawPlasma(an); return; }   // 불발(물 범위)일 땐 평범한 포탄처럼 날아가요
-  if (an.kind === 'explosive') { drawHEShell(an); return; }   // 고폭탄: 길쭉한 포병 포탄
   if (an.kind === 'splitter' || an.kind === 'burster') { drawSplitShell(an); return; }   // 분열탄: 시한폭탄 + 작은 탄 / 파열탄: 깜빡이는 가시 기뢰 + 작은 탄
   if (an.kind === 'homing' && !an.dud) { drawHomingShell(an); return; }   // 유도탄: 삼각형 두 개를 붙인 다트 (노린 탱크 색 테두리)
   const idx = Math.min(an.i, an.path.length - 1), pt = ptAt(an.path, idx), L = an.small ? 18 : 34;
@@ -4855,6 +4966,10 @@ const SHAPE = (() => {   // 관통탄 촉과 같은 결: 플레이어 색 네온
       const W2 = 'rgba(255,255,255,.95)', ink = '#0b1026', out = (lw = 1.3) => { ctx.lineWidth = lw; ctx.strokeStyle = W2; ctx.stroke(); }, fin = (x, y, sx, sy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - sx, y + sy); ctx.lineTo(x - sx * .2, y); ctx.closePath(); };
       ctx.fillStyle = ink; ctx.fillRect(-9, -4.5, 3, 9); ctx.fillStyle = c; ctx.fillRect(-9, -4.5, 3, 1.4); ctx.fillRect(-9, 3.1, 3, 1.4);
       ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.8, 0, 0, 7); ctx.fillStyle = '#dfe5f2'; ctx.fill(); out(); ctx.fillStyle = c; ctx.fillRect(-2, -3.6, 2, 7.2); ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(7, 0, 1.4, 0, 7); ctx.fill(); },
+    explosive(c, t) {   // 고폭탄: 다른 탄보다 큼직한 포병 포탄 · 탄두 쪽 띠가 깜빡이고 꽁무니에 짧은 불꽃
+      const p = new Path2D('M15 0C12.5 -4.2 8 -5.6 3 -5.6L-9 -5.6L-11.5 -3.8L-11.5 3.8L-9 5.6L3 5.6C8 5.6 12.5 4.2 15 0Z'); neon(p, c, 19);
+      inner(p, () => { ctx.fillRect(-7.5, -6, 2.2, 12); ctx.globalAlpha = .5 + .5 * Math.sin(t / 70); ctx.fillRect(3.5, -6, 2.4, 12); }); rim(p);
+      ctx.fillStyle = `rgba(255,${200 + (Math.random() * 40 | 0)},120,${.7 + .3 * Math.sin(t / 25)})`; ctx.beginPath(); ctx.moveTo(-11.5, -2.4); ctx.lineTo(-16 - Math.random() * 4, 0); ctx.lineTo(-11.5, 2.4); ctx.fill(); },
     cactus(c, t) {   // 캑터스: 짧은 가시 6개가 돋은 동그란 선인장 공 · 골 하나가 굴러가요
       const G2 = '#6fd24a'; ctx.save(); ctx.rotate(t / 160);
       const p = new Path2D(); p.arc(0, 0, 5.8, 0, 7); neon(p, G2, 14);
@@ -5002,40 +5117,6 @@ function drawSplitShell(an) {
 
 // 고폭탄: 진행 방향을 향한 길쭉한 포병 포탄 — 국방색 몸통 + 노란 경고 띠 + 구리 탄대 + 빨간 탄두 + 깜빡이는 신관
 // 뒤로는 뜨거운 불꽃 꼬리와 회색 연기가 남고, 주황 후광과 밝은 테두리로 어두운 하늘에서도 또렷하게 보여요
-function drawHEShell(an) {
-  const L = an.path.length, idx = Math.min(an.i, L - 1), pt = ptAt(an.path, idx), q = ptAt(an.path, Math.max(0, idx - 1.2));
-  const ang = Math.atan2(pt[1] - q[1], pt[0] - q[0]), now = performance.now(), z = Z * 1.5;
-  ctx.save(); ctx.lineCap = 'round';
-  for (let j = 18; j >= 1; j--) {   // 연기 꼬리 (가장 뒤부터)
-    const p = ptAt(an.path, Math.max(0, idx - j * .9)), u = j / 18;
-    ctx.fillStyle = `rgba(150,140,130,${.32 * (1 - u)})`; ctx.beginPath(); ctx.arc(p[0], p[1], (4 + 9 * u) * z, 0, 7); ctx.fill();
-  }
-  ctx.globalCompositeOperation = 'lighter';
-  for (let j = 7; j >= 0; j--) {   // 뜨거운 불꽃 꼬리
-    const p0 = ptAt(an.path, Math.max(0, idx - j - 1)), p1 = ptAt(an.path, Math.max(0, idx - j)), f = 1 - j / 8;
-    ctx.strokeStyle = `rgba(255,${(150 + 80 * f) | 0},60,${.75 * f})`; ctx.lineWidth = (2 + 7 * f) * z; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-  }
-  ctx.translate(pt[0], pt[1]); ctx.rotate(ang); ctx.scale(z, z);
-  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, 26); hg.addColorStop(0, 'rgba(255,140,60,.55)'); hg.addColorStop(1, 'rgba(255,120,40,0)');   // 주황 후광
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill();
-  const fl = .7 + Math.random() * .5;   // 꽁무니 불꽃
-  ctx.fillStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(-15, -3); ctx.lineTo(-15 - 9 * fl, 0); ctx.lineTo(-15, 3); ctx.closePath(); ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
-  const body = new Path2D('M-15 -3.6L-12 -5.2L5 -5.2C10 -5.2 15 -2.6 18 0C15 2.6 10 5.2 5 5.2L-12 5.2L-15 3.6Z');   // 포탄 실루엣 (꽁무니 → 탄두)
-  ctx.save(); ctx.clip(body);
-  ctx.fillStyle = (() => { const g = ctx.createLinearGradient(0, -5.2, 0, 5.2); g.addColorStop(0, '#9aa86a'); g.addColorStop(.45, '#5e6a3a'); g.addColorStop(1, '#262c16'); return g; })(); ctx.fillRect(-16, -6, 22, 12);   // 국방색 몸통
-  ctx.fillStyle = (() => { const g = ctx.createLinearGradient(0, -5.2, 0, 5.2); g.addColorStop(0, '#ffe2a0'); g.addColorStop(.45, '#ff6a2a'); g.addColorStop(1, '#8a1e08'); return g; })(); ctx.fillRect(5, -6, 14, 12);   // 빨간 탄두
-  ctx.fillStyle = (() => { const g = ctx.createLinearGradient(0, -5.2, 0, 5.2); g.addColorStop(0, '#ffd59a'); g.addColorStop(.5, '#c8742c'); g.addColorStop(1, '#5a2a0c'); return g; })(); ctx.fillRect(-11.5, -6, 2.6, 12);   // 구리 탄대
-  ctx.fillStyle = '#ffd23a'; ctx.fillRect(-4.6, -6, 5.4, 12);   // 노란 경고 띠
-  ctx.fillStyle = '#1a1a10'; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(-4.6, k * 3.4 - 1); ctx.lineTo(-3.2, k * 3.4 - 1); ctx.lineTo(.8, k * 3.4 + 2.4); ctx.lineTo(-.6, k * 3.4 + 2.4); ctx.closePath(); ctx.fill(); }   // 검정 빗금
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-14, -4.4, 31, 1.4);   // 위쪽 반사광
-  ctx.restore();
-  ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(255,236,200,.95)'; ctx.stroke(body);   // 밝은 테두리
-  const bl = Math.sin(now / 90) > 0;   // 깜빡이는 신관
-  ctx.fillStyle = '#c9ced8'; ctx.beginPath(); ctx.arc(17.2, 0, 1.6, 0, 7); ctx.fill();
-  if (bl) { ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(18, 0, 0, 18, 0, 7); rg.addColorStop(0, 'rgba(255,60,40,1)'); rg.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(18, 0, 7, 0, 7); ctx.fill(); }
-  ctx.restore();
-}
 
 // ===== 엘리먼트 원소탄: 날아가는 모습 · 착탄 연출 · 밀어내기/흙더미 연출 =====
 const EL_FR = 46;   // 밀어내기·흙더미가 솟는 연출 프레임 (서버 EL_POST_MS 900ms 안에 끝나요)
@@ -5349,16 +5430,25 @@ function renderAugPop() {
 }
 $('augbtn').onclick = () => { $('augp').hidden = false; renderAugPop(); };
 
-function hideVictory() { const v = $('victory'); if (v) v.hidden = true; hideWaveClear(); }
-function hideWaveClear() { const v = $('wclr'); if (v) v.hidden = true; }
+function hideVictory(now) { const v = $('victory'); if (v) v.hidden = true; hideWaveClear(now); }
+function hideWaveClear(now) {   // 다음 웨이브가 시작되면: 닫혀 있던 철문이 그 자리에서 열리며 사라져요 (now: 바로 숨기기)
+  const v = $('wclr'); if (!v || v.hidden) return;
+  if (now) { v.hidden = true; v.classList.remove('open'); return; }
+  if (v.classList.contains('open')) return;
+  clearTimeout(v._do); v.classList.add('open'); SFX.doors(2);
+  clearTimeout(v._hd); v._hd = setTimeout(() => { v.hidden = true; v.classList.remove('open'); }, 560);
+}
 function showWaveClear(n, sub) {   // 🌊 웨이브 클리어 연출: 청록 파동 + 사선 띠 + 큰 웨이브 숫자 + CLEAR 도장 + 다음 웨이브 게이지
-  hideDefeat(); hideVictory(); SFX.win(); BGM.play('win');
+  hideDefeat(); hideVictory(true); SFX.win(); BGM.play('win');
   const v = $('wclr');
   v.querySelector('.wn em').textContent = n; v.querySelector('.wv').textContent = sub || ''; v.querySelector('.wx').textContent = `NEXT ▸ WAVE ${n + 1}`;
   v.querySelector('.ws').innerHTML = Array.from({ length: 28 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 28 + Math.random() * 8)}deg;--l:${14 + Math.random() * 30};--t:${22 + Math.random() * 26};--d:${(.1 + Math.random() * .35).toFixed(2)}s"></i>`).join('');
+  v.classList.remove('open'); clearTimeout(v._hd);
   v.hidden = true; void v.offsetWidth; v.hidden = false;
-  FX.flash = Math.max(FX.flash, .3);
-  setTimeout(() => { if (!v.hidden) v.hidden = true; }, 4600);
+  SFX.doors(0); clearTimeout(v._dt); clearTimeout(v._do);
+  v._dt = setTimeout(() => { if (v.hidden) return; FX.shake = Math.max(FX.shake, 10); FX.flash = Math.max(FX.flash, .3); SFX.doors(1); }, 440);   // 문이 맞물리는 순간: 쾅 + 흔들림
+  v._do = setTimeout(() => { if (!v.hidden && !v.classList.contains('open')) SFX.doors(2); }, 3950);   // 다시 열려요
+  clearTimeout(v._hd); v._hd = setTimeout(() => { if (!v.hidden) { v.hidden = true; v.classList.remove('open'); } }, 4600);
 }
 
 function showVictory(sub, small = 'VICTORY', big = '승리') {
@@ -5749,6 +5839,18 @@ const SFX = (() => {
 
   // ---------- 화면 조작 ----------
   function card(n = 3) { const V = voice(null, .4, 1.2, .15); for (let k = 0; k < n; k++) nz(V, { t: k * .09, d: .14, ft: 'bandpass', f0: 2600, f1: 900, q: .9, v: .35, at: .01 }); }   // 증강 카드가 '샥샥샥' 펼쳐져요
+  function doors(st) {   // 웨이브 클리어 철문: 0 닫히기 시작(유압 쉬익) · 1 맞물림(쾅 + 쇳소리) · 2 열림(쉬익 + 철컥)
+    const V = voice(null, .5, 1.6, .2);
+    if (st === 0) { nz(V, { d: .42, ft: 'bandpass', f0: 1800, f1: 600, q: 1.2, v: .35, at: .05 }); thump(V, { t: .05, f0: 70, f1: 50, d: .35, v: .25 }); }
+    else if (st === 1) { thump(V, { f0: 95, f1: 42, d: .5, v: 1 }); nz(V, { d: .12, f0: 900, v: .6 }); nz(V, { t: .02, d: .45, brown: true, f0: 380, v: .4 }); ring(V, { t: .004, f: 620, q: 14, d: .7, v: .22 }); ring(V, { t: .01, f: 1310, q: 20, d: .45, v: .14 }); debris(V, 5, .03, .3, { v: .12 }); }
+    else { nz(V, { d: .5, ft: 'bandpass', f0: 500, f1: 2000, q: 1.2, v: .3, at: .04 }); thump(V, { t: .02, f0: 140, f1: 90, d: .12, v: .45 }); ring(V, { t: .02, f: 980, q: 16, d: .25, v: .12 }); }
+  }
+  function nature(k) {   // 🌋 재해가 시작되는 소리
+    if (k === 'quake') { const V = voice(null, .7, 3.4, .3); nz(V, { d: 2.8, brown: true, f0: 160, v: .9, at: .25, hold: 2 }); for (let j = 0; j < 7; j++) thump(V, { t: .15 + j * .34 + Math.random() * .1, f0: 70 + Math.random() * 20, f1: 38, d: .35, v: .55 }); debris(V, 14, .3, 2.6, { v: .1 }); }
+    else if (k === 'tornado') { const V = voice(null, .6, 3.2, .3); nz(V, { d: 2.6, ft: 'bandpass', f0: 380, f1: 900, q: .8, v: .55, at: .5, hold: 1.6 }); nz(V, { t: .2, d: 2.2, ft: 'bandpass', f0: 1400, f1: 2400, q: 3, v: .22, at: .6, hold: 1.2 }); nz(V, { d: 2.4, brown: true, f0: 120, v: .4, at: .4, hold: 1.6 }); }
+    else if (k === 'volcano') { const V = voice(null, .75, 4, .3); thump(V, { f0: 60, f1: 30, d: 1.2, v: 1 }); nz(V, { d: 3.2, brown: true, f0: 220, v: .8, at: .05, hold: 2.4 }); nz(V, { t: .05, d: .5, f0: 900, v: .5 }); debris(V, 18, .2, 3, { v: .12 }); }
+    else { const V = voice(null, .5, 2.4, .3); nz(V, { d: 1.8, ft: 'bandpass', f0: 3000, f1: 600, q: 4, v: .3, at: 1, hold: .6 }); nz(V, { d: 2, brown: true, f0: 140, v: .35, at: .8, hold: .8 }); }
+  }
   function stamp() { const V = voice(null, .28, 1, .2); thump(V, { f0: 120, f1: 60, d: .18, v: .7 }); nz(V, { d: .05, f0: 2000, v: .4 }); nz(V, { t: .02, d: .25, brown: true, f0: 500, v: .25 }); }   // 골랐어요 '쿵'
   function tap() { if (!ok('tap', 60)) return; const V = voice(null, .16, .3, .02); tone(V, { f0: 900, f1: 650, d: .05, v: .5, at: .004 }); thump(V, { f0: 220, f1: 140, d: .05, v: .3, at: .004 }); }   // 버튼 '톡' (날카로운 딸깍은 지지직처럼 들려서 둥글게 바꿨어요)
 
@@ -5823,7 +5925,7 @@ const SFX = (() => {
   }
   const setMuted = v => { muted = !!v; ls.set('fx_mute', muted ? '1' : ''); if (muted) { ambient(false); stopServo(); Object.keys(eng).forEach(stopMove); } paintSet(); };
   const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); ls.set('fx_vol', String(vol)); if (post && actx) post.gain.setTargetAtTime(POST * vol, actx.currentTime, .03); paintSet(); };
-  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, prick, get muted() { return muted; }, setMuted };
+  return { get volume() { return vol; }, setVolume, promoMech, ambient, aim, move, sputter, myTurn, start, win, lose, clang, heal, charge, clack, fall, frozen, card, stamp, tap, fire, impact, boom, dud, zap, grind, gravBoom, thud, boing, ping, beep, whistle, flare, drill, hit, icpt, kill, burn, rise, prick, doors, nature, get muted() { return muted; }, setMuted };
 })();
 
 
@@ -6185,7 +6287,7 @@ $('tierp').onclick = e => { if (e.target === $('tierp')) closeTier(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tierp').hidden) { e.stopPropagation(); closeTier(); } });
 // ===== 📊 탱크 승률 통계 팝업 =====
 let tstat = null, tstMode = 'ffa', tstPvp = false;
-const TST_MODES = [['ffa', '일반전'], ['team', '팀전'], ['bo3', 'BO5'], ['squad', '드래프트'], ['chaos', '카오스'], ['tournament', '토너먼트'], ['bo3t', 'BO5 팀전'], ['squadt', '드래프트 팀전'], ['chaost', '카오스 팀전']], TST_MIN = 5;   // TST_MIN: 이 판 수 이상 나온 탱크만 순위에 넣어요 (표본이 적으면 승률이 믿기 어려워요)
+const TST_MODES = [['ffa', '일반전'], ['team', '팀전'], ['bo3', 'BO5'], ['squad', '드래프트'], ['chaos', '카오스'], ['tournament', '토너먼트'], ['bo3t', 'BO5 팀전'], ['squadt', '드래프트 팀전'], ['chaost', '카오스 팀전'], ['disaster', '자연재해']], TST_MIN = 5;   // TST_MIN: 이 판 수 이상 나온 탱크만 순위에 넣어요 (표본이 적으면 승률이 믿기 어려워요)
 function paintTstat() {
   $('tsttabs').innerHTML = TST_MODES.map(([k, n]) => `<button data-m="${k}" class="${k === tstMode ? 'on' : ''}">${n}</button>`).join('');
   $('tstflt').innerHTML = `<button data-f="0" class="${!tstPvp ? 'on' : ''}">전체 (AI 포함)</button><button data-f="1" class="${tstPvp ? 'on' : ''}">사람끼리만</button>`;
@@ -6724,10 +6826,16 @@ function introBanner() {   // 시작 연출 뒤에 뜨는 배너: 토너먼트�
     const [a, b] = tm.p.map(i => st.players[i] ? st.players[i].name : '?'), mine = tm.p.includes(me);
     return [`🏆 ${tm.label}`, `${a} vs ${b} · ${mine ? (tm.final ? '이기면 우승!' : tm.third ? '이기면 3위!' : tm.sf ? '이기면 결승 진출!' : '이기면 다음 라운드 진출!') : '👀 관전 중'} · 시드가 높은 ${a}부터 쏴요`];
   }
+  if (st && st.type === 'state' && st.phase !== 'order' && st.mode !== 'bull') {   // 순서 정하기를 건너뛴 판(웨이브 2부터 · 다시 접속 등): 순서 정하기 문구 대신 누구 차례부터인지 알려줘요
+    const tp = st.players && st.players[st.turn], who = st.turn === me ? '내 차례부터' : tp ? `${tp.name}의 차례부터` : '';
+    const T = st.bo ? `🏅 SET ${st.bo.set}` : { bomb: '💣 폭탄 돌리기', mirror: '🪞 미러전', disaster: '🌋 자연재해', zero: '💀 제로 포인트', team: '⚔️ 팀전', escalation: '🎲 에스컬레이션', laser: '🔦 레이저', sniper: '🔭 스나이퍼', chaos: '🃏 카오스' }[st.mode] || '⚔️ 전투 개시';
+    return [T, `${st.bo ? boLine(st) + ' · ' : ''}${who ? who + ' 시작해요' : '전투 개시!'}`];
+  }
   if (st && st.mode === 'bull') { const b = st.bullR || { round: 1, rounds: 3, miss: 2500 }; return [`🏹 불스아이 · ${b.round}/${b.rounds} 라운드`, `모두 같은 맵 · 거리 · 바람 · 라운드마다 한 발 · 목표물에서 떨어진 거리를 ${b.rounds}라운드 동안 더해 가장 짧은 사람이 우승! · 못 맞히면 +${Math.round(b.miss / MPP)}m`]; }
   if (st && st.mode === 'bomb') { const h = st.bomb && st.players[st.bomb.h]; return ['💣 폭탄 돌리기', `포탄은 피해가 없어요 · 폭탄을 든 사람이 맞히면 폭탄이 넘어가요 · ${st.bomb ? st.bomb.max : 3}번 쏘도록 못 맞히면 폭발! · 처음 폭탄: ${h ? (st.bomb.h === me ? '나' : h.name) : '?'}`]; }
   if (st && st.mode === 'mirror') { const mt = (st.players.find(p => p.on) || {}).tank; return ['🪞 미러전', `둘 다 ${TN[mt] || '같은'} 탱크 · 순서 정하기 → 증강 드래프트(후공이 먼저 골라요) · 실력으로 승부!`]; }
   if (st && st.bo) return [`🏅 SET ${st.bo.set}`, `${boLine(st)} · 먼저 ${st.bo.need}세트 이기면 최종 승리${st.mode === 'banpick' ? ' · 밴픽' : ''} · 순서 정하기부터!`];
+  if (st && st.mode === 'disaster') return ['🌋 자연재해', '3차례마다 토네이도 · 지진 · 화산 · 유성우가 덮쳐요 · 먼저 순서를 정해요'];
   if (st && st.mode === 'zero') return ['💀 제로 포인트', '모두 체력 1 · 한 방만 맞아도 파괴! · 먼저 순서를 정해요'];
   return ['🎯 순서 정하기', '목표물에 가장 가깝게 쏜 순서대로 차례가 정해져요 · 모두 동시에 발사!'];
 }
@@ -7257,6 +7365,7 @@ function updateCam() {
   let fx = W / 2, fy = H / 2, k = .1;
   if (anim && anim.carpet) { const f = carpetFocus(anim); fx = f[0]; fy = f[1]; k = .22; }
   else if (anim && anim.zone && anim.zt != null) { const f = zonePos(anim); fx = f[0]; fy = f[1] - 50; k = .18; }   // 장판이 나아가는 동안은 장판을 따라가요
+  else if (natFx && natFocus()) { const f = natFocus(); fx = f[0]; fy = f[1]; k = .06; }   // 🌋 재해가 일어나는 곳을 비춰요
   else if (anim) { const pts = anim.shells.filter(s => anim.i < s.path.length).map(s => ptAt(s.path, anim.i)), L0 = anim.shells[0].path, use = pts.length ? pts : [L0[L0.length - 1]]; fx = use.reduce((t, q) => t + q[0], 0) / use.length; fy = use.reduce((t, q) => t + q[1], 0) / use.length; k = .22; }
   else {
     const ord = st.phase === 'order' && st.winner < 0 && me >= 0, ti = st.winner >= 0 ? st.winner : ord ? me : st.turn, p = vis[ti] ? { ...st.players[ti], x: vis[ti].x, y: vis[ti].y } : st.players[ti];
@@ -7590,6 +7699,220 @@ function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 �
     drawTank(mp, me, aimVis[me] ?? aims[me], isTurn(me)); drawTag(mp, me, isTurn(me));
     ctx.save(); ctx.textAlign = 'center'; ctx.font = `bold ${22 * Z}px sans-serif`; ctx.lineWidth = 5 * Z; ctx.strokeStyle = '#000'; ctx.fillStyle = 'rgba(176,124,255,.95)';
     ctx.strokeText('어둠 속 · 시야 차단', mp.x, mp.y - 110 * Z); ctx.fillText('어둠 속 · 시야 차단', mp.x, mp.y - 110 * Z); ctx.restore();
+  }
+}
+// ===== 🌋 자연재해 연출: 서버가 보낸 재해(ev)를 시간에 맞춰 보여줘요 · 끝나면 서버가 최종 상태를 다시 보내요 =====
+let natFx = null;
+const NAT_TXT = {
+  tornado: ['🌪️ 토네이도 발생!', '맵 한가운데 · 안의 탱크는 떠올라 이동 불가 · 포탄이 위로 휘말려요'],
+  quake: ['🌍 지진!', '땅이 크게 출렁이며 모양이 바뀌어요 · 모두 피해'],
+  volcano: ['🌋 화산 분출!', '용암이 흘러내리며 식어 땅이 솟아요 · 용암탄 주의!'],
+  meteor: ['☄️ 유성우!', '하늘에서 운석이 떨어져요'],
+};
+const NAT_LEN = { tornado: 2600, quake: 3200, volcano: 4200, meteor: 3600 }, NAT_FLY = { volcano: 900, meteor: 750 };
+function natureFx(m) {
+  if (anim) { setTimeout(() => natureFx(m), 120); return; }   // 다른 화면에서 아직 포탄이 날아가는 중이면 끝난 뒤에
+  if (!st || st.type !== 'state' || (m.gid && m.gid !== curGid)) return;
+  const ev = m.ev, now = performance.now();
+  natFx = { ev, t0: now, done: new Set(), T0: st.terrain.slice(), parts: [], step: -1 };
+  showBanner(...NAT_TXT[ev.k]); SFX.nature(ev.k);
+  FX.flash = Math.max(FX.flash, .25);
+  if (ev.k === 'tornado') {   // 바로 생겨나요 (생겨나는 연출은 drawTornado 가 해요)
+    st.tor = (st.tor || []).filter(z => z.by >= 0).concat([{ id: 'nat' + ev.n, x: ev.x, y: st.terrain[ev.x], r: ev.r, left: ev.turns, by: -1 }]);
+    (ev.lift || []).forEach(i => { const q = st.players[i]; if (q && q.on) { q.lift = 70; q.y = st.terrain[q.x] - 70; } });
+  }
+  ui();
+}
+function natFocus() {   // 카메라가 비출 곳
+  const f = natFx, ev = f.ev, el = performance.now() - f.t0;
+  if (ev.k === 'tornado') return [ev.x, st.terrain[ev.x] - 120];
+  if (ev.k === 'quake') return null;   // 지진: 지금 화면 그대로 크게 흔들려요
+  const L = ev.k === 'volcano' ? ev.bombs : ev.list;
+  const nx = L.find(b => el < b.t + 350) || L[L.length - 1];
+  if (ev.k === 'volcano') return el < 900 ? [ev.v[0], ev.v[1] - 80] : [(ev.v[0] + nx.x) / 2, (ev.v[1] + nx.y) / 2 - 60];   // 화산: 분화구와 지금 떨어지는 곳 사이
+  return [nx.x, nx.y - 60];
+}
+function natCrater(cx, cy, rad) {   // 서버와 같은 구덩이 (최종 지형은 끝난 뒤 서버 상태로 맞춰요)
+  const T = st.terrain.slice();
+  for (let x = Math.max(0, Math.floor(cx - rad)); x <= Math.min(W - 1, Math.ceil(cx + rad)); x++) { const dy = Math.sqrt(Math.max(0, rad * rad - (x - cx) ** 2)); if (T[x] <= cy + dy) T[x] = Math.min(H, Math.round(cy + dy)); }
+  st.terrain = T;
+  st.players.forEach(q => { if (q && q.on && Math.abs(q.x - cx) <= rad + 2) q.y = T[q.x] - (q.lift || 0); });   // 발밑이 파이면 내려앉아요
+}
+function natRaise(T, cx, R, h) {   // 서버와 같은 '용암이 굳어 쌓이는' 모양
+  const top = Math.round(H * .14);
+  for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) { const u = Math.abs(x - cx) / R; if (u < 1) T[x] = Math.max(top, Math.round(T[x] - h * Math.pow(1 - u * u, 1.6))); }
+}
+const LAVA = { R: 46, H: 30, flow0: 350, flowMs: 1500 };   // 용암탄 언덕 · 흘러내리기 시작 · 끝까지 흐르는 시간
+function natLavaTerrain(f, el) {   // 지금 시각의 지형: 원래 땅 + 흘러내린 만큼의 화산 + 떨어진 용암탄 언덕
+  const ev = f.ev, T = f.T0.slice(), [R, Hc] = ev.cone, u = Math.max(0, Math.min(1, (el - LAVA.flow0) / LAVA.flowMs)), e = 1 - Math.pow(1 - u, 2);
+  natRaise(T, ev.v[0], R * (.35 + .65 * e), Hc * e);
+  ev.bombs.forEach(b => { if (el >= b.t) natRaise(T, b.x, LAVA.R, LAVA.H); });
+  return T;
+}
+function natHits(hits) {
+  (hits || []).forEach(h => {
+    const q = st.players[h.i]; if (!q) return;
+    if (h.d > 0) FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '-' + h.d, big: h.d >= 20 });
+    const was = q.hp; q.hp = h.hp;
+    if (was > 0 && h.hp <= 0) killTank(h.i, st); else if (h.d > 0) SFX.clang(q.x, h.d);
+  });
+  ui();
+}
+function natStep(now) {   // 시간에 맞춰 착탄 · 지형 변화
+  const f = natFx; if (!f) return;
+  const ev = f.ev, el = now - f.t0;
+  if (ev.k === 'quake') {
+    if (el < 2600) FX.shake = Math.max(FX.shake, 14 * Math.sin(Math.min(1, el / 2600) * Math.PI) + 3);
+    const k = Math.floor((el - 350) / 140);   // 땅이 출렁이며 조금씩 새 모양으로 (12단계)
+    if (k > f.step && k >= 0 && k <= 12) {
+      f.step = k; const u = k / 12, e = u * u * (3 - 2 * u), wob = Math.sin(u * Math.PI * 3) * (1 - u) * 18;
+      const T = f.T0.map((y, x) => Math.round(y + (ev.terr[x] - y) * e + wob * Math.sin(x / 90 + u * 9)));
+      st.terrain = T; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
+      for (let j = 0; j < 8; j++) { const x = Math.random() * W; f.parts.push({ x, y: T[Math.round(x)] - 2, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2.5, t: 0, life: 50 + Math.random() * 40, r: 8 + Math.random() * 14, dust: true }); }
+    }
+    if (el > 1250 && !f.done.has('hit')) { f.done.add('hit'); natHits(ev.hits); }
+  }
+  if (ev.k === 'volcano') {
+    if (el < 3400) FX.shake = Math.max(FX.shake, el < 600 ? 10 : 3);
+    const key = Math.min(30, Math.floor(el / 90)) + ':' + ev.bombs.filter(b => el >= b.t).length;   // 흘러내리는 동안 조금씩 · 용암탄이 떨어질 때마다 지형을 새로
+    if (key !== f.lkey && el < 4000) { f.lkey = key; const T = natLavaTerrain(f, el); st.terrain = T; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); }); }
+    if (el > 1300 && !f.done.has('flow')) { f.done.add('flow'); natHits(ev.flowHits); }
+    if (el < 3200 && Math.random() < .8) for (let j = 0; j < 3; j++) { const a = -Math.PI / 2 + (Math.random() - .5) * .9, sp = 4 + Math.random() * 7; f.parts.push({ x: ev.v[0], y: st.terrain[ev.v[0]] - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 40 + Math.random() * 30, r: 2 + Math.random() * 3, lava: true }); }   // 분화구에서 솟는 용암 방울
+    if (el < 3600 && Math.random() < .5) f.parts.push({ x: ev.v[0] + (Math.random() - .5) * 30, y: st.terrain[ev.v[0]] - 20, vx: (Math.random() - .3) * 1.2, vy: -2 - Math.random() * 1.5, t: 0, life: 120 + Math.random() * 60, r: 18 + Math.random() * 20, smoke: true });   // 연기 기둥
+  }
+  const L = ev.k === 'volcano' ? ev.bombs : ev.k === 'meteor' ? ev.list : null;
+  if (L) L.forEach((b, j) => {
+    if (el < b.t || f.done.has(j)) return; f.done.add(j);
+    const big = ev.k === 'meteor';
+    spawnBoom(b.x, b.y, big ? 1.5 : .6); SFX.boom(b.x, big ? 1.5 : .7); FX.shake = Math.max(FX.shake, big ? 16 : 7);
+    if (big) natCrater(b.x, b.y, 55); natHits(b.hits);   // 운석은 구덩이 · 용암탄은 그 자리에 굳어 언덕 (지형은 위에서 쌓아요)
+    for (let q = 0; q < (big ? 26 : 14); q++) { const a = -Math.PI * Math.random(), sp = 3 + Math.random() * 6; f.parts.push({ x: b.x, y: b.y - 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, t: 0, life: 40 + Math.random() * 30, r: 2 + Math.random() * 3, lava: !big, ember: big }); }
+  });
+  if (L) L.forEach((b, j) => { const fly = NAT_FLY[ev.k]; if (el >= b.t - fly && !f.done.has('w' + j)) { f.done.add('w' + j); if (ev.k === 'meteor') SFX.whistle(b.x, fly / 1000); } });
+  if (el > (ev.k === 'volcano' ? 5600 : NAT_LEN[ev.k] + 600) && !f.parts.length) { natFx = null; ui(); }   // 화산은 용암이 다 식을 때까지
+}
+const natTorSeen = new Map();
+function drawNatTornado(z, now, front) {   // 🌪️ 재해 토네이도: 땅에서 하늘 끝까지 닿는 거대한 깔때기 · 위에는 먹구름 · 소용돌이 띠가 빙글빙글 올라가요
+  if (!natTorSeen.has(z.id)) natTorSeen.set(z.id, now);
+  const g0 = Math.min(1, (now - natTorSeen.get(z.id)) / 900), ease = 1 - Math.pow(1 - g0, 3), fade = (z.left <= 1 ? .6 : 1) * ease;
+  const gy = st.terrain[clamp(Math.round(z.x), 0, W - 1)], top = Math.max(VY0 - 60, gy - 1150), Ht = (gy - top) * ease, N = 22;
+  const wAt = u => z.r * (.3 + 1.5 * Math.pow(u, 1.5)), cx = u => z.x + Math.sin(now / 700 + u * 4) * z.r * .18 * u;
+  ctx.save();
+  if (!front) {
+    const gr = ctx.createLinearGradient(0, gy - Ht, 0, gy); gr.addColorStop(0, `rgba(70,80,100,${.42 * fade})`); gr.addColorStop(.6, `rgba(150,160,180,${.2 * fade})`); gr.addColorStop(1, `rgba(190,180,160,${.28 * fade})`);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(cx(0) - wAt(0), gy);
+    for (let k = 1; k <= N; k++) { const u = k / N; ctx.lineTo(cx(u) - wAt(u), gy - u * Ht); }
+    for (let k = N; k >= 0; k--) { const u = k / N; ctx.lineTo(cx(u) + wAt(u), gy - u * Ht); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = `rgba(30,34,48,${.55 * fade})`; ctx.beginPath(); ctx.ellipse(cx(1), gy - Ht, wAt(1) * 1.5, 60, 0, 0, 7); ctx.fill();   // 먹구름
+    ctx.fillStyle = `rgba(170,150,120,${.25 * fade})`; ctx.beginPath(); ctx.ellipse(z.x, gy - 6, z.r * 1.1 * ease, 22, 0, 0, 7); ctx.fill();   // 바닥 흙먼지
+  }
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 14; k++) {   // 소용돌이 띠 (뒤쪽 반은 탱크 뒤, 앞쪽 반은 탱크 앞)
+    const u = ((k / 14) + now / 3800) % 1, y = gy - u * Ht, w = wAt(u), c = cx(u), a = .5 * fade * Math.sin(u * Math.PI) + .08;
+    ctx.strokeStyle = `rgba(225,232,245,${a})`; ctx.lineWidth = (2 + 3 * u) * Z;
+    const ph = now / 260 + k;
+    ctx.beginPath(); ctx.ellipse(c, y, w, w * .14, 0, front ? 0 + ph % .6 : Math.PI + ph % .6, front ? Math.PI - .4 : Math.PI * 2 - .4); ctx.stroke();
+  }
+  ctx.restore();
+}
+function natLavaSkin(f, el, now) {
+  const ev = f.ev, T = st.terrain, B = f.T0, vx = ev.v[0], R = ev.cone[0];
+  const ageCol = (a, k) => {   // 나이(ms)에 따른 용암 색: 0~700 밝은 주황 · ~2200 검붉은 껍질 · ~3300 사라짐(땅 색)
+    if (a < 0) return null;
+    const fade = a < 2200 ? 1 : Math.max(0, 1 - (a - 2200) / 1100); if (fade <= 0) return null;
+    const u = Math.min(1, a / 1600), r = 255 - 150 * u, g = 200 - 170 * u + 30 * k, b = 70 - 55 * u;
+    return [r | 0, Math.max(10, g) | 0, Math.max(8, b) | 0, fade, Math.max(0, 1 - a / 1200)];
+  };
+  const bump = (x, cx, R, h) => { const u = Math.abs(x - cx) / R; return u < 1 ? h * Math.pow(1 - u * u, 1.6) : 0; };   // 그 층이 쌓은 두께만 칠해요
+  const strip = (x0, x1, ageAt, thAt) => {
+    ctx.save();
+    for (let x = Math.max(Math.floor(VX0), Math.floor(x0)); x <= Math.min(Math.ceil(VX1), Math.ceil(x1), W - 1); x += 3) {
+      const a = ageAt(x), c = ageCol(a, Math.sin(x / 13 + now / 300) * .5 + .5); if (!c) continue;
+      const y1 = T[x], th = Math.max(3, Math.min(B[x] - y1, thAt(x)) + 2);
+      ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.92 * c[3]})`; ctx.fillRect(x, y1 - 1, 3.4, th);
+      if (c[4] > 0) {   // 갓 흘러나온 용암은 위가 이글이글 빛나요
+        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,170,60,${.45 * c[4]})`; ctx.fillRect(x - 2, y1 - 7, 7, 9); ctx.globalCompositeOperation = 'source-over';
+      } else if (c[3] > .3 && (x * 7919) % 23 < 2) { ctx.fillStyle = `rgba(255,120,40,${.6 * c[3] * (.5 + .5 * Math.sin(now / 200 + x))})`; ctx.fillRect(x, y1 + th * .3, 2, th * .5); }   // 식어가는 껍질 틈의 붉은 빛
+    }
+    ctx.restore();
+  };
+  const cu = Math.max(0, Math.min(1, (el - LAVA.flow0) / LAVA.flowMs)), ce = 1 - Math.pow(1 - cu, 2), cR = R * (.35 + .65 * ce), cH = ev.cone[1] * ce;
+  strip(vx - R, vx + R, x => el - (LAVA.flow0 + Math.abs(x - vx) / R * LAVA.flowMs), x => bump(x, vx, cR, cH));   // 분화구에서 양옆으로 흘러내려요
+  ev.bombs.forEach(b => strip(b.x - LAVA.R, b.x + LAVA.R, x => el - b.t - Math.abs(x - b.x) * 2, x => bump(x, b.x, LAVA.R, LAVA.H)));
+}
+function drawNature(now, front) {
+  if (st && st.tor) st.tor.forEach(z => { if (z.by < 0) drawNatTornado(z, now, front); });
+  // 토네이도(재해)는 남아 있는 동안 주변에 돌·잔해가 빙빙 돌아요
+  if (front && st && st.tor) st.tor.forEach(z => {
+    if (z.by >= 0) return;
+    const gy = st.terrain[clamp(Math.round(z.x), 0, W - 1)];
+    ctx.save();
+    for (let k = 0; k < 22; k++) {
+      const u = (k * .137 + now / 2600) % 1, h = u * z.r * 4.5, a = now / (260 + k * 9) + k * 2.1, rr = z.r * (.3 + 1.2 * u), x = z.x + Math.cos(a) * rr, y = gy - h + Math.sin(a) * rr * .16;
+      ctx.globalAlpha = .75 * (1 - u * .6); ctx.fillStyle = k % 3 ? '#6b5a48' : '#9aa7b8';
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a * 2); ctx.fillRect(-3 * Z, -2 * Z, (5 + k % 4) * Z, (3 + k % 3) * Z); ctx.restore();
+    }
+    ctx.restore();
+  });
+  if (!natFx) return;
+  natStep(now);
+  const f = natFx; if (!f) return;
+  const ev = f.ev, el = now - f.t0;
+  if (!front) {   // 하늘빛이 재해에 따라 물들어요 (화산·유성: 붉게 · 지진: 흙먼지 · 토네이도: 먹구름)
+    const tin = Math.max(0, Math.min(1, el / 400, (NAT_LEN[ev.k] + 300 - el) / 700));
+    if (tin > 0) {
+      const c = ev.k === 'volcano' ? [255, 70, 20, .22] : ev.k === 'meteor' ? [255, 120, 40, .16] : ev.k === 'quake' ? [150, 110, 70, .2] : [40, 50, 70, .32];
+      const g = ctx.createLinearGradient(0, VY0, 0, VY1); g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${c[3] * tin})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},${c[3] * tin * .25})`);
+      ctx.fillStyle = g; ctx.fillRect(VX0 - 50, VY0 - 50, VX1 - VX0 + 100, VY1 - VY0 + 100);
+      if (ev.k === 'tornado' && el < 2200 && Math.sin(el / 37) > .985) FX.flash = Math.max(FX.flash, .35);   // 번개 번쩍
+    }
+    if (ev.k === 'volcano') natLavaSkin(f, el, now);   // 흘러내린 용암: 이글이글 → 검붉게 식고 → 땅이 돼요
+    if (ev.k === 'volcano') {   // 분화구 빛 + 연기 기둥
+      const vx = ev.v[0], vy = st.terrain[ev.v[0]], gl = Math.max(0, Math.min(1, el / 300)) * Math.max(0, Math.min(1, (NAT_LEN.volcano - el) / 800));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(vx, vy, 0, vx, vy, 140); g.addColorStop(0, `rgba(255,170,60,${.7 * gl})`); g.addColorStop(.4, `rgba(255,80,20,${.3 * gl})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(vx, vy, 140, 0, 7); ctx.fill();
+      if (el < 3000) { const fh = 160 * gl * (0.8 + .2 * Math.sin(now / 60)); const g2 = ctx.createLinearGradient(vx, vy, vx, vy - fh); g2.addColorStop(0, `rgba(255,230,140,${.85 * gl})`); g2.addColorStop(.5, `rgba(255,110,30,${.5 * gl})`); g2.addColorStop(1, 'rgba(255,60,0,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(vx - 18, vy); ctx.quadraticCurveTo(vx - 6, vy - fh * .6, vx + Math.sin(now / 90) * 8, vy - fh); ctx.quadraticCurveTo(vx + 6, vy - fh * .6, vx + 18, vy); ctx.fill(); }   // 솟구치는 용암 기둥
+      ctx.restore();
+    }
+  }
+  if (front) {
+    // 날아오는 용암탄 · 운석
+    const L = ev.k === 'volcano' ? ev.bombs : ev.k === 'meteor' ? ev.list : null, fly = NAT_FLY[ev.k] || 1;
+    if (L) L.forEach(b => {
+      const u = (el - (b.t - fly)) / fly; if (u < 0 || u >= 1) return;
+      let x, y, px, py;
+      if (ev.k === 'volcano') {   // 분화구에서 포물선으로
+        const vx = ev.v[0], vy = st.terrain[ev.v[0]], top = Math.min(vy, b.y) - 260 - Math.abs(b.x - vx) * .25, P = t => [vx + (b.x - vx) * t, (1 - t) * (1 - t) * vy + 2 * (1 - t) * t * top + t * t * b.y];
+        [x, y] = P(u); [px, py] = P(Math.max(0, u - .06));
+      } else {   // 하늘에서 비스듬히
+        const sx = b.x - b.dir * 900, sy = b.y - 1300, P = t => [sx + (b.x - sx) * t, sy + (b.y - sy) * t];
+        [x, y] = P(u); [px, py] = P(Math.max(0, u - .09));
+      }
+      const big = ev.k === 'meteor', R = (big ? 16 : 8) * Z;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const tg = ctx.createLinearGradient(px, py, x, y); tg.addColorStop(0, 'rgba(255,90,20,0)'); tg.addColorStop(1, big ? 'rgba(255,200,120,.9)' : 'rgba(255,150,40,.85)');
+      ctx.strokeStyle = tg; ctx.lineWidth = R * 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+      const gg = ctx.createRadialGradient(x, y, 0, x, y, R * 3); gg.addColorStop(0, 'rgba(255,240,200,.95)'); gg.addColorStop(.35, 'rgba(255,140,40,.6)'); gg.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, R * 3, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.fillStyle = big ? '#3a2a24' : '#5a1e0a'; ctx.strokeStyle = big ? '#ffb070' : '#ff8a2a'; ctx.lineWidth = 2 * Z;   // 돌덩이
+      ctx.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + now / 200, rr = R * (.8 + .25 * Math.sin(k * 2.3)); k ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      if (Math.random() < .7) f.parts.push({ x, y, vx: (Math.random() - .5) * 2, vy: (Math.random() - .5) * 2, t: 0, life: 22 + Math.random() * 14, r: 1.5 + Math.random() * 2.5, ember: true });
+    });
+  }
+  // 입자: 먼지 · 연기(뒤) / 용암 방울 · 불티(앞)
+  const P = f.parts;
+  for (let k = P.length - 1; k >= 0; k--) {
+    const q = P[k]; if ((q.dust || q.smoke) === front) continue;
+    q.t += FS; if (q.t > q.life) { P.splice(k, 1); continue; }
+    q.x += q.vx * FS; q.y += q.vy * FS; if (q.lava || q.ember) q.vy += .18 * FS; else q.vx *= .99;
+    const a = 1 - q.t / q.life;
+    if (q.smoke) { ctx.fillStyle = `rgba(40,34,40,${.45 * a})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 + q.t / 60), 0, 7); ctx.fill(); }
+    else if (q.dust) { ctx.fillStyle = `rgba(170,150,120,${.35 * a})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 + q.t / 50), 0, 7); ctx.fill(); }
+    else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = q.lava ? `rgba(255,${120 + 80 * a | 0},40,${a})` : `rgba(255,200,120,${a})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * Z, 0, 7); ctx.fill(); ctx.restore(); }
   }
 }
 const torSeen = new Map();
@@ -7965,6 +8288,7 @@ function draw() {
   drawFires();
   drawIce();
   drawWater();
+  try { drawNature(now, false); } catch (e) { console.error('nature', e); }   // 🌋 재해 (탱크 뒤)
   drawTornado(false);   // 회오리 뒤쪽 (탱크 뒤)
   drawIntercept(now);
   drawRings(now);
@@ -7976,6 +8300,7 @@ function draw() {
   try { drawDblAura(rp, alive, now); } catch (e) { console.error('dblaura', e); }   // 피해 2배: 붉은 오로라 (탱크 뒤)
   rp.forEach((p, i) => { if (alive[i]) drawTank(p, i, aimVis[i] ?? aims[i], isTurn(i)); });
   drawTornado(true);   // 회오리 앞쪽 (탱크 앞 · 탱크가 소용돌이 안에 들어간 것처럼)
+  try { drawNature(now, true); } catch (e) { console.error('nature', e); }   // 🌋 재해 (탱크 앞: 운석·용암탄·먼지)
   rp.forEach((p, i) => { if (alive[i]) drawTag(p, i, isTurn(i)); });
   try { drawSupBadges(rp, alive); } catch (e) { console.error('supbadge', e); }
   drawDark(rp, alive);
@@ -8003,7 +8328,7 @@ function draw() {
       drawShell(an);
     });
     if (A.carpet) drawCarpet(A);
-    A.i += (A.kind === 'heavy' || A.kind === 'gravity' ? .6 : A.kind === 'sniper' ? 1.8 : A.kind === 'explosive' ? 1.35 : 1) * FMAP.SHOT_SPEED * FS;   // 광폭탄은 느리게 날아가요
+    A.i += (A.kind === 'sniper' ? 1.8 : A.kind === 'explosive' ? 1.35 : 1) * FMAP.SHOT_SPEED * FS;   // 스나이퍼는 빠르게 · 고폭탄은 탄속만큼 빠르게 (광폭탄·중력탄은 탄속 자체가 느려요)
     (A.icpt || []).forEach(ev => {   // 요격 이벤트: 포탄이 요격 범위에 들어선 순간
       if (ev.done || A.i < ev.idx) return; ev.done = true;
       const q = st.players[ev.by];

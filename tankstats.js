@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const MODES = ['ffa', 'team', 'bo3', 'squad', 'chaos', 'tournament', 'bo3t', 'squadt', 'chaost'];   // t 가 붙은 건 팀전으로 한 판   // 통계를 내는 모드 (밴픽은 bo3 로 합쳐요)
+const MODES = ['ffa', 'team', 'bo3', 'squad', 'chaos', 'tournament', 'bo3t', 'squadt', 'chaost', 'disaster'];   // t 가 붙은 건 팀전으로 한 판   // 통계를 내는 모드 (밴픽은 bo3 로 합쳐요)
 const dir = process.env.DATA_DIR || path.join(__dirname, '.data'), file = path.join(dir, 'tankstats.json');
 const URL_ = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_URL.replace(/\/+$/, ''), TOK = process.env.UPSTASH_REDIS_REST_TOKEN;
 const useUp = !!(URL_ && TOK);
