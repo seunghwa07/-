@@ -170,7 +170,7 @@ const DRILL_TICK = 2, DRILL_N = 3, DRILL_MS = 850;   // 관통탄 드릴: 맞은
 const LASER_HIT = HIT_R * 1.9;     // 레이저 판정 범위: 기본 판정의 약 1.9배 (빔이 굵은 만큼 넓게)
 const MAX_CLIMB = 90;              // 한 걸음(6px)당 최대 오르막 높이 → 약 86° 경사까지 (거의 수직 절벽만 막혀요)
 const FIRE_R = 170, FIRE_MS = 3000, BURN_TICK = 500, BURN_DMG = 2;
-const PHX_REVIVE_HP = 50, PHX_FIRE_DMG = 1.25;   // 피닉스: 부활하면 최대 체력·체력이 50 으로 고정 (부활 전에 먹은 체력 증강은 사라지고, 부활 뒤에 고른 체력 증강만 더해져요) · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.25 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
+const PHX_REVIVE_HP = 40, PHX_FIRE_DMG = 1.25;   // 피닉스: 부활하면 최대 체력·체력이 40 으로 고정 (부활 전에 먹은 체력 증강은 사라지고, 부활 뒤에 고른 체력 증강만 더해져요) · 부활 뒤 화염탄(소이탄)은 직격·화상 피해 ×1.25 (부활은 한 판에 딱 한 번)   // 소이탄: 불길 반경 / 3초 지속 / 0.5초마다 2 피해
 const FROST_R = 150, FROST_TURNS = 3;   // 냉각탄: 얼음 바닥 반경(px) / 얼음이 남아 있는 차례 수 · 얼음 위에 있던 탱크는 자기 다음 차례에 이동 불가(발사는 가능)
 const ICE_GAP = 70, ICE_FUEL = 2;   // 얼음 바닥 위: 이동 간격 70ms(기본 30~40ms 대비 절반 속도) / 한 걸음당 연료 2배
 const onIce = (g, q) => (g.ice || []).some(f => Math.hypot(q.x - f.x, tankY(g, q) - f.y) < f.r);
@@ -182,7 +182,7 @@ const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px)
 const inWater = (g, i) => { const q = g.players[i]; return (g.water || []).some(z => !isAlly(g, z.by, i) && Math.hypot(q.x - z.x, tankY(g, q) - z.y) < z.r); };
 // 요격탄: 자기 차례를 ICPT_EVERY 번 맞을 때마다(첫 차례 · 3번째 · 5번째…) 그 자리에 요격 터렛을 설치해요. 터렛은 다음 설치 때까지 필드에 남고, 새로 설치하면 이전 것은 사라져요. 탄은 기본탄과 같아서 평소처럼 쏠 수 있어요.
 // 적이 쏜 포탄이 터렛 범위(ICPT_R) 안에 들어오면 그중 한 발에 대해 요격을 시도하고(포탄 한 번에 한 번), 성공 확률은 ICPT_P 예요. 터렛은 몇 번이든 쓸 수 있어요.
-const ICPT_R = 380, ICPT_P = .5, ICPT_EVERY = 2;   // (증강: 광역 레이더 icptR · 정밀 추적 icptP · 이중 터렛 tickets) · 터렛 설치 주기(자기 차례 수)
+const ICPT_R = 280, ICPT_P = .35, ICPT_EVERY = 2;   // (증강: 광역 레이더 icptR · 정밀 추적 icptP · 이중 터렛 tickets) · 터렛 설치 주기(자기 차례 수)
 const icptCap = q => 1 + q.mods.tickets;   // 터렛이 적 포탄 한 번에 요격을 시도하는 최대 발수   // 요격 범위 반경(px) / 요격 성공 확률 — 클라이언트(index.html)와 같아야 해요
 function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 나온 뒤 호출 · 요격된 포탄은 경로가 잘리고 착탄·피해가 사라져요
   const out = [];
@@ -1550,7 +1550,7 @@ function fireKind(r, shooter, angle, power, kind) {
 
   if (shells.length === 1 && shells[0].fizzled) dud = true;
   let tele = null;
-  const icpt = wet ? [] : intercepts(g, shooter, shells);   // 요격탄 탱크의 티켓이 있으면 범위 안 포탄 한 발을 50%로 요격   // 맴돌다 사라진 포탄도 불발로 처리
+  const icpt = wet ? [] : intercepts(g, shooter, shells);   // 요격탄 탱크의 티켓이 있으면 범위 안 포탄 한 발을 35%로 요격   // 맴돌다 사라진 포탄도 불발로 처리
   // 클라이언트 애니메이션(약 60프레임/초)이 끝나 폭발이 보일 때쯤 불길이 시작되도록 맞춰요
   const elFrags = [];
   shells.forEach(s => { if (kind === 'teleport') { if (s.impact && !tele) tele = teleportTo(r, g, shooter, s); } else if (ELEMS.includes(kind)) { if (s.impact) el = elemHit(g, shooter, s, kind, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, elFrags); } else if (kind === 'pierce') { if (s.impact) drill(g, shooter, s, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, s.mul || 1); } else if (kind === 'laser') { if (s.hit != null) g.players[s.hit].hp = g.mode === 'laser' ? 0 /* 레이저 모드: 한 방에 즉사 */ : Math.max(0, g.players[s.hit].hp - scaleDmg(g, shooter, s.hit, SHELL.laser.dmg + LASER_BONUS * (s.bounces | 0), 'laser')); }   /* 튕긴 만큼 세져요 */ else if (kind === 'gravity') { if (s.impact && !grav) grav = gravityWell(g, shooter, s.impact); } else if (kind === 'electro' || kind === 'grinder') { if (s.impact && !zone) zone = zoneRun(g, shooter, s.impact, s.vx, kind); } else if (s.impact) explode(g, shooter, s.impact, kind === 'bumper' ? 'bumper' + s.gen : kind === 'splitter' ? (s.sub ? 'splitter2' : 'splitter') : kind === 'burster' ? (s.sub ? 'burster2' : 'burster') : kind, Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[kind] || 1) * FMAP.SHOT_SPEED)) + 300, s.mul || 1); });
