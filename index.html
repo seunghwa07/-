@@ -671,6 +671,7 @@
   @keyframes czoom{0%{transform:scale(1.22);filter:brightness(2.2) blur(3px)}100%{transform:scale(1);filter:none}}
   /* 가운데 큰 안내 문구 / 순서 결과 카드 / 순서 표시 */
   #kfx{position:absolute;left:50%;bottom:5%;z-index:13;width:150px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:'Noto Sans KR',system-ui,sans-serif}
+  #kfx[hidden]{display:none}   /* display:flex 가 hidden 속성을 이겨서 끝난 뒤에도 남아 있던 걸 막아요 */
   #kfx canvas{width:150px;height:150px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
   #kfx .kl{margin-top:-20px;font-size:16px;font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px var(--kc),0 2px 0 rgba(0,0,0,.6);white-space:nowrap}
   #kfx .kv{margin-top:2px;font-size:10px;font-weight:700;color:var(--kc);background:rgba(6,8,22,.72);border:1px solid color-mix(in srgb,var(--kc) 55%,transparent);padding:2px 12px;border-radius:999px;white-space:nowrap}
@@ -7069,7 +7070,7 @@ function kfxShow(kind, n, vname) {
   cancelAnimationFrame(kfxRaf);
   const step = () => {
     const el = performance.now() - t0;
-    if (el > KFX_MS) { box.hidden = true; box.classList.remove('on'); return; }
+    if (el > KFX_MS) { c.clearRect(0, 0, cv.width, cv.height); box.hidden = true; box.classList.remove('on'); return; }   // 약 2.3초 뒤 완전히 사라져요
     kfxDraw(c, cv.width, kind, n, el, parts); kfxRaf = requestAnimationFrame(step);
   };
   step();
