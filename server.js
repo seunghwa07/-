@@ -896,12 +896,13 @@ function laserFlight(g, shooter, angle) {
 // 착탄: 땅 파임 + 피해(팀전에서는 아군 제외) + 소이탄이면 불길 생성 (delay: 클라이언트 화면에서 폭발이 보일 때까지의 시간)
 function explode(g, shooter, impact, kind, delay = 0, mul = 1) {   // mul: 이 포탄의 피해 배율 (듀얼 0.7)
   const { dmg } = SHELL[kind], rad = SHELL[kind].rad * g.players[shooter].mods.rad, direct = kind === 'pierce' ? PIERCE_HIT + 8 : kind === 'sniper' ? SNIPER_HIT * g.players[shooter].mods.hitr + 8 : DIRECT, reach = kind === 'pierce' ? Math.max(rad + 25, direct + 20) : kind === 'sniper' ? direct + 16 : rad + 25;
+  const ys = g.players.map(q => tankY(g, q));   // 땅을 파기 전 탱크 높이: 구덩이로 꺼진 위치로 거리를 재면 정통으로 맞아도 피해가 깎여요 (광폭탄 38 → 10 · 기본탄 17 → 13)
   crater(g, impact[0], impact[1], kind === 'splitter' ? Math.min(rad, 40 * g.players[shooter].mods.rad) : kind === 'burster' ? Math.min(rad, 55 * g.players[shooter].mods.rad) : rad);   // 파열탄도 피해 범위는 넓게(100), 땅은 조금만 파요   // 분열탄의 분열 폭발: 피해 범위는 넓게(70), 땅은 조금만 파요 (탱크가 구덩이로 꺼져 피해가 줄지 않게)
   g.players[shooter].lastImp = [impact[0], impact[1]];   // 폭탄 돌리기: 마지막으로 쏜 탄이 떨어진 곳
   let drained = 0;   // 흡혈탄: 다른 탱크에게 실제로 깎은 체력 합계
   g.players.forEach((q, i) => {
     if (q.hp <= 0 || isAlly(g, shooter, i)) return;
-    const d = Math.max(0, Math.hypot(q.x - impact[0], tankY(g, q) - impact[1]) - HIT_R * (q.mods.size - 1)), before = q.hp;   // 거대화: 몸이 큰 만큼 가깝게 쳐요
+    const d = Math.max(0, Math.hypot(q.x - impact[0], ys[i] - impact[1]) - HIT_R * (q.mods.size - 1)), before = q.hp;   // 거대화: 몸이 큰 만큼 가깝게 쳐요
     q.hp = Math.max(0, q.hp - scaleDmg(g, shooter, i, kind === 'carpet' ? (d <= direct ? dmg : d < Math.max(reach, direct + 20) ? CARPET_GRAZE : 0) : dmgAt(dmg, d, reach, direct), kind, mul));   // 융단 폭격: 정통 20 / 스치면 일정하게 13
     if (i !== shooter) drained += before - q.hp;
     if (kind === 'cactus' && before > q.hp && q.hp > 0) q.thorn = { left: CACTUS_TURNS + g.players[shooter].mods.turns, by: shooter };   // 🌵 맞은 탱크에 선인장이 박혀요 (또 맞으면 차례 수가 처음부터)

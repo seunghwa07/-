@@ -1190,17 +1190,27 @@
   #tstp .tabs button.on{border-color:#4dd2ff;background:linear-gradient(180deg,#1d4f66,#0f2c3d);color:#fff;box-shadow:0 0 12px rgba(77,210,255,.35)}
   #tstp .flt button{height:28px;font-size:12.5px}#tstp .flt button.on{border-color:#ffd23a;color:#ffe48a;background:#1a1a2e}
   #tstp .lst{display:flex;flex-direction:column;gap:4px}
-  #tstp .tr{display:grid;grid-template-columns:34px 112px 1fr 64px 84px;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:12px;background:#0a1029;border:1px solid #1d2647}
-  #tstp .tr.dim{opacity:.5}
+  #tstp .sums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+  #tstp .sm{padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,#0f1a3c,#0a1029);border:1px solid #243063;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+  #tstp .sm.pv{border-color:#4dd2ff77}#tstp .sm.ai{border-color:#c06bff77}
+  #tstp .sm small{font-size:11.5px;color:#8fa0d0}
+  #tstp .sm b{font:800 15px 'Noto Sans KR',sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tstp .sm b em{font:900 17px 'Chakra Petch',sans-serif;font-style:normal;color:#5dffb0;margin-left:5px}
+  #tstp .sm .none{color:#6d7aa8;font-weight:700;font-size:13px}
+  #tstp .flt .fl{align-self:center;font-size:12px;color:#8fa0d0;margin-right:2px}
+  #tstp .tr{display:grid;grid-template-columns:30px 104px repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:12px;background:#0a1029;border:1px solid #1d2647}
   #tstp .tr .rk{font:900 15px 'Chakra Petch',sans-serif;color:#8fa0d0;text-align:center}
-  #tstp .tr:nth-child(1) .rk{color:#ffd23a}#tstp .tr:nth-child(2) .rk{color:#cfd9ff}#tstp .tr:nth-child(3) .rk{color:#e0985a}
+  #tstp .tr:nth-child(2) .rk{color:#ffd23a}#tstp .tr:nth-child(3) .rk{color:#cfd9ff}#tstp .tr:nth-child(4) .rk{color:#e0985a}
   #tstp .tr .nm{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #tstp .tr .bar{height:10px;border-radius:5px;background:#1a2250;overflow:hidden;position:relative}
-  #tstp .tr .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#4dd2ff,#5dffb0)}
+  #tstp .tr .c{display:flex;flex-direction:column;gap:4px;min-width:0}
+  #tstp .tr .c.dim{opacity:.5}#tstp .tr .c.none{opacity:.35}
+  #tstp .tr .pc{font:800 17px 'Chakra Petch',sans-serif;line-height:1;color:#5dffb0}#tstp .tr .pc.lo{color:#ff8a8a}
+  #tstp .tr .bar{height:8px;border-radius:4px;background:#1a2250;overflow:hidden;position:relative}
+  #tstp .tr .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#4dd2ff,#5dffb0)}
   #tstp .tr .bar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:#ffffff55}
-  #tstp .tr .pc{font:800 16px 'Chakra Petch',sans-serif;text-align:right;color:#5dffb0}#tstp .tr .pc.lo{color:#ff8a8a}
-  #tstp .tr .gm{font-size:12px;color:#8fa0d0;text-align:right}
-  #tstp .tr.hd{background:none;border:0;padding-top:0;padding-bottom:0;font-size:12px;color:#8fa0d0}#tstp .tr.hd span:nth-child(4),#tstp .tr.hd span:nth-child(5){text-align:right}
+  #tstp .tr .c.ai .bar i{background:linear-gradient(90deg,#c06bff,#ff8ad8)}
+  #tstp .tr .c small{font-size:11px;color:#8fa0d0;white-space:nowrap}
+  #tstp .tr.hd{background:none;border:0;padding-top:0;padding-bottom:0;font-size:12.5px;font-weight:800;color:#8fa0d0}#tstp .tr.hd span.on{color:#ffe48a}
   #tstp .empty{padding:34px 10px;text-align:center;color:#8fa0d0;font-size:15px;line-height:1.7}
   #tstp .note{margin:10px 0 0;text-align:center;font-size:12px;color:#8fa0d0}
   #tstp .ok{display:block;margin:12px auto 0;height:42px;padding:0 44px;border-radius:14px;border:0;background:linear-gradient(180deg,#bfeaff,#4dd2ff);color:#042030;font:900 17px 'Noto Sans KR',sans-serif;cursor:pointer}
@@ -1629,7 +1639,8 @@
   <div class="tp2">
     <button class="x" id="tstx" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <h4 id="tstt">📊 탱크 승률 통계</h4>
-    <p class="sub">서버에서 지금까지 치른 판을 모아서 보여줘요</p>
+    <p class="sub">서버에서 지금까지 치른 판을 모아서 보여줘요 · 처음엔 모든 모드를 합친 승률이에요</p>
+    <div class="sums" id="tstsum"></div>
     <div class="tabs" id="tsttabs"></div>
     <div class="flt" id="tstflt"></div>
     <div class="lst" id="tstlist"></div>
@@ -6355,26 +6366,41 @@ $('tierx').onclick = closeTier; $('tierok').onclick = closeTier;
 $('tierp').onclick = e => { if (e.target === $('tierp')) closeTier(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tierp').hidden) { e.stopPropagation(); closeTier(); } });
 // ===== 📊 탱크 승률 통계 팝업 =====
-let tstat = null, tstMode = 'ffa', tstPvp = false;
+let tstat = null, tstMode = '*', tstSort = 'all';   // tstMode: '*' = 모든 모드 합계 · tstSort: 정렬 기준 (all 합계 · pvp 사람전 · ai AI전)
 const TST_MODES = [['ffa', '일반전'], ['team', '팀전'], ['bo3', 'BO5'], ['squad', '드래프트'], ['chaos', '카오스'], ['tournament', '토너먼트'], ['bo3t', 'BO5 팀전'], ['squadt', '드래프트 팀전'], ['chaost', '카오스 팀전'], ['disaster', '자연재해']], TST_MIN = 5;   // TST_MIN: 이 판 수 이상 나온 탱크만 순위에 넣어요 (표본이 적으면 승률이 믿기 어려워요)
+const tstSum = (bucket, mode) => {   // 탱크별 [승, 판] — mode '*' 이면 모든 모드를 더해요
+  const out = {};
+  (mode === '*' ? TST_MODES.map(x => x[0]) : [mode]).forEach(m => { const src = bucket && bucket[m]; if (!src) return; Object.keys(src).forEach(t => { const v = src[t]; if (!Array.isArray(v)) return; const o = out[t] = out[t] || [0, 0]; o[0] += v[0] | 0; o[1] += v[1] | 0; }); });
+  return out;
+};
 function paintTstat() {
-  $('tsttabs').innerHTML = TST_MODES.map(([k, n]) => `<button data-m="${k}" class="${k === tstMode ? 'on' : ''}">${n}</button>`).join('');
-  $('tstflt').innerHTML = `<button data-f="0" class="${!tstPvp ? 'on' : ''}">전체 (AI 포함)</button><button data-f="1" class="${tstPvp ? 'on' : ''}">사람끼리만</button>`;
-  const L = $('tstlist'), src = tstat && ((tstPvp ? tstat.pvp : tstat.all) || {})[tstMode];
-  if (!tstat) { L.innerHTML = '<div class="empty">불러오는 중...</div>'; $('tstnote').textContent = ''; return; }
-  const rows = TANKS.map(t => { const v = src && src[t[0]]; return v && v[1] > 0 ? { k: t[0], n: t[1], w: v[0], g: v[1], r: v[0] / v[1] } : null; }).filter(Boolean);
-  if (!rows.length) { L.innerHTML = `<div class="empty">아직 ${TST_MODES.find(x => x[0] === tstMode)[1]} 기록이 없어요<br>${tstPvp ? '‘전체 (AI 포함)’으로 바꾸면 AI와 한 판도 보여요' : '판이 끝날 때마다 여기에 쌓여요'}</div>`; $('tstnote').textContent = ''; return; }
-  const by = (a, b) => b.r - a.r || b.g - a.g, main = rows.filter(x => x.g >= TST_MIN).sort(by), few = rows.filter(x => x.g < TST_MIN).sort(by);
-  const row = (x, i, dim) => `<div class="tr${dim ? ' dim' : ''}"><span class="rk">${dim ? '·' : i + 1}</span><span class="nm">${x.n}</span><span class="bar"><i style="width:${Math.round(x.r * 100)}%"></i></span><span class="pc${x.r < .5 ? ' lo' : ''}">${(x.r * 100).toFixed(1)}%</span><span class="gm">${x.w}승 / ${x.g}판</span></div>`;
-  L.innerHTML = '<div class="tr hd"><span></span><span>탱크</span><span>승률</span><span></span><span>전적</span></div>' + main.map((x, i) => row(x, i, false)).join('') + few.map(x => row(x, 0, true)).join('');
-  $('tstnote').textContent = `승률은 ${TST_MIN}판 이상 나온 탱크만 순위에 넣어요 · 흐린 줄은 판 수가 적은 탱크예요${tstMode === 'squad' || tstMode === 'squadt' ? ' · 드래프트는 편성한 탱크 모두에 한 판씩 세요' : ''}${tstMode === 'bo3' || tstMode === 'bo3t' ? ' · BO5 밴픽도 함께 세고 한 세트가 한 판이에요' : ''}`;
+  $('tsttabs').innerHTML = [['*', '전체 모드'], ...TST_MODES].map(([k, n]) => `<button data-m="${k}" class="${k === tstMode ? 'on' : ''}">${n}</button>`).join('');
+  $('tstflt').innerHTML = '<span class="fl">정렬 기준</span>' + [['all', '합계'], ['pvp', '👤 사람전'], ['ai', '🤖 AI전']].map(([k, n]) => `<button data-f="${k}" class="${k === tstSort ? 'on' : ''}">${n}</button>`).join('');
+  const L = $('tstlist'), S = $('tstsum');
+  if (!tstat) { S.innerHTML = ''; L.innerHTML = '<div class="empty">불러오는 중...</div>'; $('tstnote').textContent = ''; return; }
+  const A = tstSum(tstat.all, tstMode), P = tstSum(tstat.pvp, tstMode), I = {};   // A: AI 가 낀 판까지 모두 · P: 사람끼리만 한 판 · I: AI 가 함께한 판 (= A − P)
+  Object.keys(A).forEach(t => { const p = P[t] || [0, 0], g = A[t][1] - p[1]; if (g > 0) I[t] = [Math.max(0, A[t][0] - p[0]), g]; });
+  const cols = { all: A, pvp: P, ai: I }, KEYS = ['all', 'pvp', 'ai'];
+  const rows = TANKS.map(t => { const o = { k: t[0], n: t[1] }; let any = false; KEYS.forEach(c => { const v = cols[c][t[0]]; o[c] = v && v[1] > 0 ? { w: v[0], g: v[1], r: v[0] / v[1] } : null; if (o[c]) any = true; }); return any ? o : null; }).filter(Boolean);
+  const top = c => { const l = rows.filter(x => x[c] && x[c].g >= TST_MIN).sort((a, b) => b[c].r - a[c].r || b[c].g - a[c].g)[0]; return l ? `${l.n}<em>${(l[c].r * 100).toFixed(1)}%</em>` : '<span class="none">집계 중</span>'; };
+  const cnt = c => Object.keys(cols[c]).reduce((n, t) => n + cols[c][t][1], 0);
+  S.innerHTML = `<div class="sm"><small>🏆 합계 1위</small><b>${top('all')}</b><small>집계 ${cnt('all')}건</small></div><div class="sm pv"><small>👤 사람전 1위</small><b>${top('pvp')}</b><small>집계 ${cnt('pvp')}건</small></div><div class="sm ai"><small>🤖 AI전 1위</small><b>${top('ai')}</b><small>집계 ${cnt('ai')}건</small></div>`;
+  if (!rows.length) { L.innerHTML = `<div class="empty">아직 ${tstMode === '*' ? '' : TST_MODES.find(x => x[0] === tstMode)[1] + ' '}기록이 없어요<br>판이 끝날 때마다 여기에 쌓여요</div>`; $('tstnote').textContent = ''; return; }
+  const sk = tstSort, ok = x => x[sk] && x[sk].g >= TST_MIN;
+  const by = (a, b) => (b[sk] ? b[sk].r : -1) - (a[sk] ? a[sk].r : -1) || (b[sk] ? b[sk].g : 0) - (a[sk] ? a[sk].g : 0);
+  const main = rows.filter(ok).sort(by), few = rows.filter(x => !ok(x)).sort(by);
+  const cell = (v, c) => v ? `<span class="c ${c}${v.g < TST_MIN ? ' dim' : ''}"><b class="pc${v.r < .5 ? ' lo' : ''}">${(v.r * 100).toFixed(1)}%</b><span class="bar"><i style="width:${Math.round(v.r * 100)}%"></i></span><small>${v.w}승 / ${v.g}판</small></span>` : `<span class="c ${c} none"><b class="pc">–</b><span class="bar"></span><small>기록 없음</small></span>`;
+  const row = (x, i, dim) => `<div class="tr"><span class="rk">${dim ? '·' : i + 1}</span><span class="nm">${x.n}</span>${cell(x.all, 'all')}${cell(x.pvp, 'pvp')}${cell(x.ai, 'ai')}</div>`;
+  const hd = (c, n) => `<span class="${c === sk ? 'on' : ''}">${n}${c === sk ? ' ▼' : ''}</span>`;
+  L.innerHTML = `<div class="tr hd"><span></span><span>탱크</span>${hd('all', '합계 승률')}${hd('pvp', '👤 사람전')}${hd('ai', '🤖 AI전')}</div>` + main.map((x, i) => row(x, i, false)).join('') + few.map(x => row(x, 0, true)).join('');
+  $('tstnote').textContent = `👤 사람전 = 사람끼리만 한 판 · 🤖 AI전 = AI가 함께한 판 · ${TST_MIN}판 이상 나온 탱크만 순위에 넣고 흐린 칸은 판 수가 적어요${tstMode === '*' ? ' · 모든 모드를 합친 승률이에요 (웨이브 서바이벌 제외)' : ''}${tstMode === 'squad' || tstMode === 'squadt' ? ' · 드래프트는 편성한 탱크 모두에 한 판씩 세요' : ''}${tstMode === 'bo3' || tstMode === 'bo3t' ? ' · BO5 밴픽도 함께 세고 한 세트가 한 판이에요' : ''}`;
 }
 const tstFit = () => { const b = $('tstp').querySelector('.tp2'), k = Math.min(1, (innerWidth - 20) / 760); b.style.zoom = k; b.style.maxHeight = Math.floor(((window.visualViewport && visualViewport.height) || innerHeight) * .94 / k) + 'px'; };
 addEventListener('resize', () => { if (!$('tstp').hidden) tstFit(); });
 const openTstat = () => { paintTstat(); $('tstp').hidden = false; tstFit(); $('tstp').querySelector('.tp2').scrollTop = 0; sendMsg({ type: 'tstat' }); try { SFX.card(1); } catch (e) {} };
 const closeTstat = () => { $('tstp').hidden = true; };
 $('tstath').onclick = openTstat; $('tstx').onclick = closeTstat; $('tstok').onclick = closeTstat;
-$('tstp').onclick = e => { if (e.target === $('tstp')) return closeTstat(); const b = e.target.closest('button[data-m],button[data-f]'); if (!b) return; if (b.dataset.m) tstMode = b.dataset.m; else tstPvp = b.dataset.f === '1'; paintTstat(); };
+$('tstp').onclick = e => { if (e.target === $('tstp')) return closeTstat(); const b = e.target.closest('button[data-m],button[data-f]'); if (!b) return; if (b.dataset.m) tstMode = b.dataset.m; else tstSort = b.dataset.f; paintTstat(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tstp').hidden) { e.stopPropagation(); closeTstat(); } });
 document.querySelectorAll('.setbtn').forEach(b => { b.onclick = openSet; });
 $('setp').onclick = e => { if (e.target === $('setp')) closeSet(); };   // 바깥을 누르면 닫혀요
