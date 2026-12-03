@@ -125,6 +125,11 @@
     { id: 'widewave',   tank: 'echo', rarity: 'common', icon: '📣', name: '광역 음파',     desc: '부채꼴 각도 ×1.4 (30° → 42°) · 더 많은 적을 한 번에',    mods: { arc: 1.4 } },
     { id: 'cleartone',  tank: 'echo', rarity: 'rare',   icon: '🎼', name: '맑은 음색',     desc: '멀리서도 피해가 덜 줄어요 (사거리 끝 6 → 17)',           mods: { fall: .5 } },
     { id: 'sonicboom',  tank: 'echo', rarity: 'epic',   icon: '💥', name: '소닉 붐',       desc: '에코 피해 ×1.3 · 부채꼴 각도 ×1.2 (30° → 36°) · 거리 감쇠 ×0.6', mods: { kindDmg: { echo: 1.3 }, arc: 1.2, fall: .6 } },
+    // ----- 박격포 -----
+    { id: 'mortarbarrel', tank: 'mortar', rarity: 'common', icon: '📏', name: '장포신',       desc: '박격포 피해 ×1.2 (가까우면 약하고 멀수록 세요)',   mods: { kindDmg: { mortar: 1.2 } } },
+    { id: 'hebomb',     tank: 'mortar', rarity: 'common', icon: '🧨', name: '고폭 장약',     desc: '박격포 폭발 범위 ×1.25',                         mods: { rad: 1.25 } },
+    { id: 'fieldgun',   tank: 'mortar', rarity: 'rare',   icon: '🎯', name: '야전 관측포',   desc: '박격포 피해 ×1.25 · 폭발 범위 ×1.1',             mods: { kindDmg: { mortar: 1.25 }, rad: 1.1 } },
+    { id: 'siegemortar', tank: 'mortar', rarity: 'epic',  icon: '🏴', name: '공성 박격포',   desc: '박격포 피해 ×1.4 · 폭발 범위 ×1.2',              mods: { kindDmg: { mortar: 1.4 }, rad: 1.2 } },
     // ----- 섀도우 -----
     { id: 'dusk',       tank: 'shadow', rarity: 'common', icon: '🌆', name: '땅거미',         desc: '어둠 영역 반경 ×1.3 (200 → 260)',                       mods: { area: 1.3 } },
     { id: 'shadeblade', tank: 'shadow', rarity: 'common', icon: '🗡️', name: '그림자 칼날',   desc: '섀도우 피해 ×1.4 (24 → 34)',                            mods: { kindDmg: { shadow: 1.4 } } },
@@ -426,6 +431,7 @@
     intercept: [{ icptP: .1 }, { icptR: 1.15 }],
     plasma: [{ fall: .8 }, { arc: 1.1 }, { kindDmg: { plasma: 1.1 } }],
     echo: [{ fall: .8 }, { arc: 1.1 }, { kindDmg: { echo: 1.1 } }],
+    mortar: [{ rad: 1.1 }, { kindDmg: { mortar: 1.1 } }],
     splitter: [{ rad: 1.1 }, { kindDmg: { splitter: 1.1 } }],
     phoenix: [{ fireMs: 1.2 }, { area: 1.15 }, { kindDmg: { incendiary: 1.05 } }],
     cactus: [{ turns: 1 }, { rad: 1.1 }, { kindDmg: { cactus: 1.1 } }],
@@ -482,7 +488,7 @@
   const levelOf = (have, id) => Math.min(maxLv(id), (have || []).reduce((c, x) => c + (x === id ? 1 : 0), 0));   // 지금 몇 단계인지 (0 = 없음)
 
   // ----- 단계별 설명 문구 (효과를 ' · ' 로 이어요 — 카드가 이걸 줄 단위로 나눠요) -----
-  const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
+  const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', mortar: '박격포', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
   const NAT_KO = { tornado: '토네이도 낙하', quake: '지진', volcano: '화산(용암)', meteor: '운석', tsunami: '해일' };   // 🌋 재해 이름
   const ELEM_KEYS = ['efire', 'efrag', 'ewater', 'eearth', 'ewind'];
   const AREA_KO = { incendiary: '화염 범위', frost: '얼음 범위', water: '물 범위', shadow: '어둠 영역 반경', electro: '감전 범위' };

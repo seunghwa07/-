@@ -3,7 +3,7 @@
 // 조준은 서버의 비행 계산(flight · laserFlight · bumperFlight · zoneRun)을 그대로 돌려 보는 '시뮬레이션 탐색'이고,
 // 난이도는 (1) 조준 오차 (2) 바람을 얼마나 정확히 읽는지 (3) 생각하는 시간 (4) 위치 잡기 (5) 증강 고르는 안목 으로 나뉘어요.
 module.exports = function (X) {
-  const { FMAP, FAUG, SHELL, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight, zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
+  const { FMAP, FAUG, SHELL, mortarDmg, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight, zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
     W, STEP, MAX_CLIMB, HIT_R, DIRECT, GRAV_R, GRAV_DMG, SNIPER_HIT, PIERCE_HIT, FIRE_R, FROST_R, WATER_R, CARPET_SPREAD, CARPET_GRAZE, ICE_FUEL, ICE_GAP,
     doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx } = X;
 
@@ -58,7 +58,7 @@ module.exports = function (X) {
 
   function evalShot(ctx, a, pw) {
     const { g, i } = ctx, p = g.players[i], m = p.mods, kind = kindOf(p);
-    const dm = kind === 'bumper' ? 1 : (SHELL[kind] ? SHELL[kind].dmg : 0) * m.dmg * (m.kindDmg[dkOf(p, kind)] || 1);
+    let dm = kind === 'bumper' ? 1 : (SHELL[kind] ? SHELL[kind].dmg : 0) * m.dmg * (m.kindDmg[dkOf(p, kind)] || 1);
     const rad = SHELL[kind] ? SHELL[kind].rad * m.rad : 0;
     if (kind === 'bumper') {
       let s = 0, near = Infinity;
@@ -98,6 +98,7 @@ module.exports = function (X) {
     const f = flight(g, i, a, pw, kind);
     if (!f.impact) return { s: 0, near: Infinity };
     const imp = f.impact;
+    if (kind === 'mortar') dm *= mortarDmg(SHELL.mortar.dmg, Math.hypot(imp[0] - g.players[i].x, imp[1] - tankY(g, g.players[i]))) / SHELL.mortar.dmg;   // 박격포: 멀리 떨어질수록 세져요
     if (kind === 'sniper') {
       const direct = SNIPER_HIT * m.hitr + 8;
       return blast(ctx, imp, dm, rad, direct, direct + 16);

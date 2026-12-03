@@ -52,7 +52,7 @@ const rooms = new Map();
 
 // ---------- 탱크(포탄) 종류 ----------
 // dmg: 직격 피해 (기본탄 17 → 정통으로 6발 맞으면 HP 100 파괴), rad: 폭발(크레이터) 크기
-const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'shadow', 'element', 'splitter', 'phoenix', 'cactus'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
+const KINDS = ['basic', 'incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'carpet', 'bumper', 'sniper', 'rail', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'intercept', 'plasma', 'echo', 'mortar', 'shadow', 'element', 'splitter', 'phoenix', 'cactus'];   // 파열탄은 따로 고르는 탱크가 아니라 분열탄의 두 번째 모드예요 (분열탄 버튼으로 💥분열 ↔ 🎇파열 전환)
 const ESC_POOL = KINDS.filter(k => k !== 'rail' && k !== 'intercept' && k !== 'element' && k !== 'phoenix').concat('burster');   // 에스컬레이션이 쏠 때마다 뽑는 포탄 후보 (레일건은 충전이 필요해서, 요격탄은 기본탄과 같아서 뺐어요)
 const BO_WIN = 3;
 const isBoMode = m => m === 'bo3' || m === 'banpick';   // 세트제 모드 (BO5 · BO5 밴픽)
@@ -101,6 +101,7 @@ const SHELL = {
   explosive: { dmg: 40, rad: 70 },   // 고폭탄: 피해 40 (기존 34 · 기본탄 17의 2배 남짓) + 조금 더 큰 폭발(반지름 70) · 대신 이동 불가 (fuelOf 참고) · 사거리는 SPEED 참고
   intercept: { dmg: 17, rad: CRATER },   // 요격탄: 탄은 기본탄과 완전히 같아요 · 대신 매 차례 요격 티켓이 설치돼요 (아래 ICPT_* 참고)
   plasma: { dmg: 34, rad: 0 },     // 플라즈마: 가까이서 맞는 최대 피해 (거리에 따라 줄어 맵 맨 끝에서 4 · 아래 PLASMA_* 참고) · 땅은 안 파여요
+  mortar: { dmg: 46, rad: 75 },    // 박격포: 멀리 떨어진 적일수록 세져요 · 이 값은 최대 피해 (거리 MORTAR_FAR 이상에서 46 · 바로 앞에서는 MORTAR_NEAR_DMG) · 아래 MORTAR_* 참고
   echo: { dmg: 28, rad: 0 },       // 에코: 가장 가까이서 맞는 최대 피해 (거리에 따라 줄어 사거리 끝에서 6 · 아래 ECHO_* 참고) · 땅은 안 파여요 · 벽을 통과해요
   efire: { dmg: 30, rad: 82 }, efrag: { dmg: 8, rad: 30 },   // 엘리먼트 🔥 화염구: 직격 30 · 큰 폭발 / 양옆 불꽃 파편 (작은 폭발)
   ewater: { dmg: 16, rad: CRATER },   // 엘리먼트 💧 해일탄: 직격 16 + 주변 적을 밀어내요 (EL_PUSH_*)
@@ -134,6 +135,9 @@ const BURST_N = 10, BURST_V = [450, 560], BURST_GRAV = .2;                      
 const SPLIT_CFG = { steps: SPLIT_STEPS, n: SPLIT_N, v: SPLIT_V, fan: SPLIT_FAN, ring: false };
 const BURST_CFG = { steps: BURST_STEPS, n: BURST_N, v: BURST_V, fan: 180, ring: true, inh: .5, g: BURST_GRAV, life: 110 };   // life: 파편이 날아가는 최대 걸음 수 (110 ≈ 0.9초)   // inh: 본체 속도를 파편이 물려받는 비율                                // 작은 탄이 퍼지는 각도(위쪽 기준 ±도) / 속도 범위 (융단 폭격처럼 너무 멀리 가지 않게)
 const EXPL_SPEED = 1.35;   // 고폭탄 탄속 배율: 최대 사거리 ≈ 5800px 로 월드 폭(5000px)보다 길어서 맵 어디든 닿아요 (한 걸음 22.5px < 피격 반경 23.4px 라 탱크를 건너뛰지도 않아요) — 클라이언트(index.html)와 같아야 해요
+// ----- 박격포: 플라즈마·에코와 반대예요. 쏜 탱크에서 착탄 지점까지 멀수록 피해가 세져요 (가까우면 약하고, 먼 곳을 저격할수록 강해요) -----
+const MORTAR_NEAR_DMG = 6, MORTAR_FAR = 3000;   // 바로 앞(거리 0)에 떨어지면 6 · 거리가 3000px 이상이면 최대(46) — 선형으로 늘어요 (기본탄 최대 사거리 ≈ 3200px)
+const mortarDmg = (max, dist, grow = 1) => Math.max(1, Math.round(MORTAR_NEAR_DMG + (max - MORTAR_NEAR_DMG) * Math.min(1, Math.max(0, dist) / (MORTAR_FAR / grow))));   // grow: 증강 '관측병' — 최대 피해에 더 빨리 닿아요 (mods.mortarGrow)
 const SPEED = { heavy: Math.sqrt(0.7), gravity: Math.sqrt(0.7), explosive: EXPL_SPEED };   // 광폭탄·중력탄 탄속: 사거리가 속도²에 비례하므로 사거리 70%
 const SLOW_ANIM = { explosive: EXPL_SPEED };   // 광폭탄·중력탄은 탄속(SPEED)이 이미 느려서 화면 배율은 따로 줄이지 않아요 (예전엔 ×0.6 을 한 번 더 곱해 두 배로 느렸어요)   // 고폭탄은 탄속이 빠른 만큼 화면에서도 빨리 날아가요 (비행 시간은 기본탄과 비슷)   // 화면에서 날아가는 속도 배율 (클라이언트와 같아야 해요)
 
@@ -165,6 +169,7 @@ const segDist = (px, py, x, y, cx, cy) => {   // 점 (cx,cy)와 선분 (px,py)-(
   const dx = x - px, dy = y - py, l2 = dx * dx + dy * dy, u = l2 ? Math.max(0, Math.min(1, ((cx - px) * dx + (cy - py) * dy) / l2)) : 0;
   return Math.hypot(px + dx * u - cx, py + dy * u - cy);
 };
+const DRILL_MAX = 900;   // 관통탄이 땅속을 일직선으로 파고 들어가는 최대 길이(px) · 다 파고도 아무도 못 맞히면 땅속에서 터져요 (클라이언트 안내 문구도 같이)
 const PIERCE_HIT = HIT_R * 2;      // 관통탄 피격 범위: 기본 판정의 2배
 const DRILL_TICK = 2, DRILL_N = 3, DRILL_MS = 850;   // 관통탄 드릴: 맞은 탱크를 2 피해씩 3번 더 갈아요 / 화면에서 갈리는 시간
 const LASER_HIT = HIT_R * 1.9;     // 레이저 판정 범위: 기본 판정의 약 1.9배 (빔이 굵은 만큼 넓게)
@@ -732,12 +737,13 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
   let x = p.x, y = g.terrain[p.x] - 14 * TS - liftOf(g, p);
   let vx = v * Math.cos(a), vy = -v * Math.sin(a);
   const path = [[x, y]];
-  let impact = null, target = null, out = false;
+  let impact = null, target = null, out = false, dLen = 0;
   if (kind === 'homing') {
     const foes = g.players.filter((q, i) => q.hp > 0 && i !== shooter && !isAlly(g, shooter, i)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     target = foes.length > 1 ? (foes[pick] || foes[0]) : (foes[0] || null);   // pick: 몇 번째로 가까운 적을 노릴지 (듀얼의 두 번째 탄은 1)
   }
   for (let t = 0; t < 3600; t++) {
+    const ug = kind === 'pierce' && x >= 0 && x < W && y >= g.terrain[Math.floor(x)] && y <= H;   // 관통탄이 지금 땅속이에요 → 중력·바람을 안 받고 들어온 방향 그대로 일직선으로 파고 들어가요
     if (target && t > 30) {
       const want = Math.atan2(tankY(g, target) - y, target.x - x), cur = Math.atan2(vy, vx), sp = Math.hypot(vx, vy);
       let d = want - cur;
@@ -745,12 +751,14 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
       while (d < -Math.PI) d += 2 * Math.PI;
       const na = cur + Math.max(-HOMING_TURN * dt, Math.min(HOMING_TURN * dt, d));
       vx = sp * Math.cos(na) + g.wind * 1.5 * K * dt * p.mods.windx; vy = sp * Math.sin(na) + G * .3 * dt;
-    } else { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : 1); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
+    } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : 1); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
     const px = x, py = y;
     x += vx * dt; y += vy * dt;
+    if (ug) { dLen += Math.hypot(vx, vy) * dt; if (dLen >= DRILL_MAX) { impact = [x, y]; break; } } else dLen = 0;   // 관통탄: 땅속을 최대 DRILL_MAX 까지만 파요 (더 못 파면 그 자리에서 터져요)
     const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);   // 링에 닿으면 튕겨요 (어떤 탄이든)
     if (g.tornado && g.tornado.length) { const tv = torPush(g, x, y, vx, vy, dt, t); if (tv) { vx = tv[0]; vy = tv[1]; } }   // 🌪️ 재해 토네이도: 지나가는 포탄이 바람 따라 위로 빨려 올라가요
     if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
+    if (kind === 'pierce' && x >= 0 && x < W && y > H) { y = H; impact = [x, y]; break; }   // 관통탄이 맵 바닥까지 파고들면 거기서 터져요
     if (kind !== 'pierce' && x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 다 뚫려 있어도 맵 바닥(y=H)이 바닥 역할을 해요 → 사라지지 않고 바닥에 착탄
     if (t % 4 === 0) path.push([x, y]);
     if ((x < 0 || x >= W) && y <= H && kind !== 'homing' && g.phase !== 'order') { x = x < 0 ? 0 : W - 1; impact = [x, y]; break; }   // 맵 양끝 벽에 닿으면 그 자리에서 터져요 (유도탄은 예전처럼 · 순서 정하기는 그대로)
@@ -895,8 +903,11 @@ function laserFlight(g, shooter, angle) {
 
 // 착탄: 땅 파임 + 피해(팀전에서는 아군 제외) + 소이탄이면 불길 생성 (delay: 클라이언트 화면에서 폭발이 보일 때까지의 시간)
 function explode(g, shooter, impact, kind, delay = 0, mul = 1) {   // mul: 이 포탄의 피해 배율 (듀얼 0.7)
-  const { dmg } = SHELL[kind], rad = SHELL[kind].rad * g.players[shooter].mods.rad, direct = kind === 'pierce' ? PIERCE_HIT + 8 : kind === 'sniper' ? SNIPER_HIT * g.players[shooter].mods.hitr + 8 : DIRECT, reach = kind === 'pierce' ? Math.max(rad + 25, direct + 20) : kind === 'sniper' ? direct + 16 : rad + 25;
-  const ys = g.players.map(q => tankY(g, q));   // 땅을 파기 전 탱크 높이: 구덩이로 꺼진 위치로 거리를 재면 정통으로 맞아도 피해가 깎여요 (광폭탄 38 → 10 · 기본탄 17 → 13)
+  let { dmg } = SHELL[kind];
+  const rad = SHELL[kind].rad * g.players[shooter].mods.rad, direct = kind === 'pierce' ? PIERCE_HIT + 8 : kind === 'sniper' ? SNIPER_HIT * g.players[shooter].mods.hitr + 8 : DIRECT, reach = kind === 'pierce' ? Math.max(rad + 25, direct + 20) : kind === 'sniper' ? direct + 16 : rad + 25;
+  const ys = g.players.map(q => tankY(g, q));
+  if (kind === 'mortar') dmg = mortarDmg(dmg, Math.hypot(impact[0] - g.players[shooter].x, impact[1] - ys[shooter]));   // 박격포: 쏜 자리에서 멀수록 피해 UP (땅 파기 전 높이로 재요)
+  // 땅을 파기 전 탱크 높이: 구덩이로 꺼진 위치로 거리를 재면 정통으로 맞아도 피해가 깎여요 (광폭탄 38 → 10 · 기본탄 17 → 13)
   crater(g, impact[0], impact[1], kind === 'splitter' ? Math.min(rad, 40 * g.players[shooter].mods.rad) : kind === 'burster' ? Math.min(rad, 55 * g.players[shooter].mods.rad) : rad);   // 파열탄도 피해 범위는 넓게(100), 땅은 조금만 파요   // 분열탄의 분열 폭발: 피해 범위는 넓게(70), 땅은 조금만 파요 (탱크가 구덩이로 꺼져 피해가 줄지 않게)
   g.players[shooter].lastImp = [impact[0], impact[1]];   // 폭탄 돌리기: 마지막으로 쏜 탄이 떨어진 곳
   let drained = 0;   // 흡혈탄: 다른 탱크에게 실제로 깎은 체력 합계
@@ -2015,7 +2026,7 @@ function pickAug(r, i, id) {   // 증강 선택
 }
 
 // ===== 솔로 모드 AI: bot.js (쉬움 · 보통 · 어려움 · 엑스퍼트 · 인세인 · 임파서블) =====
-const BOT = require('./bot.js')({ FMAP, FAUG, SHELL, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight: (g, i, a, pw) => splitFlight(g, i, a, pw, BURST_CFG), zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
+const BOT = require('./bot.js')({ FMAP, FAUG, SHELL, mortarDmg, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight: (g, i, a, pw) => splitFlight(g, i, a, pw, BURST_CFG), zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
   W, STEP, MAX_CLIMB, HIT_R, DIRECT, GRAV_R, GRAV_DMG, SNIPER_HIT, PIERCE_HIT, FIRE_R, FROST_R, WATER_R, CARPET_SPREAD, CARPET_GRAZE, ICE_FUEL, ICE_GAP,
   doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx });
 const LEVELS = BOT.LEVELS;
