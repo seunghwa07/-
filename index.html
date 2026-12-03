@@ -1204,7 +1204,7 @@
   #tstp .tr .nm{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #tstp .tr .c{display:flex;flex-direction:column;gap:4px;min-width:0}
   #tstp .tr .c.dim{opacity:.5}#tstp .tr .c.none{opacity:.35}
-  #tstp .tr .pc{font:800 17px 'Chakra Petch',sans-serif;line-height:1;color:#5dffb0}#tstp .tr .pc.lo{color:#ff8a8a}
+  #tstp .tr .tpc{font:800 17px 'Chakra Petch',sans-serif;line-height:1;color:#5dffb0}#tstp .tr .tpc.lo{color:#ff8a8a}   /* 로비 플레이어 카드(.pc · 높이 160px)와 이름이 겹쳐 숫자가 잘렸어요 → 통계 전용 이름 */
   #tstp .tr .bar{height:8px;border-radius:4px;background:#1a2250;overflow:hidden;position:relative}
   #tstp .tr .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#4dd2ff,#5dffb0)}
   #tstp .tr .bar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:#ffffff55}
@@ -6389,7 +6389,7 @@ function paintTstat() {
   const sk = tstSort, ok = x => x[sk] && x[sk].g >= TST_MIN;
   const by = (a, b) => (b[sk] ? b[sk].r : -1) - (a[sk] ? a[sk].r : -1) || (b[sk] ? b[sk].g : 0) - (a[sk] ? a[sk].g : 0);
   const main = rows.filter(ok).sort(by), few = rows.filter(x => !ok(x)).sort(by);
-  const cell = (v, c) => v ? `<span class="c ${c}${v.g < TST_MIN ? ' dim' : ''}"><b class="pc${v.r < .5 ? ' lo' : ''}">${(v.r * 100).toFixed(1)}%</b><span class="bar"><i style="width:${Math.round(v.r * 100)}%"></i></span><small>${v.w}승 / ${v.g}판</small></span>` : `<span class="c ${c} none"><b class="pc">–</b><span class="bar"></span><small>기록 없음</small></span>`;
+  const cell = (v, c) => v ? `<span class="c ${c}${v.g < TST_MIN ? ' dim' : ''}"><b class="tpc${v.r < .5 ? ' lo' : ''}">${(v.r * 100).toFixed(1)}%</b><span class="bar"><i style="width:${Math.round(v.r * 100)}%"></i></span><small>${v.w}승 / ${v.g}판</small></span>` : `<span class="c ${c} none"><b class="tpc">–</b><span class="bar"></span><small>기록 없음</small></span>`;
   const row = (x, i, dim) => `<div class="tr"><span class="rk">${dim ? '·' : i + 1}</span><span class="nm">${x.n}</span>${cell(x.all, 'all')}${cell(x.pvp, 'pvp')}${cell(x.ai, 'ai')}</div>`;
   const hd = (c, n) => `<span class="${c === sk ? 'on' : ''}">${n}${c === sk ? ' ▼' : ''}</span>`;
   L.innerHTML = `<div class="tr hd"><span></span><span>탱크</span>${hd('all', '합계 승률')}${hd('pvp', '👤 사람전')}${hd('ai', '🤖 AI전')}</div>` + main.map((x, i) => row(x, i, false)).join('') + few.map(x => row(x, 0, true)).join('');
