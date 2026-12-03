@@ -460,7 +460,7 @@
 
   /* 컨트롤 크기는 화면 높이에 맞춰 자동 조절 */
   #game{--g:#00bf63;--gl:#4dffa8;--bk:#050a08}
-  .pad,#fire,#charge,#elem,#sup,#fuel,#rd,#pw,#apbox{--s:clamp(96px,calc(var(--ch) * .36),150px);--hh:clamp(66px,calc(var(--ch) * .22),96px);--mw:calc(var(--hh) * 2.3);--aw:calc(var(--s) * 1.15);--fw:calc(var(--s) * .74);--m:max(14px,env(safe-area-inset-left,0px));--b:max(14px,env(safe-area-inset-bottom,0px));--bw:6px}
+  .pad,#fire,#charge,#elem,#sup,#fuel,#rd,#pw,#appip,.apbtn{--s:clamp(96px,calc(var(--ch) * .36),150px);--hh:clamp(66px,calc(var(--ch) * .22),96px);--mw:calc(var(--hh) * 2.3);--aw:calc(var(--s) * 1.15);--fw:calc(var(--s) * .74);--m:max(14px,env(safe-area-inset-left,0px));--b:max(14px,env(safe-area-inset-bottom,0px));--bw:6px}
 
   /* ---------- 조이스틱: 유리(글래스) 패널 + 민트 포인트 ---------- */
   #game{--ac:#5dffb0;--ac2:#b9ffdf;--ac3:#1fbf7d;--acd:#05241a;--acr:93,255,176;--nr:77,210,255;--nlr:130,225,255;--neon:#4dd2ff;--kshape:circle(50%);--kin:34%;--kglyph:var(--ac);--kmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12'/%3E%3C/svg%3E");--kbg:linear-gradient(150deg,#fff,#dbe6e0 55%,#aebdb6);--glass:rgba(12,20,17,.62);--line:rgba(255,255,255,.16)}
@@ -684,21 +684,28 @@
   #c.zoomin{animation:czoom 1.3s cubic-bezier(.2,.7,.2,1) both}
   @keyframes czoom{0%{transform:scale(1.22);filter:brightness(2.2) blur(3px)}100%{transform:scale(1);filter:none}}
   /* 가운데 큰 안내 문구 / 순서 결과 카드 / 순서 표시 */
-  /* ⚡ 행동력 모드: 발사 버튼 위 행동력 칸 + 이동 · 수리 · 끝내기 버튼 */
-  #apbox{position:absolute;right:calc(var(--m) + var(--aw) + 6px);bottom:calc(var(--b) + var(--fw) + 22px);z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:auto;font-family:'Noto Sans KR',system-ui,sans-serif}
-  #apbox[hidden]{display:none}
-  #apbox .aph{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(8,12,34,.78);border:1px solid rgba(255,225,77,.55);box-shadow:0 0 12px rgba(255,225,77,.25)}
-  #apbox .aph b{font-size:12px;color:#ffe14d;letter-spacing:.06em}
-  #appips{display:flex;gap:4px}
-  #appips i{width:13px;height:13px;transform:rotate(45deg);border-radius:3px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
-  #appips i.on{background:linear-gradient(135deg,#fff6a8,#ffd23a);border-color:#fff3a0;box-shadow:0 0 8px #ffd23a}
-  #appips i.cost{animation:apblink .8s ease-in-out infinite}
-  @keyframes apblink{50%{opacity:.35}}
-  #apbox .apb{display:flex;gap:6px}
-  #apbox button{min-height:36px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,225,77,.5);background:rgba(10,16,40,.82);color:#fff;font:700 12px 'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation}
-  #apbox button i{font-style:normal;min-width:16px;height:16px;border-radius:5px;background:#ffd23a;color:#1a1300;font-size:11px;display:grid;place-items:center}
-  #apbox button:disabled{opacity:.4}
-  #apbox button:not(:disabled):active{transform:scale(.95);background:rgba(255,210,58,.25)}
+  /* ⚡ 행동력 모드: 발사 버튼 바로 위에 작은 행동력 칸 · 발사 버튼 왼쪽에 작은 수리 · 넘기기 버튼 (이동은 이동 패드를 밀면 자동으로 행동력 1을 써요) */
+  #appip{position:absolute;right:calc(var(--m) + var(--aw) + 22px + var(--fw) / 2);bottom:calc(var(--b) + var(--fw) + 12px);transform:translateX(50%);z-index:6;display:flex;gap:3px;align-items:center;pointer-events:none;
+    padding:4px 6px;border-radius:5px;background:var(--glass);border:1px solid rgba(var(--nr),.4)}
+  #appip[hidden]{display:none}
+  #appip i{width:10px;height:6px;border-radius:1px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  #appip i.on{background:var(--ac2);box-shadow:0 0 6px rgba(var(--acr),1)}
+  #appip i.cost{animation:apblink .9s ease-in-out infinite}
+  @keyframes apblink{50%{opacity:.3}}
+  .apbtn{position:absolute;right:calc(var(--m) + var(--aw) + 22px + var(--fw) + 12px);width:calc(var(--fw) * .58);height:calc(var(--fw) * .52);padding:0;border-radius:8px;z-index:5;touch-action:manipulation;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ac2);font-family:'Noto Sans KR',sans-serif;
+    background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.18)),var(--glass);border:1px solid rgba(var(--nr),.5);
+    box-shadow:0 6px 16px rgba(0,0,0,.4),0 0 8px rgba(var(--nr),.25),inset 0 1px 0 rgba(255,255,255,.15)}   /* 조이스틱과 같은 유리 패널 · 모서리만 각지게 */
+  .apbtn[hidden]{display:none}
+  #fire b .apc{display:block;font-size:10px;letter-spacing:0;color:var(--ac2);opacity:.85;margin-top:1px}
+  .apbtn span{font-size:calc(var(--fw) * .15);line-height:1;filter:grayscale(1) brightness(1.6) drop-shadow(0 0 3px rgba(var(--acr),.8))}
+  .apbtn b{font-size:10px;font-weight:700;letter-spacing:.1em}
+  .apbtn i{position:absolute;top:3px;right:4px;font-style:normal;font-size:9px;font-weight:700;color:var(--ac2);opacity:.8}
+  .apbtn:disabled{opacity:.35}
+  .apbtn:not(:disabled):active{transform:scale(.94);background:rgba(var(--acr),.25)}
+  #apend{bottom:calc(var(--b) + 4px)}
+  #apfix{bottom:calc(var(--b) + var(--fw) * .52 + 10px)}
+  #game.apshift .apbtn{right:calc(var(--m) + var(--aw) + 22px + var(--fw) * 1.84 + 24px)}
   #kfx{position:absolute;left:50%;bottom:5%;z-index:13;width:150px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:'Noto Sans KR',system-ui,sans-serif}
   #kfx[hidden]{display:none}   /* display:flex 가 hidden 속성을 이겨서 끝난 뒤에도 남아 있던 걸 막아요 */
   #kfx canvas{width:150px;height:150px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
@@ -1605,7 +1612,7 @@
   <div id="mv" class="pad" data-l="이동"><div class="glass"></div><svg id="fuelsvg" class="fuelsvg" viewBox="0 0 230 100" preserveAspectRatio="none"><defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="58" y1="0" x2="172" y2="0"><stop offset="0" stop-color="#d9ff3d"/><stop offset="1" stop-color="#2ff0a0"/></linearGradient></defs><path class="ftrack" d="M 58 90 L 172 90" pathLength="100"/><path id="fuelf" d="M 58 90 L 172 90" pathLength="100" stroke="url(#fg)" stroke-dasharray="0 100"/></svg><i class="ar l"></i><i class="ar r"></i><div class="knob"></div></div>
   <div id="rd"></div>
   <div id="am" class="pad" data-l="조준"><div class="glass"></div><b id="amdeg">45°</b><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
-  <div id="apbox" hidden><div class="aph"><b>⚡ 행동력</b><span id="appips"></span></div><div class="apb"><button id="apmove" title="행동력 1 · 연료 한 통">🛞 이동<i>1</i></button><button id="apfix" title="행동력 1 · 체력 +12">🔧 수리<i>1</i></button><button id="apend" title="남은 행동력을 아끼고 차례를 넘겨요">⏭ 끝내기</button></div></div>
+  <div id="appip" hidden></div><button id="apfix" class="apbtn" hidden title="행동력 1 · 체력 +12"><span>🔧</span><b>수리</b><i>1</i></button><button id="apend" class="apbtn" hidden title="남은 행동력을 아끼고 차례를 넘겨요"><span>⏭</span><b>넘기기</b></button>
   <button id="fire"><svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><b>발사</b></button>
   <button id="elem" hidden title="원소 바꾸기 (E)"><span class="ei">🔥</span><b>불</b><span class="ed"><i></i><i></i><i></i><i></i></span></button>
   <button id="sup" hidden title="보급탄 사용 / 해제 (Q)"><span class="si">📦</span><b>보급탄</b><small id="supn"></small></button>
@@ -1953,7 +1960,7 @@ function onMsg(m) {
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; if (m.turn !== t.turn) t.turnSeqKey = (t.turnSeqKey || 0) + 1; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
@@ -2293,7 +2300,6 @@ $('mtour').onclick = () => sendMsg({ type: 'mode', mode: 'tournament' });
 $('mchaos').onclick = () => sendMsg({ type: 'mode', mode: 'chaos' });
 $('mdisaster').onclick = () => sendMsg({ type: 'mode', mode: 'disaster' });
 $('mapmode').onclick = () => sendMsg({ type: 'mode', mode: 'ap' });
-$('apmove').onclick = () => { if (canAct()) sendMsg({ type: 'ap', act: 'move' }); };
 $('apfix').onclick = () => { if (canAct()) sendMsg({ type: 'ap', act: 'fix' }); };
 $('apend').onclick = () => { if (canAct()) sendMsg({ type: 'ap', act: 'end' }); };
 $('mzero').onclick = () => sendMsg({ type: 'mode', mode: 'zero' });
@@ -2406,9 +2412,14 @@ function ui() {
   const rail = mine && !ordering && st.players[me].tank === 'rail', rc = rail ? (st.players[me].charge || 0) : 0;
   const apM = st.mode === 'ap' && !ordering, apC = st.apCost || { shot: 2, move: 1, fix: 1, max: 6 }, myAp = mine ? (st.players[me].ap || 0) : 0;
   $('fire').disabled = !(canAct() || canOrderFire()) || (rail && rc < 1 && !supUsing()) || (apM && myAp < apC.shot);   // ⚡ 행동력 모드: 사격은 행동력 2
-  { const box = $('apbox'), show = apM && mine && st.winner === -1; box.hidden = !show;
-    if (show) { const act = canAct(); $('appips').innerHTML = Array.from({ length: apC.max }, (_, k) => `<i class="${k < myAp ? 'on' : ''}${act && k >= myAp - apC.shot && k < myAp ? ' cost' : ''}"></i>`).join('');
-      $('apmove').disabled = !act || myAp < apC.move || st.frozen || (st.players[me].lift > 0); $('apfix').disabled = !act || myAp < apC.fix || st.players[me].hp >= st.players[me].maxHp; $('apend').disabled = !act; } }   // 레일건은 최소 1번 충전해야 발사할 수 있어요 (순서 정하기에서는 기본탄이라 제외)   // 레일건: 충전 버튼은 내 차례에 최대 3번까지
+  { const show = apM && mine && st.winner === -1, act = show && canAct(), pp = $('appip');
+    pp.hidden = !show; $('apend').hidden = !act; $('apfix').hidden = !act || st.players[me].hp >= st.players[me].maxHp;
+    if (show) pp.innerHTML = Array.from({ length: apC.max }, (_, k) => `<i class="${k < myAp ? 'on' : ''}${act && myAp >= apC.shot && k >= myAp - apC.shot && k < myAp ? ' cost' : ''}"></i>`).join('');
+    $('apfix').disabled = !act || myAp < apC.fix;
+    $('game').classList.toggle('apshift', show && (!$('charge').hidden || !$('elem').hidden || !$('sup').hidden));
+    const fb = $('fire').querySelector('b'); if (fb) { const h = apM && mine ? (myAp >= apC.shot ? '발사<small class="apc">⚡ 2</small>' : '⚡ 부족') : '발사'; if (fb.innerHTML !== h) fb.innerHTML = h; }
+    $('mv').dataset.l = apM && act && !(st.fuel > 0) ? (myAp >= apC.move ? '밀면 ⚡1 → 연료' : '⚡ 부족') : '이동';
+    if (act && apHintTurn !== st.turnSeqKey) { apHintTurn = st.turnSeqKey; setInfo(`⚡ 행동력 ${myAp} · 이동 패드를 밀면 ⚡1로 연료 · 발사 ⚡2 · 남긴 ⚡는 다음 차례로`); } }   // 레일건은 최소 1번 충전해야 발사할 수 있어요 (순서 정하기에서는 기본탄이라 제외)   // 레일건: 충전 버튼은 내 차례에 최대 3번까지
   const elT = mine && !ordering && (st.players[me].tank === 'element' || st.players[me].tank === 'splitter') && st.players[me].hp > 0; $('elem').hidden = !elT; if (elT) paintElemBtn();
   if (!$('supp').hidden) paintSupp();
   { const sb = $('sup'), sk = mine && !ordering && st.players[me].sup; sb.hidden = !sk; if (sk) { sb.classList.toggle('off', !supArmed); $('supn').textContent = supArmed ? (TN[sk] || sk) : '꺼짐'; } }   // 📦 보급탄 버튼
@@ -2694,6 +2705,9 @@ function applyJoy() {   // 내 탱크 종류가 바뀔 때만 다시 칠해요
 let mvDir = 0;
 makePad($('mv'), (dx, dy, Rm) => { mvDir = dx > Rm * 0.3 ? 1 : dx < -Rm * 0.3 ? -1 : 0; }, true, { horiz: true, rm: p => p.offsetHeight * 0.46 });
 let kbDir = 0;   // 키보드 A/D 이동 방향
+let apBuyAt = 0, apHintTurn = null;
+setInterval(() => { if ((mvDir || kbDir) && st && st.mode === 'ap' && st.phase !== 'order' && canAct() && !(st.fuel > 0) && (st.players[me].ap || 0) >= ((st.apCost || {}).move || 1) && !st.frozen && !(st.players[me].lift > 0) && performance.now() - apBuyAt > 900) { apBuyAt = performance.now(); sendMsg({ type: 'ap', act: 'move' }); }   // ⚡ 행동력 모드: 연료가 없을 때 이동 패드를 밀면 행동력 1로 연료를 채워요
+}, 60);
 setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phase !== 'order' ? -d0 : d0; if (d && canAct() && st.fuel > 0) sendMsg({ type: 'move', dir: d }); else if (d && canAct() && st.players[me]) SFX.sputter(st.players[me].x); }, 32);   // 탱크 이동: 32ms 마다 한 걸음 (예전 40ms → 약 25% 빠르게)   // 연료가 없으면 털털털   // 저주 '거꾸로 조작'
 
 // 조준: 방향 = 각도(0~180°), 당긴 거리 = 파워. 놓아도 값은 유지돼요.
