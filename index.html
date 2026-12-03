@@ -1981,7 +1981,7 @@ function onMsg(m) {
   else if (m.type === 'augdone') {   // 모두 골랐어요: 선택 화면을 닫고 각 탱크 위에 고른 증강을 잠깐 띄워요
     closeAug();
     const t = anim ? anim.pending : st;
-    if (t && t.players) Object.entries(m.picks).forEach(([i, id]) => { const p = t.players[i], a = FAUG.byId[id], lv = m.lvs && m.lvs[i] > 1 ? m.lvs[i] : 0; if (p && a) FX.floats.push({ x: p.x, y: p.y - 150, t: 0, txt: a.icon + ' ' + a.name + (lv ? ' ⬆Lv.' + lv : ''), big: a.rarity === 'legendary' || lv >= FAUG.LV_MAX }); });
+    if (t && t.players) Object.entries(m.picks).forEach(([i, id]) => { const p = t.players[i], a = FAUG.byId[id], lv = m.lvs && m.lvs[i] > 1 ? m.lvs[i] : 0; if (p && a) FX.floats.push({ x: p.x, y: p.y - 150, t: 0, txt: a.icon + ' ' + a.name + (lv ? ' ⬆Lv.' + lv : ''), aug: (FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || {}).color || '#c9d3f2', big: a.rarity === 'legendary' || lv >= FAUG.LV_MAX }); });
   }
   else if (m.type === 'ofired') {   // 누군가 조준을 확정했어요
     const t = anim ? anim.pending : st;
@@ -2705,8 +2705,10 @@ function applyJoy() {   // 내 탱크 종류가 바뀔 때만 다시 칠해요
 let mvDir = 0;
 makePad($('mv'), (dx, dy, Rm) => { mvDir = dx > Rm * 0.3 ? 1 : dx < -Rm * 0.3 ? -1 : 0; }, true, { horiz: true, rm: p => p.offsetHeight * 0.46 });
 let kbDir = 0;   // 키보드 A/D 이동 방향
-let apBuyAt = 0, apHintTurn = null;
-setInterval(() => { if ((mvDir || kbDir) && st && st.mode === 'ap' && st.phase !== 'order' && canAct() && !(st.fuel > 0) && (st.players[me].ap || 0) >= ((st.apCost || {}).move || 1) && !st.frozen && !(st.players[me].lift > 0) && performance.now() - apBuyAt > 900) { apBuyAt = performance.now(); sendMsg({ type: 'ap', act: 'move' }); }   // ⚡ 행동력 모드: 연료가 없을 때 이동 패드를 밀면 행동력 1로 연료를 채워요
+let apBuyAt = 0, apHintTurn = null, apFresh = false;   // apFresh: 이동 패드(또는 A/D)를 '새로' 누른 참 — 밀고 있는 도중에 연료가 떨어져도 저절로 또 사지 않아요
+$('mv').addEventListener('pointerdown', () => { apFresh = true; });
+addEventListener('keydown', e => { if ((e.code === 'KeyA' || e.code === 'KeyD') && !e.repeat) apFresh = true; });
+setInterval(() => { if (!(mvDir || kbDir)) return; const want = apFresh; apFresh = false; if (want && st && st.mode === 'ap' && st.phase !== 'order' && canAct() && !(st.fuel > 0) && (st.players[me].ap || 0) >= ((st.apCost || {}).move || 1) && !st.frozen && !(st.players[me].lift > 0) && performance.now() - apBuyAt > 600) { apBuyAt = performance.now(); sendMsg({ type: 'ap', act: 'move' }); }   // ⚡ 행동력 모드: 연료가 없을 때 이동 패드를 밀면 행동력 1로 연료를 채워요
 }, 60);
 setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phase !== 'order' ? -d0 : d0; if (d && canAct() && st.fuel > 0) sendMsg({ type: 'move', dir: d }); else if (d && canAct() && st.players[me]) SFX.sputter(st.players[me].x); }, 32);   // 탱크 이동: 32ms 마다 한 걸음 (예전 40ms → 약 25% 빠르게)   // 연료가 없으면 털털털   // 저주 '거꾸로 조작'
 
@@ -7503,13 +7505,42 @@ function drawFx() {
     FX.bits = FX.bits.filter(b => b.t < b.l);
   }
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  FX.floats.forEach(f => {   // 피해 숫자
-    const u = f.t / 70, al = Math.min(1, (1 - u) * 2.2);
-    ctx.font = `bold ${(f.big ? 24 : 18) * TGS}px sans-serif`; ctx.lineWidth = 4 * TGS; ctx.strokeStyle = `rgba(20,0,10,${.8 * al})`;
-    const y = f.y - 26 * TGS * (1 - (1 - u) * (1 - u)); ctx.strokeText(f.txt, f.x, y);
-    ctx.fillStyle = f.heal ? `rgba(130,255,170,${al})` : f.big ? `rgba(255,90,90,${al})` : `rgba(255,236,150,${al})`; ctx.fillText(f.txt, f.x, y); f.t += FS;
+  // 떠오르는 글자: 숫자(피해·회복)는 '팡' 하고 튀어 오르고, 문구(스왑 · 증강 · 요격 · 불발 등)는 네온 테두리 알약 배지로 톡 튀어나와 잠깐 머물다 사라져요
+  const NUM = /^[^\p{L}]*[+-]\d+[^\p{L}]*$/u, msgCol = f => f.aug || f.c || (f.heal || /^\+/.test(f.txt) ? '#7dffb5' : /불발|실패|불가/.test(f.txt) ? '#ff7a6a' : /🔁/.test(f.txt) ? '#ff5fd2' : /🛡️/.test(f.txt) ? '#4dffe0' : /⚡/.test(f.txt) ? '#ffe14d' : /🌀/.test(f.txt) ? '#c08aff' : /🌪️/.test(f.txt) ? '#9fd8ff' : /🌵/.test(f.txt) ? '#8fe35a' : '#9fffd8');
+  const msgs = [];
+  FX.floats.forEach(f => {
+    if (f.num === undefined) f.num = NUM.test(f.txt);
+    if (f.num) {   // 피해 숫자: 크게 튀었다가 제자리로 · 위로 통통
+      const u = f.t / 70, al = Math.min(1, (1 - u) * 2.2), pop = f.t < 8 ? 1 + .55 * (1 - f.t / 8) : 1, sz = (f.big ? 26 : 19) * TGS * pop;
+      ctx.font = `900 ${sz}px 'Chakra Petch','Noto Sans KR',sans-serif`; ctx.lineWidth = 5 * TGS; ctx.strokeStyle = `rgba(14,0,8,${.85 * al})`;
+      const y = f.y - 30 * TGS * (1 - (1 - u) * (1 - u)); ctx.strokeText(f.txt, f.x, y);
+      const heal = f.heal || /^\+/.test(f.txt); ctx.fillStyle = heal ? `rgba(130,255,170,${al})` : f.big ? `rgba(255,80,80,${al})` : `rgba(255,236,150,${al})`;
+      if (f.t < 10) { ctx.shadowColor = heal ? '#7dffb5' : '#ff5a4a'; ctx.shadowBlur = 12 * TGS; }
+      ctx.fillText(f.txt, f.x, y); ctx.shadowBlur = 0; f.t += FS; return;
+    }
+    msgs.push(f);
   });
-  FX.floats = FX.floats.filter(f => f.t < 70);
+  msgs.forEach(f => {   // 문구 배지
+    const L = 112;
+    if (f.slot === undefined) { f.slot = msgs.filter(o => o !== f && o.slot !== undefined && Math.abs(o.x - f.x) < 160 && Math.abs(o.y - f.y) < 70 && o.t < L - 20).length; }   // 같은 자리에 겹치면 위로 한 칸씩
+    const u = f.t / L, al = f.t < 6 ? f.t / 6 : u > .78 ? Math.max(0, (1 - u) / .22) : 1;
+    const sc = f.t < 7 ? .55 + .6 * (f.t / 7) : f.t < 13 ? 1.15 - .15 * ((f.t - 7) / 6) : 1;   // 톡! 하고 커졌다가 제자리
+    const col = msgCol(f), y = f.y - f.slot * 34 * TGS - 18 * TGS * Math.min(1, u * 1.6);
+    ctx.save(); ctx.translate(f.x, y); ctx.scale(sc, sc); ctx.globalAlpha = al;
+    ctx.font = `800 ${15 * TGS}px 'Noto Sans KR',sans-serif`;
+    const w = ctx.measureText(f.txt).width + 24 * TGS, h = 28 * TGS, rx = h / 2;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, rx) : ctx.rect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = 'rgba(8,11,32,.86)'; ctx.shadowColor = col; ctx.shadowBlur = 14 * TGS; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.6 * TGS; ctx.strokeStyle = col; ctx.stroke();
+    if (f.t < 34) {   // 처음에 한 번 빛이 스윽 지나가요
+      ctx.save(); ctx.clip(); const sx = -w / 2 - 30 * TGS + (w + 60 * TGS) * (f.t / 34), g = ctx.createLinearGradient(sx - 18 * TGS, 0, sx + 18 * TGS, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
+    }
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(f.txt, 0, 1 * TGS); ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = col; ctx.globalAlpha = al * .9; ctx.fillRect(-w / 2 + rx, h / 2 - 2.2 * TGS, w - rx * 2, 1.2 * TGS);   // 아래 색 줄
+    ctx.restore(); f.t += FS;
+  });
+  FX.floats = FX.floats.filter(f => f.t < (f.num ? 70 : 112));
 }
 
 // ----- 시작 연출 / 안내 문구 / 순서 결과 카드 -----
@@ -8482,7 +8513,7 @@ function natStep(now) {   // 시간에 맞춰 착탄 · 지형 변화
     if (Math.random() < .5) { const x = Math.random() * W; f.parts.push({ x, y: st.terrain[Math.round(x)] - 2, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2, t: 0, life: 45 + Math.random() * 30, r: 6 + Math.random() * 10, dust: true }); }   // 흔들리는 동안 흙먼지
     if (el > 1100 && f.step < 0) {   // 가장 세게 흔들릴 때 땅 모양을 한 번에 바꿔요 (배경을 한 번만 다시 그려서 끊김이 없어요 · 예전엔 12번 다시 그려 휴대폰에서 버벅였어요)
       f.step = 1; const T = ev.terr.slice();
-      st.terrain = T; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
+      st.terrain = T; if (ev.poolsAfter) st.pools = ev.poolsAfter; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
       for (let j = 0; j < 46; j++) { const x = Math.random() * W; f.parts.push({ x, y: T[Math.round(x)] - 2, vx: (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 3, t: 0, life: 55 + Math.random() * 40, r: 9 + Math.random() * 16, dust: true }); }   // 흙먼지가 확 일어 바뀌는 순간을 덮어요
     }
     if (el > 1250 && !f.done.has('hit')) { f.done.add('hit'); natHits(ev.hits); }
@@ -8496,7 +8527,7 @@ function natStep(now) {   // 시간에 맞춰 착탄 · 지형 변화
       for (let j = 0; j < 40; j++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.1, sp = 6 + Math.random() * 10; f.parts.push({ x: vx, y: vy() - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 50 + Math.random() * 40, r: 2 + Math.random() * 3.5, lava: true }); } }
     const key = Math.floor(el / 60) + ':' + ev.bombs.filter(b => el >= b.t).length;   // 용암이 흘러가는 동안 조금씩 · 용암탄이 떨어질 때마다 지형을 새로
     if (key !== f.lkey && !f.cm) { f.lkey = key; const T = natLavaTerrain(f, el); f.T = T; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); }); }   // 흐르는 동안은 용암을 위에 덧그리기만 해요 (배경은 그대로 → 끊김 없음)
-    if (el >= CM && !f.cm) { f.cm = el; const T = natLavaTerrain(f, el); f.T = T; st.terrain = T; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); }); }   // 다 굳으면 지형을 한 번만 바꿔요
+    if (el >= CM && !f.cm) { f.cm = el; const T = natLavaTerrain(f, el); f.T = T; st.terrain = T; if (ev.poolsAfter) st.pools = ev.poolsAfter; st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); }); }   // 다 굳으면 지형을 한 번만 바꿔요
     (ev.flowHits || []).forEach((h, j) => { if (el >= (h.t || E + 500) && !f.done.has('fh' + j)) { f.done.add('fh' + j); natHits([h]); const q = st.players[h.i]; if (q) for (let k = 0; k < 10; k++) f.parts.push({ x: q.x + (Math.random() - .5) * 30, y: q.y, vx: (Math.random() - .5) * 3, vy: -2 - Math.random() * 3, t: 0, life: 30 + Math.random() * 20, r: 2 + Math.random() * 2, lava: true }); } });
     const act = el < E ? 0 : Math.max(0, 1 - (el - E) / 3200);   // 분출 세기: 처음이 가장 세고 점점 잦아들어요
     if (Math.random() < act * 1.2) for (let j = 0; j < 1 + 3 * act; j++) { const a = -Math.PI / 2 + (Math.random() - .5) * (.5 + .6 * act), sp = 3 + Math.random() * 8 * act + 2; f.parts.push({ x: vx + (Math.random() - .5) * 10, y: vy() - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 36 + Math.random() * 30, r: 1.6 + Math.random() * 3, lava: true }); }   // 분화구에서 솟는 용암 분수
@@ -8581,7 +8612,7 @@ function natLavaSkin(f, el, now) {   // 흘러내린 용암: 갓 도착하면 �
 }
 const waveFront = (ev, el) => { const u = (el - ev.t0) / ev.ms; return ev.dir > 0 ? -200 + u * (W + 400) : W + 200 - u * (W + 400); };   // 🌊 물마루 위치 (맵 밖에서 들어와 반대편 밖으로 나가요)
 const poolAt = q => !!q && !(q.lift > 0) && (st.pools || []).some(z => q.x >= z.x0 && q.x <= z.x1 && st.terrain[q.x] > z.y + 4);
-const poolSeen = new Map();
+const poolSeen = new Map(), poolDisp = new Map();
 function paintWater(cols, fade, seed, now, o = {}) {   // 물폭탄 물과 같은 그림: 깊이 그라데이션 몸통 · 흐르는 물결 줄 · 코스틱 빛무늬 · 바닥에서 솟는 거품 · 반짝이는 수면 테두리 · 튀는 물방울 · 젖은 땅 물막
   const segs = []; let cur = null;   // cols: [{x, top, bot, ok, gr}] (6px 간격) · 물이 있는 구간끼리 따로 그려요
   cols.forEach(c => { if (c.ok) { if (!cur) segs.push(cur = []); cur.push(c); } else cur = null; });
@@ -8647,7 +8678,8 @@ function drawPools(now) {   // 🌊 해일이 남긴 웅덩이: 물폭탄 물처
     if (!poolSeen.has(z.id)) poolSeen.set(z.id, now);
     const g0 = Math.max(0, Math.min(1, (now - poolSeen.get(z.id)) / 700)), ease = 1 - Math.pow(1 - g0, 3), fade = (z.left <= 1 ? .55 : 1);
     let bot = z.y; for (let x = z.x0; x <= z.x1; x += 6) bot = Math.max(bot, T[x]);
-    const lvl = f ? z.y : bot - (bot - z.y) * ease;   // 해일과 함께 생기면 바로 가득 · 나중에 보이면 바닥에서 차올라요
+    const pd = poolDisp.get(z.id) || { y: z.y }; pd.y += (z.y - pd.y) * .08; if (Math.abs(z.y - pd.y) < .3) pd.y = z.y; poolDisp.set(z.id, pd);   // 수면 높이가 바뀌면 천천히 차오르거나 빠져요
+    const lvl = f ? z.y : bot - (bot - pd.y) * ease;   // 해일과 함께 생기면 바로 가득 · 나중에 보이면 바닥에서 차올라요
     const cols = [];
     for (let x = z.x0; x <= z.x1; x += 6) {
       if (fx != null && (fx - x) * d < 0) { cols.push({ x, top: 0, bot: 0, ok: false, gr: T[x] }); continue; }   // 아직 해일이 안 닿은 곳

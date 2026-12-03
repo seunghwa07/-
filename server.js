@@ -190,7 +190,7 @@ const NAT_EVERY = 3;                                   // 차례가 이만큼 �
 const NAT_KINDS = ['tornado', 'quake', 'volcano', 'meteor', 'tsunami'];
 const NAT_MS = { tornado: 2600, quake: 3200, volcano: 5200, meteor: 3600, tsunami: 5200 };   // 재해 연출 시간 (이동안은 아무도 쏘거나 움직일 수 없어요)
 const NAT_TOR_R = 115, NAT_TOR_TURNS = 4, NAT_TOR_H = H * .5, NAT_LIFT = 130;   // 🌪️ 중앙 토네이도: 바닥 반경 · 남는 차례 · 깔때기 높이(맵 높이의 절반) · 안의 탱크가 떠오르는 높이 (안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가 꼭대기에서 튕겨 나가요 · 걷힐 때 떨어지며 피해)
-const NAT_TOR_UP = 950 * K / 2.5;   // 깔때기 안에서 포탄이 빨려 올라가는 속도(px/s)
+const NAT_TOR_UP = 1700 * K / 2.5;   // 더 세게 빨아올려요 (950 → 1700)   // 깔때기 안에서 포탄이 빨려 올라가는 속도(px/s)
 const NAT_QUAKE_DMG = 7, NAT_QUAKE_AMP = 95;           // 🌍 지진: 모두에게 피해(쓰러지지는 않아요) · 땅이 출렁이는 높이
 const NAT_LAVA_N = 6, NAT_LAVA_DMG = 15, NAT_LAVA_R = 46, NAT_LAVA_H = 30, NAT_LAVA_REACH = 80;   // 🌋 화산: 용암탄 수 · 피해 · 떨어진 용암이 굳어 쌓이는 언덕 반경 · 높이 · 피해 범위
 const NAT_CONE_R = 280, NAT_CONE_H = 80, NAT_FLOW_DMG = 10;
@@ -202,6 +202,25 @@ const NAT_POOL_D = 110, NAT_POOL_MIN = 10, NAT_POOL_TURNS = 6, NAT_POOL_DUD = .5
 const NAT_MET_N = 4, NAT_MET_DMG = 22, NAT_MET_R = 55, NAT_MET_REACH = 100;        // ☄️ 유성우: 운석 수 · 피해 · 구덩이 · 피해 범위
 const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
 const inPool = (g, i) => { const q = g.players[i]; return !!q && q.hp > 0 && liftOf(g, q) === 0 && (g.pools || []).some(z => q.x >= z.x0 && q.x <= z.x1 && g.terrain[q.x] > z.y + 4); };   // 🌊 고인 물속(탱크 발밑이 수면보다 낮아요)
+const poolVol = (T, x0, x1, y) => { let v = 0; for (let x = x0; x <= x1; x++) v += Math.max(0, T[x] - y); return v; };   // 고인 물의 양 (깊이 합)
+// 땅이 바뀌면(포탄 구덩이 · 지진 · 화산) 고인 물을 새 땅에 다시 담아요: 같은 양의 물이 가장 깊은 곳부터 차오르고, 둑이 터지면 옆 구덩이로 흘러 들어가 얕아져요 (예전엔 수면 높이·범위가 그대로 남아 네모난 물덩어리가 떠 있었어요)
+function reflowPools(g) {
+  if (!g.pools || !g.pools.length) return;
+  const T = g.terrain, out = [];
+  for (const z of g.pools) {
+    const V = z.v != null ? z.v : poolVol(T, z.x0, z.x1, z.y);
+    let seed = -1, deep = -Infinity;
+    for (let x = Math.max(0, z.x0 - 40); x <= Math.min(W - 1, z.x1 + 40); x++) if (T[x] > deep) { deep = T[x]; seed = x; }   // 지금 땅에서 가장 낮은 곳
+    if (seed < 0 || V < 30) continue;
+    const LIM = 700, span = L => { let a = seed, b = seed; while (a > 0 && seed - a < LIM && T[a - 1] > L) a--; while (b < W - 1 && b - seed < LIM && T[b + 1] > L) b++; return [a, b]; };
+    let lo = deep - 400, hi = deep, best = null;   // 수면 높이 L 을 이분 탐색 (y 가 작을수록 수면이 높고 물이 많아요)
+    for (let k = 0; k < 26; k++) { const L = (lo + hi) / 2, [a, b] = span(L), v = poolVol(T, a, b, L); best = [a, b, L]; if (v > V) lo = L; else hi = L; }
+    const [a, b, L] = best, y = Math.round(L);
+    if (deep - y < NAT_POOL_MIN * .5 || b - a < 12) continue;   // 너무 얕아지면 땅에 스며들어 사라져요
+    out.push({ ...z, x0: a, x1: b, y, v: V });
+  }
+  g.pools = out;
+}
 const poolList = g => (g.pools || []).map(z => ({ id: z.id, x0: z.x0, x1: z.x1, y: z.y, left: z.left }));
 function findPools(T) {   // 파인 땅(양옆이 더 높은 곳)에 물이 고이는 범위: 빗물 고이기 계산 + 너무 깊으면 바닥에서 NAT_POOL_D 까지만
   const n = T.length, lv = new Array(n), out = [];
@@ -311,7 +330,7 @@ function apAct(r, i, act) {
     toRoom(r, { type: 'apfx', i, act, ap: p.ap, heal: p.hp - h0, hp: p.hp }); toRoom(r, turnMsg(g));
   } else if (act === 'end') {   // 남은 행동력은 아껴 두고 차례를 넘겨요
     toRoom(r, { type: 'apfx', i, act, ap: p.ap });
-    afterShot(r, g);
+    afterShot(r, g, false, true);
   }
 }   // 고폭탄 포대는 바퀴가 없어서 연료 0 = 이동 불가
 const iceList = g => (g.ice || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left }));
@@ -739,7 +758,7 @@ const liftOf = (g, q) => {   // 🌪️ 이 탱크가 지금 회오리 안이라
 const tornadoList = g => (g.tornado || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
 
 // 🌪️ 재해 토네이도 깔때기: 바닥은 좁고 위로 갈수록 넓어져요 (화면의 깔때기와 같은 모양). 안에 들어온 포탄은 소용돌이치며 위로 빨려 올라가고, 꼭대기 근처에서 바깥으로 튕겨 나가요
-const torWAt = (z, u) => z.r * (.3 + 1.5 * Math.pow(Math.max(0, u), 1.5)) + 18;
+const torWAt = (z, u) => z.r * (.3 + 1.5 * Math.pow(Math.max(0, u), 1.5)) + 28;
 function torPush(g, x, y, vx, vy, dt, t) {
   for (const z of g.tornado) {
     if (z.by >= 0) continue;
@@ -747,7 +766,7 @@ function torPush(g, x, y, vx, vy, dt, t) {
     if (u < -.05 || u > 1.08 || Math.abs(dx) > torWAt(z, u)) continue;
     const side = dx === 0 ? (Math.sin(t * .37) > 0 ? 1 : -1) : Math.sign(dx);
     if (u < .82) {   // 빨려 올라가는 구간: 위로 끌려가며 깔때기 안에서 좌우로 휘감겨요
-      vy += (-NAT_TOR_UP - vy) * 4.2 * dt;
+      vy += (-NAT_TOR_UP - vy) * 7 * dt;
       vx += (-dx * 9 - vx * 1.4) * dt + Math.cos(t * .09) * 900 * dt;
     } else {   // 꼭대기: 소용돌이 바깥으로 내던져져요
       vy += (-NAT_TOR_UP * .35 - vy) * 3 * dt;
@@ -1077,12 +1096,13 @@ function endBusy(g) { g.busy = false; g.orderBusy = false; clearTimeout(g.busyTi
 function resolveShot(r, g) {
   if (r.game !== g || !g.busy || g.phase === 'augment' || g.phase === 'swap') return;
   endBusy(g);
+  reflowPools(g);   // 🌊 포탄 구덩이가 생겼으면 고인 물을 다시 담아요
   if (g.winner !== -1) return;
   if (startSwap(r, g, 'shot')) return;   // 드래프트: 파괴된 탱크는 다음 탱크를 고른 뒤에 차례를 넘겨요
   afterShot(r, g);
 }
-function afterShot(r, g, skipAdvance) {
-  if (!skipAdvance && apKeep(g)) skipAdvance = true;   // ⚡ 행동력이 2 이상 남았으면 같은 사람이 한 번 더 쏴요
+function afterShot(r, g, skipAdvance, forceNext) {
+  if (!skipAdvance && !forceNext && apKeep(g)) skipAdvance = true;   // forceNext: '넘기기'는 행동력이 남아도 차례를 넘겨요   // ⚡ 행동력이 2 이상 남았으면 같은 사람이 한 번 더 쏴요
   if (!skipAdvance) { advance(r, g.turn); if (startSwap(r, g, 'turn')) return; }   // 차례가 넘어갈 때 불길 피해로 쓰러질 수도 있어요
   if (chaosTick(r, g)) return;   // 카오스 서든데스: 몇 턴마다 강제 증강 룰렛
   if (natureTick(r, g)) return;   // 🌋 자연재해: 몇 차례마다 재해 (연출이 끝나면 natureDone 이 다음 차례를 알려요)
@@ -1396,7 +1416,7 @@ function natureStrike(r, g, kind) {
       q.x = x1;
       ev.hits.push({ i, d, hp: q.hp, x0, x1, t: Math.round(t) });
     }
-    g.pools = findPools(g.terrain).map(z => ({ ...z, id: (g.poolSeq = (g.poolSeq || 0) + 1), left: NAT_POOL_TURNS }));
+    g.pools = findPools(g.terrain).map(z => ({ ...z, id: (g.poolSeq = (g.poolSeq || 0) + 1), left: NAT_POOL_TURNS, v: poolVol(g.terrain, z.x0, z.x1, z.y) }));
     ev.pools = poolList(g); ev.turns = NAT_POOL_TURNS;
   } else {   // ☄️ 유성우: 하늘에서 운석이 비스듬히 떨어져요
     ev.list = [];
@@ -1409,6 +1429,8 @@ function natureStrike(r, g, kind) {
   }
   ev.terr = g.terrain.slice();
   g.busy = true; clearTimeout(g.natTimer);
+  if (kind !== 'tsunami') reflowPools(g);   // 땅 모양이 바뀌었으면 고인 물도 새 땅에 맞춰 다시 담겨요
+  if (kind !== 'tsunami') ev.poolsAfter = poolList(g);
   toRoom(r, { type: 'nature', ev, gid: g.gid });
   g.natTimer = setTimeout(() => natureDone(r, g), NAT_MS[kind]);
 }
