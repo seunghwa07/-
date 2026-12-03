@@ -98,7 +98,7 @@ module.exports = function (X) {
     const f = flight(g, i, a, pw, kind);
     if (!f.impact) return { s: 0, near: Infinity };
     const imp = f.impact;
-    if (kind === 'mortar') dm *= mortarDmg(SHELL.mortar.dmg, Math.hypot(imp[0] - g.players[i].x, imp[1] - tankY(g, g.players[i]))) / SHELL.mortar.dmg;   // 박격포: 멀리 떨어질수록 세져요
+    if (kind === 'mortar') dm *= mortarDmg(SHELL.mortar.dmg, Math.hypot(imp[0] - g.players[i].x, imp[1] - tankY(g, g.players[i])), (g.players[i].mods || {}).mortarGrow || 1, (g.players[i].mods || {}).mortarOver || 0) / SHELL.mortar.dmg;   // 박격포: 멀리 떨어질수록 세져요
     if (kind === 'sniper') {
       const direct = SNIPER_HIT * m.hitr + 8;
       return blast(ctx, imp, dm, rad, direct, direct + 16);

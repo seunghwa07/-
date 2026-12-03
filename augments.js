@@ -125,10 +125,18 @@
     { id: 'widewave',   tank: 'echo', rarity: 'common', icon: '📣', name: '광역 음파',     desc: '부채꼴 각도 ×1.4 (30° → 42°) · 더 많은 적을 한 번에',    mods: { arc: 1.4 } },
     { id: 'cleartone',  tank: 'echo', rarity: 'rare',   icon: '🎼', name: '맑은 음색',     desc: '멀리서도 피해가 덜 줄어요 (사거리 끝 6 → 17)',           mods: { fall: .5 } },
     { id: 'sonicboom',  tank: 'echo', rarity: 'epic',   icon: '💥', name: '소닉 붐',       desc: '에코 피해 ×1.3 · 부채꼴 각도 ×1.2 (30° → 36°) · 거리 감쇠 ×0.6', mods: { kindDmg: { echo: 1.3 }, arc: 1.2, fall: .6 } },
+    // ----- 스왑 -----
+    { id: 'blink',      tank: 'swap', rarity: 'common', icon: '💫', name: '잔상',           desc: '스왑탄 피해가 세져요',                     mods: { kindDmg: { swap: 1.25 } } },
+    { id: 'warpfield',  tank: 'swap', rarity: 'common', icon: '🌀', name: '왜곡장',         desc: '폭발 범위 ×1.3 · 조금 빗나가도 자리를 바꿔요',       mods: { rad: 1.3 } },
+    { id: 'jolt',       tank: 'swap', rarity: 'rare',   icon: '⚡', name: '교환 충격',       desc: '자리를 바꾸는 순간 상대에게 추가 피해',               lv: [{ swapDmg: 6 }, { swapDmg: 9 }, { swapDmg: 12 }] },
+    { id: 'siphonswap', tank: 'swap', rarity: 'epic',   icon: '💞', name: '맞바꾼 생명',     desc: '자리를 바꾸는 순간 내 체력 회복 · 스왑탄 피해 ×1.15', lv: [{ swapHeal: 8, kindDmg: { swap: 1.1 } }, { swapHeal: 11, kindDmg: { swap: 1.13 } }, { swapHeal: 14, kindDmg: { swap: 1.15 } }] },
+    { id: 'disorient',  tank: 'swap', rarity: 'legendary', icon: '😵', name: '시공간 멀미', desc: '자리가 바뀐 상대는 다음 차례에 움직이지 못해요 · 스왑탄 피해 ×1.2', lv: [{ swapStun: true, kindDmg: { swap: 1.1 } }, { swapStun: true, kindDmg: { swap: 1.15 } }, { swapStun: true, kindDmg: { swap: 1.2 } }], b3: { rad: 1.15 } },
     // ----- 박격포 -----
     { id: 'mortarbarrel', tank: 'mortar', rarity: 'common', icon: '📏', name: '장포신',       desc: '박격포 피해 ×1.2 (가까우면 약하고 멀수록 세요)',   mods: { kindDmg: { mortar: 1.2 } } },
     { id: 'hebomb',     tank: 'mortar', rarity: 'common', icon: '🧨', name: '고폭 장약',     desc: '박격포 폭발 범위 ×1.25',                         mods: { rad: 1.25 } },
     { id: 'fieldgun',   tank: 'mortar', rarity: 'rare',   icon: '🎯', name: '야전 관측포',   desc: '박격포 피해 ×1.25 · 폭발 범위 ×1.1',             mods: { kindDmg: { mortar: 1.25 }, rad: 1.1 } },
+    { id: 'spotter',    tank: 'mortar', rarity: 'rare',   icon: '🔭', name: '관측병',       desc: '포탄이 더 빨리 달아올라요: 최대 피해 거리 3000 → 2000px', lv: [{ mortarGrow: 1.25 }, { mortarGrow: 1.4 }, { mortarGrow: 1.5 }] },
+    { id: 'terminal',   tank: 'mortar', rarity: 'legendary', icon: '☄️', name: '종말 가속',   desc: '최대 거리를 넘어서도 계속 가속해 하얗게 달궈져요: 최대 피해 넘어 최대 +40%', lv: [{ mortarOver: .25 }, { mortarOver: .32 }, { mortarOver: .4 }], b3: { rad: 1.15 } },
     { id: 'siegemortar', tank: 'mortar', rarity: 'epic',  icon: '🏴', name: '공성 박격포',   desc: '박격포 피해 ×1.4 · 폭발 범위 ×1.2',              mods: { kindDmg: { mortar: 1.4 }, rad: 1.2 } },
     // ----- 섀도우 -----
     { id: 'dusk',       tank: 'shadow', rarity: 'common', icon: '🌆', name: '땅거미',         desc: '어둠 영역 반경 ×1.3 (200 → 260)',                       mods: { area: 1.3 } },
@@ -435,6 +443,7 @@
     splitter: [{ rad: 1.1 }, { kindDmg: { splitter: 1.1 } }],
     phoenix: [{ fireMs: 1.2 }, { area: 1.15 }, { kindDmg: { incendiary: 1.05 } }],
     cactus: [{ turns: 1 }, { rad: 1.1 }, { kindDmg: { cactus: 1.1 } }],
+    swap: [{ rad: 1.1 }, { kindDmg: { swap: 1.1 } }],
     burster: [{ rad: 1.1 }, { kindDmg: { burster: 1.1 } }],
     element: [{ kindDmg: ALLK }, { push: 1.15 }, { mound: 1.15 }],
     escalation: [{ rad: 1.1 }, { dmg: 1.05 }, { fuel: 1.1 }],
@@ -488,7 +497,7 @@
   const levelOf = (have, id) => Math.min(maxLv(id), (have || []).reduce((c, x) => c + (x === id ? 1 : 0), 0));   // 지금 몇 단계인지 (0 = 없음)
 
   // ----- 단계별 설명 문구 (효과를 ' · ' 로 이어요 — 카드가 이걸 줄 단위로 나눠요) -----
-  const KIND_KO = { basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', mortar: '박격포', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
+  const KIND_KO = { swap: '스왑탄', basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', mortar: '박격포', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
   const NAT_KO = { tornado: '토네이도 낙하', quake: '지진', volcano: '화산(용암)', meteor: '운석', tsunami: '해일' };   // 🌋 재해 이름
   const ELEM_KEYS = ['efire', 'efrag', 'ewater', 'eearth', 'ewind'];
   const AREA_KO = { incendiary: '화염 범위', frost: '얼음 범위', water: '물 범위', shadow: '어둠 영역 반경', electro: '감전 범위' };
@@ -509,6 +518,11 @@
       else { const g = {}; ent.forEach(([k, v]) => { (g[v] = g[v] || []).push(KIND_KO[k] || k); }); Object.entries(g).forEach(([v, ns]) => out.push(`${ns.join('·')} 피해 ×${n2(v)}`)); }
     }
     if (x.rad) out.push(`${t === null ? '모든 폭발' : t === 'gravity' ? '끌어당기는' : '폭발'} 범위 ×${n2(x.rad)}`);
+    if (x.swapDmg) out.push(`자리를 바꿀 때 상대에게 추가 피해 +${x.swapDmg}`);
+    if (x.swapHeal) out.push(`자리를 바꿀 때 내 체력 +${x.swapHeal} 회복`);
+    if (x.swapStun) out.push('자리가 바뀐 상대는 다음 차례 이동 불가');
+    if (x.mortarGrow) out.push(`최대 피해 거리 3000 → ${Math.round(3000 / x.mortarGrow)}px`);
+    if (x.mortarOver) out.push(`최대 거리를 넘어 계속 가속 · 피해 최대 +${Math.round(x.mortarOver * 100)}%`);
     if (x.shells) out.push(`${t === 'splitter' || t === 'burster' ? '작은 탄' : t === 'cluster' ? '소탄' : '탄'} 수 ×${n2(x.shells)}`);
     if (x.bounce) out.push(`반사 +${x.bounce}`);
     if (x.beam) out.push(`굵기·판정 범위 ×${n2(x.beam)}`);
@@ -554,7 +568,7 @@
   }
 
   function calc(ids) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     Object.entries(cnt).forEach(([id, n]) => {
       const a = byId[id]; if (!a) return;
@@ -565,6 +579,8 @@
       m.rad *= x.rad || 1; m.grav *= x.grav || 1; m.hitr *= x.hitr || 1; m.scope *= x.scope || 1; m.fireMs *= x.fireMs || 1; m.spread *= x.spread || 1; m.dud *= x.dud === undefined ? 1 : x.dud;
       m.turns += x.turns || 0; m.drain += x.drain || 0; m.charge0 = Math.max(m.charge0, x.charge0 || 0); m.icptR *= x.icptR || 1; m.icptP += x.icptP || 0; m.tickets += x.tickets || 0; m.arc *= x.arc || 1; m.thru = m.thru || !!x.thru; m.fall *= x.fall === undefined ? 1 : x.fall;
       m.push *= x.push || 1; m.mound *= x.mound || 1; m.frags += x.frags || 0;   // 엘리먼트
+      m.mortarGrow *= x.mortarGrow || 1; m.mortarOver += x.mortarOver || 0;   // 박격포 전용
+      m.swapDmg += x.swapDmg || 0; m.swapHeal += x.swapHeal || 0; m.swapStun = m.swapStun || !!x.swapStun;   // 스왑 전용
       m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
       m.natTaken *= x.natTaken || 1; m.poolDud *= x.poolDud === undefined ? 1 : x.poolDud; Object.entries(x.natKind || {}).forEach(([k, v]) => { m.natKind[k] = (m.natKind[k] || 1) * v; });   // 🌋 자연재해 전용
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
