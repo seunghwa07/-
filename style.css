@@ -329,7 +329,7 @@
   #mpop .mgr{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
   #mpop .mgr button{--c:#5dffb0;position:relative;height:92px;padding:10px 12px;border-radius:16px;border:2px solid #2a3556;background:#0d1433;display:flex;align-items:center;gap:12px;text-align:left;transition:border-color .15s,transform .15s,box-shadow .15s}
   #mpop .mgr button:hover{border-color:var(--c);transform:translateY(-2px);box-shadow:0 8px 20px -8px var(--c)}
-  #mpop button#mapmode{--c:#ffe14d}#mpop button#mteam{--c:#4dd2ff}#mpop button#mesc{--c:#ffb347}#mpop button#mlaser{--c:#7df3ff}#mpop button#msniper{--c:#c58cff}#mpop button#mtour{--c:#ffd23a}#mpop button#mchaos{--c:#ff4d8a}#mpop button#mdisaster{--c:#ff7a3a}#mpop button#mzero{--c:#ff6b6b}#mpop button#mbull{--c:#b6ff4d}#mpop button#mbo3{--c:#7aa8ff}#mpop button#mmirror{--c:#d9a8ff}#mpop button#mbanpick{--c:#ff9f5a}#mpop button#msquad{--c:#5ad6a0}#mpop button#mbomb{--c:#ff6a3d}
+  #mpop button#mapmode{--c:#ffe14d}#mpop button#mcosmic{--c:#b98cff}#mpop button#mteam{--c:#4dd2ff}#mpop button#mesc{--c:#ffb347}#mpop button#mlaser{--c:#7df3ff}#mpop button#msniper{--c:#c58cff}#mpop button#mtour{--c:#ffd23a}#mpop button#mchaos{--c:#ff4d8a}#mpop button#mdisaster{--c:#ff7a3a}#mpop button#mzero{--c:#ff6b6b}#mpop button#mbull{--c:#b6ff4d}#mpop button#mbo3{--c:#7aa8ff}#mpop button#mmirror{--c:#d9a8ff}#mpop button#mbanpick{--c:#ff9f5a}#mpop button#msquad{--c:#5ad6a0}#mpop button#mbomb{--c:#ff6a3d}
   #mpop .mi{font-size:32px;line-height:1;flex:none;filter:grayscale(.5);opacity:.85;transition:transform .15s}
   #mpop .mt{display:flex;flex-direction:column;gap:4px;min-width:0;line-height:1.2}
   #mpop .mt b{font-size:16px;font-weight:900;color:#e4eaff;white-space:nowrap}

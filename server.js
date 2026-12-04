@@ -213,19 +213,26 @@ const SHADOW_R = 200, SHADOW_TURNS = 4;   // 섀도우: 어둠 영역 반경(px)
 // 🌋 자연재해 모드: 몇 차례마다 맵 전체에 재해가 일어나요 (토네이도 · 지진 · 화산 분출 · 유성우 중 하나, 같은 게 연달아 나오진 않아요)
 const NAT_EVERY = 3;                                   // 차례가 이만큼 넘어갈 때마다 재해
 const NAT_KINDS = ['tornado', 'quake', 'volcano', 'meteor', 'tsunami'];
-const NAT_MS = { tornado: 2600, quake: 3200, volcano: 5200, meteor: 3600, tsunami: 5200 };   // 재해 연출 시간 (이동안은 아무도 쏘거나 움직일 수 없어요)
+const NAT_MS = { tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 };   // 재해 연출 시간 (이동안은 아무도 쏘거나 움직일 수 없어요)
 const NAT_TOR_R = 115, NAT_TOR_TURNS = 4, NAT_TOR_H = H * .5, NAT_LIFT = 130;   // 🌪️ 중앙 토네이도: 바닥 반경 · 남는 차례 · 깔때기 높이(맵 높이의 절반) · 안의 탱크가 떠오르는 높이 (안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가 꼭대기에서 튕겨 나가요 · 걷힐 때 떨어지며 피해)
 const NAT_TOR_UP = 1700 * K / 2.5;   // 더 세게 빨아올려요 (950 → 1700)   // 깔때기 안에서 포탄이 빨려 올라가는 속도(px/s)
-const NAT_QUAKE_DMG = 7, NAT_QUAKE_AMP = 95;           // 🌍 지진: 모두에게 피해(쓰러지지는 않아요) · 땅이 출렁이는 높이
-const NAT_LAVA_N = 6, NAT_LAVA_DMG = 15, NAT_LAVA_R = 46, NAT_LAVA_H = 30, NAT_LAVA_REACH = 80;   // 🌋 화산: 용암탄 수 · 피해 · 떨어진 용암이 굳어 쌓이는 언덕 반경 · 높이 · 피해 범위
+const NAT_QUAKE_DMG = 7, NAT_QUAKE_AMP = 95, NAT_QUAKE_SLOPE = .85, NAT_QUAKE_SETTLE = .14;   // 비탈 최대 기울기(px/px) · 지진마다 평균 높이 쪽으로 되돌리는 정도           // 🌍 지진: 모두에게 피해(쓰러지지는 않아요) · 땅이 출렁이는 높이
+const NAT_LAVA_N = 8, NAT_LAVA_DMG = 15, NAT_LAVA_R = 60, NAT_LAVA_H = 42, NAT_LAVA_REACH = 80;   // 🌋 화산: 용암탄 수 · 피해 · 떨어진 용암이 굳어 쌓이는 언덕 반경 · 높이 · 피해 범위
 const NAT_CONE_R = 280, NAT_CONE_H = 80, NAT_FLOW_DMG = 10;
-const NAT_LAVA_V = 3600, NAT_LAVA_CELL = 5, NAT_LAVA_REPOSE = .3, NAT_LAVA_IT = 900, NAT_LAVA_EMIT = 560, NAT_ERUPT_MS = 800, NAT_FLOW_MS = 2600;   // 🌋 분화구에서 뿜어 나온 용암의 양(칸×px) · 계산 칸 너비(px) · 굳기 전에 흘러갈 수 있는 최소 기울기 · 계산 횟수 · 뿜어 나오는 동안 · 분출 시각(ms) · 다 흘러내리는 시간(ms)   // 🌋 분화구에서 흘러내린 용암이 굳어 화산이 솟는 폭 · 높이 · 흘러내린 용암에 닿은 탱크 피해
+const NAT_LAVA_V = 8200, NAT_LAVA_CELL = 5, NAT_LAVA_REPOSE = .22, NAT_LAVA_IT = 1500, NAT_LAVA_EMIT = 950, NAT_ERUPT_MS = 800, NAT_FLOW_MS = 3300;   // 용암 양 3600 → 8200 · 더 완만하게 멀리 흘러요   // 🌋 분화구에서 뿜어 나온 용암의 양(칸×px) · 계산 칸 너비(px) · 굳기 전에 흘러갈 수 있는 최소 기울기 · 계산 횟수 · 뿜어 나오는 동안 · 분출 시각(ms) · 다 흘러내리는 시간(ms)   // 🌋 분화구에서 흘러내린 용암이 굳어 화산이 솟는 폭 · 높이 · 흘러내린 용암에 닿은 탱크 피해
 const NAT_WAVE_DMG = 12, NAT_WAVE_PUSH = 260, NAT_WAVE_MAX = 520, NAT_WAVE_T0 = 600, NAT_WAVE_MS = 2600;   // 🌊 해일: 휩쓸린 탱크 피해(쓰러지지는 않아요) · 떠밀리는 거리 · 물이 들어오기 시작하는 시각 · 맵 끝에서 끝까지 휩쓰는 시간
 // 🌋 자연재해 전용 증강: 재해 피해를 줄여요 (모든 재해 ×natTaken · 재해 종류별 ×natKind[종류]) · 아무리 겹쳐도 원래 피해의 10%(최소 1) 아래로는 안 내려가요
 const natScale = (q, d, kind) => { if (!q || !q.mods || !(d > 0)) return d; const f = Math.max(.1, (q.mods.natTaken || 1) * ((q.mods.natKind && q.mods.natKind[kind]) || 1)); return Math.max(1, Math.round(d * f)); };
 const NAT_POOL_D = 110, NAT_POOL_MIN = 10, NAT_POOL_TURNS = 6, NAT_POOL_DUD = .5;   // 🌊 휩쓸고 간 물이 파인 땅에 고여요: 웅덩이 최대 깊이 · 이보다 얕으면 안 고여요 · 마르기까지 차례 · 물속 탱크가 쏜 포탄 불발 확률
+// ===== 🌌 코스믹 모드: 중력이 낮고(포탄이 오래 떠 있어요) 2차례마다 우주 이벤트 · 블랙홀(탄이 중심으로 휘고, 중심에 닿으면 삼켜져요) · 운석 · 🛰️ 인공위성(맞히면 보급 상자 또는 궤도 포격) · ☄️ 혜성(맞히면 파편 비 · 그냥 두면 땅에 추락) =====
+const COS_G = .6, COS_EVERY = 2, COS_KINDS = ['blackhole', 'meteor', 'satellite', 'comet'];
+const COS_BH_R = 46, COS_BH_REACH = 1000, COS_BH_REF = 280, COS_BH_TURNS = 5;            // 블랙홀: 삼키는 반경 · 끌어당기는 범위 · 기준 거리 · 남는 차례
+const COS_SAT_R = 42, COS_SAT_TURNS = 6, COS_SAT_STEP = 620;                              // 인공위성: 맞는 반경 · 남는 차례 · 차례마다 도는 거리
+const COS_ORB_DMG = 34, COS_ORB_REACH = 115, COS_ORB_CRATER = 72;                         // 궤도 포격
+const COS_COM_R = 60, COS_COM_TURNS = 5, COS_COM_FRAGS = 8, COS_COM_FDMG = 16, COS_COM_FREACH = 85, COS_COM_CRASH_DMG = 40, COS_COM_CRASH_REACH = 170, COS_COM_CRASH_CRATER = 115;   // 혜성
+const gmul = g => g.mode === 'cosmic' ? COS_G : 1;
 const NAT_MET_N = 4, NAT_MET_DMG = 22, NAT_MET_R = 55, NAT_MET_REACH = 100;        // ☄️ 유성우: 운석 수 · 피해 · 구덩이 · 피해 범위
-const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .5;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
+const WATER_R = 180, WATER_TURNS = 3, WATER_DUD = .3;   // 물 범위 반경(px) / 남아 있는 차례 수 / 범위 안에서 쏜 포탄이 불발될 확률
 const inPool = (g, i) => { const q = g.players[i]; return !!q && q.hp > 0 && liftOf(g, q) === 0 && (g.pools || []).some(z => q.x >= z.x0 && q.x <= z.x1 && g.terrain[q.x] > z.y + 4); };   // 🌊 고인 물속(탱크 발밑이 수면보다 낮아요)
 const poolVol = (T, x0, x1, y) => { let v = 0; for (let x = x0; x <= x1; x++) v += Math.max(0, T[x] - y); return v; };   // 고인 물의 양 (깊이 합)
 // 땅이 바뀌면(포탄 구덩이 · 지진 · 화산) 고인 물을 새 땅에 다시 담아요: 같은 양의 물이 가장 깊은 곳부터 차오르고, 둑이 터지면 옆 구덩이로 흘러 들어가 얕아져요 (예전엔 수면 높이·범위가 그대로 남아 네모난 물덩어리가 떠 있었어요)
@@ -389,7 +396,7 @@ function apAct(r, i, act) {
 const iceList = g => (g.ice || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left }));
 const darkList = g => (g.dark || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
 const waterList = g => (g.water || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
-const turnMsg = g => (apGrant(g), { type: 'turn', tleft: turnClock(g), ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apFixed: !!g.apFixed, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
+const turnMsg = g => (apGrant(g), { type: 'turn', cos: cosState(g), tleft: turnClock(g), ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apFixed: !!g.apFixed, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
 
 // ----- 튕김 링: 2~3개가 떠 있다가 2~5턴 뒤에 사라지고, 다른 자리에 새로 나타나요 -----
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
@@ -547,6 +554,7 @@ function newGame(r) {
   if (r.mode === 'tournament') g.tm = { seed: true };   // 토너먼트: 이 게임은 대진(시드)을 정하는 목표 맞추기만 해요
   g.players.forEach(q => { q.icN = 1; q.turret = q.tank === 'intercept' ? { x: q.x, y: tankY(g, q) } : null; q.ticket = q.turret ? 1 : 0; });   // 요격탄: 첫 차례부터 요격 터렛이 설치돼 있어요 (ticket 은 '터렛 가동 중' 표시용 1/0)
   g.rings = []; g.ringSeq = 0; tickRings(g, true);
+  g.cos = g.mode === 'cosmic' ? {} : null; g.cosN = 0; g.cosLast = null;   // 🌌 코스믹
   g.crate = null; g.crateSeq = 0; g.supN = 0;   // 보급 상자   // 튕김 링 (2~3개)
   g.turn = g.players.findIndex(p => p.on);
   g.fuel = fuelOf(g, g.turn);
@@ -577,7 +585,7 @@ function snapshot(r) {
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
-    fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
+    fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), cos: cosState(g), tor: tornadoList(g), dark: darkList(g), frozen: !!g.frozen,
     players: g.players.map(p => ({ ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
@@ -829,6 +837,98 @@ function torPush(g, x, y, vx, vy, dt, t) {
   }
   return null;
 }
+// 🌌 코스믹: 포탄 위치에서 블랙홀 끌림 · 위성/혜성 충돌
+const COS_BH_A = 2.4 * G;
+function cosPush(g, x, y, vx, vy, dt) {
+  const c = g.cos;
+  if (c.sat && Math.hypot(x - c.sat.x, y - c.sat.y) < COS_SAT_R) return { hit: 'sat' };
+  if (c.comet && Math.hypot(x - c.comet.x, y - c.comet.y) < COS_COM_R) return { hit: 'comet' };
+  if (c.bh) {
+    const dx = c.bh.x - x, dy = c.bh.y - y, d = Math.hypot(dx, dy);
+    if (d < COS_BH_R) return { hit: 'bh' };
+    if (d < COS_BH_REACH) { const a = COS_BH_A * Math.pow(COS_BH_REF / Math.max(70, d), 2) * (1 - d / COS_BH_REACH); return [vx + dx / d * a * dt, vy + dy / d * a * dt]; }
+  }
+  return null;
+}
+const cosState = g => g.cos ? { bh: g.cos.bh, sat: g.cos.sat, comet: g.cos.comet, orbital: g.cos.orbital ? { by: g.cos.orbital.by, x: g.cos.orbital.x } : null, next: COS_EVERY - (g.cosN || 0) % COS_EVERY } : null;
+function cosBlast(g, x, y, dmg, reach) {   // 우주에서 떨어진 것: 팀·주인 없이 모두 맞아요
+  const hits = [];
+  g.players.forEach((q, i) => { if (!q.on || q.hp <= 0) return; const d = dmgAt(dmg, Math.hypot(q.x - x, tankY(g, q) - y), reach, 18); if (d <= 0) return; const b = q.hp; q.hp = Math.max(0, q.hp - d); hits.push({ i, d: b - q.hp, hp: q.hp }); });
+  return hits;
+}
+function cosShotHits(r, g, i, shells) {   // 포탄이 위성 · 혜성 · 블랙홀에 닿았을 때
+  const c = g.cos, out = [], cl = x => Math.max(20, Math.min(W - 21, Math.round(x))), rnd = (a, b) => a + Math.random() * (b - a);
+  shells.forEach(s => {
+    if (!s.air) return;
+    const e = s.path[s.path.length - 1];
+    if (s.air === 'sat' && c.sat) {
+      const live = g.players.map((q, k) => (q.on && q.hp > 0 ? k : -1)).filter(k => k >= 0);
+      const foes = live.filter(k => k !== i && !isAlly(g, i, k)).sort((a, b) => Math.abs(g.players[a].x - g.players[i].x) - Math.abs(g.players[b].x - g.players[i].x));
+      let reward = supplyOn(g) && !g.crate && Math.random() < .5 ? 'crate' : 'orbital';
+      if (reward === 'orbital' && !foes.length) reward = supplyOn(g) && !g.crate ? 'crate' : 'none';
+      let ox = null;
+      if (reward === 'crate') g.crate = { id: ++g.crateSeq, x: cl(g.players[i].x + rnd(-160, 160)), left: live.length * SUP_KEEP_ROUNDS, fresh: true };
+      if (reward === 'orbital') { ox = g.players[foes[0]].x; c.orbital = { by: i, x: ox }; }
+      out.push({ k: 'sat', x: e[0], y: e[1], reward, ox }); c.sat = null;
+    } else if (s.air === 'comet' && c.comet) {
+      const frags = [];
+      for (let k = 0; k < COS_COM_FRAGS; k++) { const x = cl(c.comet.x + rnd(-380, 380)), y = g.terrain[x]; crater(g, x, y, 40); frags.push({ x, y, t: 250 + k * 110 + Math.round(Math.random() * 80), hits: cosBlast(g, x, y - 8, COS_COM_FDMG, COS_COM_FREACH) }); }
+      out.push({ k: 'comet', x: e[0], y: e[1], frags }); c.comet = null;
+    } else if (s.air === 'bh') out.push({ k: 'bh', x: e[0], y: e[1] });
+  });
+  return out.length ? out : null;
+}
+function cosmicTick(r, g) {   // 차례가 넘어갈 때마다: 궤도 포격 · 위성/혜성 이동 · 블랙홀 수명 · 2차례마다 새 이벤트
+  if (!g.cos) g.cos = {};
+  const c = g.cos, list = [], notes = [], rnd = (a, b) => a + Math.random() * (b - a), cl = x => Math.max(20, Math.min(W - 21, Math.round(x)));
+  let tt = 700;
+  if (c.orbital && g.turn === c.orbital.by) {   // 위성을 맞힌 사람의 다음 차례가 시작될 때 궤도 포격이 떨어져요 (표적은 그동안 피할 수 있어요)
+    const x = cl(c.orbital.x), y = g.terrain[x]; crater(g, x, y, COS_ORB_CRATER);
+    list.push({ x, y, t: tt + 900, dir: 0, style: 'orbital', hits: cosBlast(g, x, y - 8, COS_ORB_DMG, COS_ORB_REACH) }); tt += 1500; notes.push(['🎯 궤도 포격!', '위성을 맞힌 대가가 떨어져요']);
+    c.orbital = null;
+  }
+  if (c.sat) { c.sat.x += c.sat.vx; if (c.sat.x < 250 || c.sat.x > W - 250) { c.sat.vx *= -1; c.sat.x = Math.max(250, Math.min(W - 250, c.sat.x)); } if (--c.sat.left <= 0) c.sat = null; }
+  if (c.comet) {
+    c.comet.x += c.comet.vx; c.comet.y += c.comet.vy;
+    if (--c.comet.left <= 0 || c.comet.x < 60 || c.comet.x > W - 60) {   // 아무도 못 맞히면 땅에 추락해요
+      const x = cl(c.comet.x), y = g.terrain[x]; crater(g, x, y, COS_COM_CRASH_CRATER);
+      list.push({ x, y, t: tt + 900, dir: Math.sign(c.comet.vx) || 1, style: 'comet', hits: cosBlast(g, x, y - 8, COS_COM_CRASH_DMG, COS_COM_CRASH_REACH) }); tt += 1700; notes.push(['☄️ 혜성 추락!', '아무도 못 맞힌 혜성이 땅에 떨어졌어요']);
+      c.comet = null;
+    }
+  }
+  if (c.bh && --c.bh.left <= 0) { notes.push(['🕳️ 블랙홀 소멸', '블랙홀이 사라졌어요']); c.bh = null; }
+  g.cosN = (g.cosN || 0) + 1;
+  let spawn = null;
+  if (g.cosN % COS_EVERY === 0) {
+    const pool = COS_KINDS.filter(k => k !== g.cosLast && !(k === 'blackhole' && c.bh) && !(k === 'satellite' && c.sat) && !(k === 'comet' && c.comet));
+    const kind = g.cosForce || pool[Math.floor(Math.random() * pool.length)] || 'meteor'; g.cosForce = null; g.cosLast = kind;
+    if (kind === 'blackhole') {
+      const x = cl(rnd(W * .25, W * .75)); let gy = H; for (let k = Math.max(0, x - 300); k < Math.min(W, x + 300); k++) gy = Math.min(gy, g.terrain[k]);
+      c.bh = { x, y: Math.max(130, Math.round(gy - rnd(330, 520))), r: COS_BH_R, reach: COS_BH_REACH, left: COS_BH_TURNS };
+      spawn = { k: kind, x: c.bh.x, y: c.bh.y, t: tt }; notes.push(['🕳️ 블랙홀 출현!', '포탄이 중심으로 휘어요 · 한가운데에 닿으면 삼켜져요']);
+    } else if (kind === 'satellite') {
+      c.sat = { x: cl(rnd(W * .2, W * .8)), y: Math.round(rnd(H * .1, H * .2)), vx: (Math.random() < .5 ? -1 : 1) * COS_SAT_STEP, left: COS_SAT_TURNS };
+      spawn = { k: kind, x: c.sat.x, y: c.sat.y, t: tt }; notes.push(['🛰️ 인공위성 등장!', '맞히면 보급 상자 또는 궤도 포격 · 차례마다 움직여요']);
+    } else if (kind === 'comet') {
+      const dir = Math.random() < .5 ? 1 : -1, x = dir > 0 ? 500 : W - 500;
+      c.comet = { x, y: Math.round(rnd(H * .12, H * .22)), vx: dir * Math.round((W - 1000) / COS_COM_TURNS), vy: Math.round(H * .035), left: COS_COM_TURNS };
+      spawn = { k: kind, x: c.comet.x, y: c.comet.y, t: tt }; notes.push(['☄️ 혜성 접근!', '맞히면 파편이 비처럼 쏟아져요 · 놔두면 땅에 추락']);
+    } else {
+      const live = g.players.map((q, i) => (q.on && q.hp > 0 ? i : -1)).filter(i => i >= 0), dir = Math.random() < .5 ? 1 : -1;
+      for (let k = 0; k < NAT_MET_N; k++) { const x = live.length && Math.random() < .55 ? cl(g.players[live[Math.floor(Math.random() * live.length)]].x + rnd(-150, 150)) : cl(rnd(40, W - 40)), y = g.terrain[x]; crater(g, x, y, NAT_MET_R); list.push({ x, y, t: tt + 900 + k * 520, dir, style: 'rock', hits: cosBlast(g, x, y - 8, NAT_MET_DMG, NAT_MET_REACH) }); }
+      tt += 900 + NAT_MET_N * 520; notes.push(['☄️ 운석 낙하!', '하늘에서 운석이 떨어져요']);
+    }
+    if (spawn) tt += 1600;
+  }
+  if (!list.length && !spawn && !notes.length) return false;
+  const ev = { k: 'cosmic', n: ++g.natRound || (g.natRound = 1), list, spawn, title: notes.length ? notes[notes.length - 1][0] : '🌌 우주', sub: notes.length ? [notes[notes.length - 1][1], ...notes.slice(0, -1).map(n => n[0])].join(' · ') : '', ms: Math.max(1400, tt + 400), cos: cosState(g) };
+  ev.terr = g.terrain.slice();
+  reflowPools(g); ev.poolsAfter = poolList(g);
+  g.busy = true; clearTimeout(g.natTimer);
+  toRoom(r, { type: 'nature', ev, gid: g.gid });
+  g.natTimer = setTimeout(() => natureDone(r, g), ev.ms);
+  return true;
+}
 // 포탄 한 발의 비행 계산. 유도탄은 가장 가까운 적 쪽으로 휘어져요.
 function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // free: 탱크에 맞지 않고 지형에만 닿아요 (순서 정하기용)
   const p = g.players[shooter];
@@ -836,7 +936,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
   let x = p.x, y = g.terrain[p.x] - 14 * TS - liftOf(g, p);
   let vx = v * Math.cos(a), vy = -v * Math.sin(a);
   const path = [[x, y]];
-  let impact = null, target = null, out = false, dLen = 0;
+  let impact = null, target = null, out = false, dLen = 0, air = null;
   if (kind === 'homing') {
     const foes = g.players.filter((q, i) => q.hp > 0 && i !== shooter && !isAlly(g, shooter, i)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     target = foes.length > 1 ? (foes[pick] || foes[0]) : (foes[0] || null);   // pick: 몇 번째로 가까운 적을 노릴지 (듀얼의 두 번째 탄은 1)
@@ -849,13 +949,14 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
       while (d > Math.PI) d -= 2 * Math.PI;
       while (d < -Math.PI) d += 2 * Math.PI;
       const na = cur + Math.max(-HOMING_TURN * dt, Math.min(HOMING_TURN * dt, d));
-      vx = sp * Math.cos(na) + g.wind * 1.5 * K * dt * p.mods.windx; vy = sp * Math.sin(na) + G * .3 * dt;
-    } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : 1); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
+      vx = sp * Math.cos(na) + g.wind * 1.5 * K * dt * p.mods.windx; vy = sp * Math.sin(na) + G * gmul(g) * .3 * dt;
+    } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * gmul(g) * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : 1); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
     const px = x, py = y;
     x += vx * dt; y += vy * dt;
     if (ug) { dLen += Math.hypot(vx, vy) * dt; if (dLen >= DRILL_MAX) { out = true; break; } } else dLen = 0;   // 관통탄: 땅속을 최대 DRILL_MAX 까지만 파요 (다 파고도 못 맞히면 터지지 않고 그냥 멈춰요 — 드릴 효과만)
     const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);   // 링에 닿으면 튕겨요 (어떤 탄이든)
     if (g.tornado && g.tornado.length) { const tv = torPush(g, x, y, vx, vy, dt, t); if (tv) { vx = tv[0]; vy = tv[1]; } }   // 🌪️ 재해 토네이도: 지나가는 포탄이 바람 따라 위로 빨려 올라가요
+    if (g.cos && !free) { const cs = cosPush(g, x, y, vx, vy, dt); if (cs) { if (cs.hit) { air = cs.hit; path.push([x, y]); if (cs.hit === 'bh') out = true; else impact = [x, y]; break; } vx = cs[0]; vy = cs[1]; } }   // 🌌 블랙홀이 끌어당기고 · 위성·혜성에 맞으면 그 자리에서 터져요
     if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
     if (kind !== 'pierce' && x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 다 뚫려 있어도 맵 바닥(y=H)이 바닥 역할을 해요 → 사라지지 않고 바닥에 착탄
     if (t % 4 === 0) path.push([x, y]);
@@ -866,7 +967,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0) {   // f
         (kind === 'sniper' ? segDist(px, py, x, y, q.x, tankY(g, q)) < SNIPER_HIT * p.mods.hitr * q.mods.size : Math.hypot(x - q.x, y - tankY(g, q)) < (kind === 'pierce' ? PIERCE_HIT : HIT_R) * q.mods.size))) { impact = [x, y]; break; }
   }
   if (impact) path.push(impact);
-  return { path, impact, fizzled: !impact && !out, vx, vy, tgt: target ? g.players.indexOf(target) : null };   // fizzled: 30초 넘게 날다 소멸 · tgt: 유도탄이 노린 탱크 (화면에서 그 탱크 색 테두리)
+  return { path, impact, fizzled: !impact && !out, vx, vy, air, tgt: target ? g.players.indexOf(target) : null };   // fizzled: 30초 넘게 날다 소멸 · tgt: 유도탄이 노린 탱크 (화면에서 그 탱크 색 테두리)
 }
 
 // 분열탄 비행: 원래 탄은 SPLIT_STEPS 동안 날아요 (땅에 닿으면 튕기고, 느려지면 땅에 멈춰요) → 그 자리에서 터지고 작은 탄들이 부채꼴로 퍼져요
@@ -878,7 +979,7 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
   let hit = null;
   for (let t = 1; t <= cfg.steps; t++) {
     if (!rest) {
-      vx += g.wind * 3 * K * dt * p.mods.windx; vy += G * dt;
+      vx += g.wind * 3 * K * dt * p.mods.windx; vy += G * gmul(g) * dt;
       const px = x, py = y; x += vx * dt; y += vy * dt;
       const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);
       if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; }
@@ -909,7 +1010,7 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
     const sub = path.slice();
     let gone = false;
     for (let t = 0; t < (cfg.life || 1200); t++) {
-      bvx += g.wind * 1.5 * K * dt * p.mods.windx; bvy += G * dt * (cfg.g || 1);   // 파열탄 파편은 중력을 적게 받아 거의 직선으로 쏘아져 나가요
+      bvx += g.wind * 1.5 * K * dt * p.mods.windx; bvy += G * gmul(g) * dt * (cfg.g || 1);   // 파열탄 파편은 중력을 적게 받아 거의 직선으로 쏘아져 나가요
       bx += bvx * dt; by += bvy * dt;
       if (t % 4 === 0) sub.push([bx, by]);
       if (bx >= 0 && bx < W && by > H) by = H;   // 바닥까지 뚫린 곳에서도 맵 바닥에 착탄해요
@@ -931,7 +1032,7 @@ function bumperFlight(g, shooter, angle, power) {
   const run = (x, y, vx, vy, gen, prefix, splits) => {
     const path = []; let impact = null, hitTank = false;
     for (let t = 0; t < 3600; t++) {
-      vx += g.wind * 3 * K * dt; vy += G * dt; const px = x, py = y; x += vx * dt; y += vy * dt;
+      vx += g.wind * 3 * K * dt; vy += G * gmul(g) * dt; const px = x, py = y; x += vx * dt; y += vy * dt;
       const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);   // 링에 닿으면 튕겨요
       if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
       if (x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 뚫려 있어도 맵 바닥에서 착탄/튕김
@@ -1366,6 +1467,7 @@ function applyAug(p, id) {   // 증강 하나를 붙이고 능력치·체력을 
 // 카오스 서든데스: 턴이 넘어갈 때마다 세다가 CHAOS_EVERY 번째마다 살아 있는 모두가 증강을 골라요 (저주 섞인 선택지)
 // ===== 🌋 자연재해 모드 =====
 function natureTick(r, g) {
+  if (g.mode === 'cosmic' && g.winner === -1) return cosmicTick(r, g);   // 🌌 코스믹 모드 이벤트
   if (g.mode !== 'disaster' || g.winner !== -1) return false;
   g.natN = (g.natN || 0) + 1;
   if (g.natN % NAT_EVERY) return false;
@@ -1402,8 +1504,16 @@ function natureStrike(r, g, kind) {
     const T = g.terrain, out = T.slice(), lo = Math.round(H * .28);
     for (let x = 0; x < W; x++) { let d = 0; for (const w of waves) d += w.a * Math.sin(x * w.f + w.p); out[x] = Math.max(lo, Math.min(H - 6, Math.round(T[x] + d))); }
     for (let k = 0; k < 3; k++) {   // 단층: 땅이 세 군데 툭 끊어져 크게 어긋나요
-      const fx = Math.round(rnd(W * .1, W * .9)), step = Math.round(rnd(34, 60)) * (Math.random() < .5 ? -1 : 1), wd = 30;
+      const fx = Math.round(rnd(W * .1, W * .9)), step = Math.round(rnd(30, 52)) * (Math.random() < .5 ? -1 : 1), wd = 150;   // 단층은 절벽이 아니라 비탈로 어긋나요
       for (let x = fx; x < W; x++) { const u = Math.min(1, (x - fx) / wd), fade = x - fx < 380 ? 1 : Math.max(0, 1 - (x - fx - 380) / 420); out[x] = Math.max(lo, Math.min(H - 6, out[x] + Math.round(step * u * fade))); }
+    }
+    { // 지진이 거듭돼도 땅이 칼날처럼 가팔라지지 않게: ① 높고 낮은 곳을 평균 쪽으로 조금 되돌리고 ② 너무 가파른 비탈은 흙이 무너져 내리듯 완만해져요 (흙의 양은 그대로)
+      let m = 0; for (let x = 0; x < W; x++) m += out[x]; m /= W;
+      for (let x = 0; x < W; x++) out[x] += (m - out[x]) * NAT_QUAKE_SETTLE;
+      for (let p = 0; p < 240; p++) { let moved = false;
+        for (let x = (p % 2 ? W - 2 : 0); p % 2 ? x >= 0 : x < W - 1; x += p % 2 ? -1 : 1) { const d = out[x + 1] - out[x], ad = Math.abs(d); if (ad > NAT_QUAKE_SLOPE) { const mv = (ad - NAT_QUAKE_SLOPE) * .5 * Math.sign(d); out[x] += mv; out[x + 1] -= mv; moved = true; } }
+        if (!moved) break; }
+      for (let x = 0; x < W; x++) out[x] = Math.max(lo, Math.min(H - 6, Math.round(out[x])));
     }
     if (T.walls) out.walls = T.walls;
     g.terrain = out;
@@ -1415,7 +1525,7 @@ function natureStrike(r, g, kind) {
     ev.v = [vx, g.terrain[vx]]; ev.erupt = NAT_ERUPT_MS;
     const top = Math.round(H * .14), T = g.terrain.slice(), raise = (cx, R, h) => { for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) { const u = Math.abs(x - cx) / R; if (u < 1) T[x] = Math.max(top, Math.round(T[x] - h * Math.pow(1 - u * u, 1.6))); } };
     // 용암 흐름: 칸마다 (땅 높이 + 용암 두께) 를 비교해서, 옆 칸보다 충분히 높으면(굳기 전 기울기 이상) 조금씩 흘려보내요. 위에서부터 차곡차곡 쌓이며 골짜기 쪽으로 퍼져요
-    const CS = NAT_LAVA_CELL, n = Math.ceil(W / CS), c0 = Math.floor(vx / CS), lo = Math.max(1, c0 - 220), hi = Math.min(n - 2, c0 + 220);
+    const CS = NAT_LAVA_CELL, n = Math.ceil(W / CS), c0 = Math.floor(vx / CS), lo = Math.max(1, c0 - 420), hi = Math.min(n - 2, c0 + 420);
     const hgt = new Float64Array(n), L = new Float64Array(n), mv = new Float64Array(n), arr = new Int32Array(n).fill(-1), rep = NAT_LAVA_REPOSE * CS;
     for (let c = 0; c < n; c++) { let m = Infinity; for (let x = c * CS; x < Math.min(W, c * CS + CS); x++) m = Math.min(m, T[x]); hgt[c] = -m; }
     for (let it = 0; it < NAT_LAVA_IT; it++) {
@@ -1862,7 +1972,8 @@ function fireKind(r, shooter, angle, power, kind) {
   const elFrags = [];
   const hp0 = g.players.map(q => q.hp);
   shells.forEach(s => { if (kind === 'teleport') { if (s.impact && !tele) tele = teleportTo(r, g, shooter, s); } else if (ELEMS.includes(kind)) { if (s.impact) el = elemHit(g, shooter, s, kind, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, elFrags); } else if (kind === 'pierce') { if (s.impact) drill(g, shooter, s, Math.round(s.path.length * 1000 / 60 / FMAP.SHOT_SPEED) + 300, s.mul || 1); } else if (kind === 'laser') { if (s.hit != null) g.players[s.hit].hp = g.mode === 'laser' ? 0 /* 레이저 모드: 한 방에 즉사 */ : Math.max(0, g.players[s.hit].hp - scaleDmg(g, shooter, s.hit, SHELL.laser.dmg + LASER_BONUS * (s.bounces | 0), 'laser')); }   /* 튕긴 만큼 세져요 */ else if (kind === 'gravity') { if (s.impact && !grav) grav = gravityWell(g, shooter, s.impact); } else if (kind === 'electro' || kind === 'grinder') { if (s.impact && !zone) zone = zoneRun(g, shooter, s.impact, s.vx, kind); } else if (s.impact) explode(g, shooter, s.impact, kind === 'bumper' ? 'bumper' + s.gen : kind === 'splitter' ? (s.sub ? 'splitter2' : 'splitter') : kind === 'burster' ? (s.sub ? 'burster2' : 'burster') : kind, Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[kind] || 1) * FMAP.SHOT_SPEED)) + 300, s.mul || 1); });
-  const swap = kind === 'swap' && !wet ? swapPlaces(r, g, shooter, shells, hp0) : null;   // 🔁 스왑: 피해를 입힌 탱크와 자리 바꾸기
+  const swap = kind === 'swap' && !wet ? swapPlaces(r, g, shooter, shells, hp0) : null;
+  const cosHit = g.cos ? cosShotHits(r, g, shooter, shells) : null;   // 🌌 위성 · 혜성 · 블랙홀   // 🔁 스왑: 피해를 입힌 탱크와 자리 바꾸기
   shells.push(...elFrags);   // 🔥 불꽃 파편 (화면에서 원래 포탄 경로 끝에서 이어서 튀어요)
   if (g.fires.length) startBurn(r);
 
@@ -1872,7 +1983,7 @@ function fireKind(r, shooter, angle, power, kind) {
     g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
   }
   const mo = kind === 'mortar' ? { far: Math.round(MORTAR_FAR / (g.players[shooter].mods.mortarGrow || 1)), over: g.players[shooter].mods.mortarOver || 0 } : null;   // 박격포: 화면에서 포탄이 달아오르는 기준 거리
-  return { type: 'shot', by: shooter, angle, kind, dud, wet, grav, zone, icpt, el, tele, mo, swap, beam: kind === 'laser' ? g.players[shooter].mods.beam : 1, lzr: kind === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: kind === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: kind === 'homing' && shells.length > 1, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
+  return { type: 'shot', cosHit, by: shooter, angle, kind, dud, wet, grav, zone, icpt, el, tele, mo, swap, beam: kind === 'laser' ? g.players[shooter].mods.beam : 1, lzr: kind === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: kind === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: kind === 'homing' && shells.length > 1, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
 }
 
 function join(ws, r, name, icon) {
@@ -2433,7 +2544,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'teamon' && !r.game && !r.bo && !r.sq && !r.solo && !r.ranked && ws.slot === host(r) && TEAMABLE.includes(r.mode)) {   // 방장이 팀전 켜기 / 끄기
       r.teamOn = !!m.on; toRoom(r, roomMsg(r)); pushList();
     } else if (r && m.type === 'mode' && !r.game && !r.bo && !r.sq && !r.solo && ws.slot === host(r)) {
-      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap'].includes(m.mode) ? m.mode : 'ffa';
+      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic'].includes(m.mode) ? m.mode : 'ffa';
       if (TWO_MODES.includes(nm) && count(r) > 2) return send(ws, { type: 'error', msg: TWO_MSG });
       const wasTeam = r.mode === 'team'; r.mode = nm;
       if (!TEAMABLE.includes(nm)) r.teamOn = false; else if (wasTeam) r.teamOn = true;   // 팀전에서 BO5 · 드래프트 · 카오스로 바꾸면 팀 구성을 그대로 이어가요
