@@ -99,6 +99,7 @@
         <button id="mchaos" role="tab" title="2턴마다 증강 선택 · 저주가 섞여 나와요"><span class="mi">🃏</span><span class="mt"><b>카오스</b><small>무작위 증강 · 저주</small></span></button>
         <button id="mdisaster" role="tab" title="3차례마다 자연재해 · 중앙 토네이도 · 지진 · 화산 분출 · 유성우 · 해일"><span class="mi">🌋</span><span class="mt"><b>자연재해</b><small>토네이도 · 지진 · 화산 · 해일</small></span></button>
         <button id="mapmode" role="tab" title="매 차례 행동력 +3 (최대 6) · 이동 1 · 사격 2 · 수리 2(차례당 1번) · 남은 행동력은 다음 차례로"><span class="mi">⚡</span><span class="mt"><b>행동력</b><small>아껴 두고 두 번 쏘기</small></span></button>
+        <button id="mglitch" role="tab" title="매 차례 무작위 탄 5개 중 2개를 골라 융합해서 쏴요 · 그 한 발만"><span class="mi">⚠️</span><span class="mt"><b>시스템:오류</b><small>탄 2개 융합 · 매 차례</small></span></button>
         <button id="mcosmic" role="tab" title="중력이 낮은 우주 · 2차례마다 블랙홀 · 운석 · 인공위성 · 혜성"><span class="mi">🌌</span><span class="mt"><b>코스믹</b><small>블랙홀 · 위성 · 혜성</small></span></button>
       </div></div>
       <div class="mg"><h4>🎉 이벤트</h4><div class="mgr">
@@ -184,6 +185,8 @@
   <div id="spec" hidden><button id="spl" aria-label="이전 플레이어">‹</button><div class="sc"><b>👀 관전 중</b><span id="sct">자동 시점</span></div><button id="spr" aria-label="다음 플레이어">›</button><button id="spa">🎥 자동</button><small>화면을 드래그하면 자유 시점 · 두 번 탭하면 자동으로</small></div>
   <div id="hb"><button class="setbtn" id="setg" title="설정" aria-label="설정">⚙️</button><button id="augbtn" title="내 증강 보기">🎒 증강 <span class="ac">0</span></button><button id="tbtn" hidden>🏆 대진표</button></div>
   <div id="augp" hidden></div>
+  <div id="fzbox" hidden><div class="fzh"><b class="fzt" data-t="⚠ SYSTEM:ERROR">⚠ SYSTEM:ERROR</b><span>탄 2개를 골라 융합하세요</span></div><div id="fzc"></div><div class="fzf"><span id="fzpv">두 장을 고르면 융합 결과가 보여요</span><button id="fzgo" disabled>융합</button></div></div>
+  <button id="fzchip" hidden></button>
   <div id="tour" hidden></div>
   <div id="aug" hidden><div id="aglow"></div>
     <div class="ahead"><div class="ah"><span>증강 선택</span></div><div id="atm"><svg viewBox="0 0 36 36"><circle class="tr" cx="18" cy="18" r="15"/><circle id="aring" class="rg" cx="18" cy="18" r="15" pathLength="100"/></svg><b id="aleft"></b></div></div>

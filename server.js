@@ -396,7 +396,7 @@ function apAct(r, i, act) {
 const iceList = g => (g.ice || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left }));
 const darkList = g => (g.dark || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
 const waterList = g => (g.water || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
-const turnMsg = g => (apGrant(g), { type: 'turn', cos: cosState(g), tleft: turnClock(g), ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apFixed: !!g.apFixed, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
+const turnMsg = g => (apGrant(g), fzGrant(g), { type: 'turn', glLeft: g.mode === 'glitch' ? GL_MAP_EVERY - (g.glN || 0) % GL_MAP_EVERY : null, fz: g.fz || null, cos: cosState(g), tleft: turnClock(g), ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apFixed: !!g.apFixed, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
 
 // ----- 튕김 링: 2~3개가 떠 있다가 2~5턴 뒤에 사라지고, 다른 자리에 새로 나타나요 -----
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
@@ -540,12 +540,13 @@ function newGame(r) {
   const terr = FMAP.terrain(map, r.slots.map((sl, i) => (sl ? xs[i] : null)).filter(v => v != null));
   r.game = {
     map, terrain: terr, walls: terr.walls || null, wind: rndWind(), winner: -1, mode: r.mode, team: teamRoom(r), winTeam: -1, fires: [], ice: [], water: [], tornado: [], dark: [], frozen: false, iceSeq: 0, waterSeq: 0, tornadoSeq: 0, darkSeq: 0,
-    players: SPAWN.map((sx, i) => ({ x: xs[i] ?? sx, hp: r.slots[i] ? 100 : 0, maxHp: 100, zero: r.mode === 'zero', charge: 0, mods: FAUG.calc([]), aug: [], lastHp: 100, lostFrac: 0, augTaken: 0, on: !!r.slots[i], team: r.slots[i] ? r.slots[i].team : 0, tank: r.slots[i] ? pickTank(r, i) : 'basic', name: r.slots[i] ? r.slots[i].name : '', icon: r.slots[i] ? r.slots[i].icon : '' })),
+    players: SPAWN.map((sx, i) => ({ x: xs[i] ?? sx, hp: r.slots[i] ? 100 : 0, maxHp: 100, zero: r.mode === 'zero', charge: 0, mods: FAUG.calc([]), aug: [], lastHp: 100, lostFrac: 0, augTaken: 0, on: !!r.slots[i], team: r.slots[i] ? r.slots[i].team : 0, tank: r.slots[i] ? (r.mode === 'glitch' ? 'basic' : pickTank(r, i)) : 'basic', name: r.slots[i] ? r.slots[i].name : '', icon: r.slots[i] ? r.slots[i].icon : '' })),
   };
   const g = r.game; Object.defineProperty(g, '_r', { value: r, writable: true, enumerable: false });   // ⏱ 차례 시계가 방을 알 수 있게 (직렬화에는 안 들어가요)
   if (r.wave) g.players.forEach((q, i) => { if (q.on && isBot(r, i)) { q.fragile = true; q.baseHp = q.hp = q.maxHp = q.lastHp = BOT_WAVE_HP; } });   // 웨이브 서바이벌: AI 는 한두 방이면 쓰러지는 약한 체력 (증강으로도 늘어나지 않아요)
   if (r.wave) { g.wv = { n: r.wave.n }; if (r.wave.carry) g.players.forEach((q, i) => { if (q.on && !isBot(r, i)) waveCarry(q, r.wave.carry); }); }   // 웨이브 서바이벌: 증강과 체력을 다음 웨이브로 이어가요
-  if (r.mode === 'zero') g.players.forEach(q => { if (q.on) { q.hp = q.maxHp = q.lastHp = 1; } });   // 제로 포인트: 모두 체력 1 → 무엇이든 맞으면 즉시 파괴
+  if (r.mode === 'zero') g.players.forEach(q => { if (q.on) { q.hp = q.maxHp = q.lastHp = 1; } });
+  if (r.mode === 'glitch') g.players.forEach(q => { if (q.on) { q.hp = q.maxHp = q.lastHp = GL_HP; } });   // ⚠ 시스템:오류: 체력 300   // 제로 포인트: 모두 체력 1 → 무엇이든 맞으면 즉시 파괴
   if (r.mode === 'squad' && r.squad) g.players.forEach((q, i) => { if (q.on && r.squad[i]) { q.sqAll = r.squad[i].slice(); q.res = r.squad[i].slice(1); } });   // 드래프트: 시작 탱크 말고 남은 예비 탱크들
   if (r.mode === 'bull') { g.bullRound = 1; g.bullTotal = g.players.map(() => 0); g.bullBest = g.players.map(() => Infinity); }   // 불스아이: 라운드마다 목표물까지의 거리를 더해요
   if (r.mode === 'bomb') { const on = g.players.map((q, i) => (q.on ? i : -1)).filter(i => i >= 0); g.bomb = { holder: on[Math.floor(Math.random() * on.length)], fuse: BOMB_FUSE }; g.bombHits = new Set(); g.bombSeq = 0; g.bombEv = null; }   // 폭탄 돌리기: 처음 폭탄은 무작위 한 명이 들고 시작해요
@@ -578,9 +579,9 @@ function newGame(r) {
 }
 
 function snapshot(r) {
-  const g = r.game;
+  const g = r.game; fzGrant(g);
   return {
-    type: 'state', tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, wv: g.wv || null, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, tleft: turnClock(g), fuelMax: fuelOf(g, g.turn),
+    type: 'state', glLeft: g.mode === 'glitch' ? GL_MAP_EVERY - (g.glN || 0) % GL_MAP_EVERY : null, fz: g.fz || null, tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, wv: g.wv || null, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, tleft: turnClock(g), fuelMax: fuelOf(g, g.turn),
     phase: g.phase, target: g.target, crate: crateOf(g), om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     team: !!g.team, teams: g.players.map(p => p.team),
@@ -1289,7 +1290,7 @@ function finishSwap(r, g) {
     const kind = g.swapPicks[i] && p.res.includes(g.swapPicks[i]) ? g.swapPicks[i] : p.res[Math.floor(Math.random() * p.res.length)];
     p.res = p.res.filter(k => k !== kind); p.tank = kind; done[i] = kind;
     p.aug = p.aug.filter(id => (FAUG.byId[id] || {}).tank === null);   // 공통 증강만 이어져요 (탱크 전용 증강은 사라져요)
-    p.mods = FAUG.calc(p.aug); p.maxHp = 100 + p.mods.hp; p.hp = p.maxHp; p.lastHp = p.hp; p.lostFrac = 0; p.augTaken = 0;   // 새 탱크는 체력을 가득 채우고 나와요
+    p.mods = FAUG.calc(p.aug, glAmp(g), p.glx); p.maxHp = baseHpOf(g) + p.mods.hp; p.hp = p.maxHp; p.lastHp = p.hp; p.lostFrac = 0; p.augTaken = 0;   // 새 탱크는 체력을 가득 채우고 나와요
     p.charge = kind === 'rail' ? p.mods.charge0 : 0; p.frz = 0; p.elem = 0; p.icN = 1; p.revived = false; p.revHp0 = 0;   // 피닉스는 새로 나올 때마다 부활 기회가 다시 생겨요
     p.turret = kind === 'intercept' ? { x: p.x, y: tankY(g, p) } : null; p.ticket = p.turret ? 1 : 0;
   });
@@ -1390,9 +1391,10 @@ function startAugment(r, g, who, why = 'start') {
   g.offers = g.players.map((p, i) => (ps.includes(i) ? (why === 'chaos' ? FAUG.chaosOffer(p.tank, p.aug, CHAOS_ALL_CURSE, CHAOS_CURSE_SLOT) : offerFor(g, p)) : []));
   g.pickers = ps.filter(i => g.offers[i].length);
   if (!g.pickers.length) return finishAugment(r, g);
+  g.glx = g.mode === 'glitch' ? g.offers.map(o => o.map(() => FAUG.glBug())) : null;   // 👾 시스템:오류: 카드마다 버그 효과
   const pickMs = r.tut ? TUT_MS : FAUG.PICK_MS;   // 튜토리얼 방은 고르는 시간이 길어요
   g.augTimer = setTimeout(() => finishAugment(r, g), pickMs + 800);   // 시간이 지나면 못 고른 사람은 랜덤
-  r.slots.forEach((sl, i) => sl && send(sl.ws, { type: 'augment', offers: g.offers[i], lvs: g.offers[i].map(id => FAUG.levelOf((g.players[i] || {}).aug, id) + 1), left: pickMs, why, round: g.chaosRound || 0, n: g.pickers.length, who: g.pickers }));
+  r.slots.forEach((sl, i) => sl && send(sl.ws, { type: 'augment', glx: g.glx ? g.glx[i] : null, offers: g.offers[i], lvs: g.offers[i].map(id => FAUG.levelOf((g.players[i] || {}).aug, id) + 1), left: pickMs, why, round: g.chaosRound || 0, n: g.pickers.length, who: g.pickers }));
   BOT.augment(r, g);   // AI 는 알아서 골라요
 }
 // ===== 미러전 드래프트: 모두가 같은 후보 카드를 보고 번갈아 한 장씩 가져가요 =====
@@ -1452,26 +1454,46 @@ function startMid(r, g) {
   startAugment(r, g, ps, 'hit');
   return true;
 }
-function applyAug(p, id) {   // 증강 하나를 붙이고 능력치·체력을 다시 계산해요 (고른 증강 · 카오스 강제 증강 공용)
-  p.aug.push(id);
-  const before = p.mods.hp; p.mods = FAUG.calc(p.aug);
+function applyAug(p, id, g, bug) {   // 증강 하나를 붙이고 능력치·체력을 다시 계산해요 (고른 증강 · 카오스 강제 증강 공용) · bug: 👾 시스템:오류의 버그 효과
+  p.aug.push(id); if (bug) (p.glx = p.glx || []).push(bug);
+  const before = p.mods.hp; p.mods = FAUG.calc(p.aug, glAmp(g), p.glx);
   if (p.tank === 'rail') p.charge = Math.max(p.charge || 0, p.mods.charge0);   // 예열 코일: 바로 충전 1단계
   if (p.tank === 'intercept') p.ticket = p.turret ? 1 : 0;
   if (p.zero) { p.lastHp = p.hp; return; }   // 제로 포인트: 체력은 언제나 1
   if (p.fragile) { p.lastHp = p.hp; return; }   // 웨이브 AI: 체력 증강이 있어도 약한 체력 그대로
-  p.maxHp = p.revived ? Math.max(1, PHX_REVIVE_HP + p.mods.hp - (p.revHp0 || 0)) : 100 + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.mods.hp - before)));   // 부활한 피닉스: 50 + 부활 뒤에 늘어난 체력 증강 (그대로 적용)   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
-  const heal = FAUG.modsAt(id, FAUG.levelOf(p.aug, id)).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
-  if (heal) p.hp = Math.min(p.maxHp, p.hp + heal);                            // 응급 수리: 즉시 회복
+  p.maxHp = p.revived ? Math.max(1, PHX_REVIVE_HP + p.mods.hp - (p.revHp0 || 0)) : baseHpOf(g) + p.mods.hp; p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.mods.hp - before)));   // 부활한 피닉스: 50 + 부활 뒤에 늘어난 체력 증강 (그대로 적용)   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
+  const heal = (FAUG.amp(FAUG.modsAt(id, FAUG.levelOf(p.aug, id)), glAmp(g)) || {}).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
+  if (heal || (bug && bug.heal)) p.hp = Math.min(p.maxHp, p.hp + heal + (bug && bug.heal || 0));                            // 응급 수리: 즉시 회복
   p.lastHp = p.hp;                                                           // 증강으로 바뀐 체력은 '피해'로 세지 않아요
 }
 // 카오스 서든데스: 턴이 넘어갈 때마다 세다가 CHAOS_EVERY 번째마다 살아 있는 모두가 증강을 골라요 (저주 섞인 선택지)
 // ===== 🌋 자연재해 모드 =====
 function natureTick(r, g) {
+  if (g.mode === 'glitch' && g.winner === -1) return glitchMapTick(r, g);   // ⚠ 시스템:오류: 몇 차례마다 맵이 지지직 바뀌어요
   if (g.mode === 'cosmic' && g.winner === -1) return cosmicTick(r, g);   // 🌌 코스믹 모드 이벤트
   if (g.mode !== 'disaster' || g.winner !== -1) return false;
   g.natN = (g.natN || 0) + 1;
   if (g.natN % NAT_EVERY) return false;
   natureStrike(r, g);
+  return true;
+}
+// ⚠ 시스템:오류: GL_MAP_EVERY 차례마다 맵이 다른 맵으로 바뀌어요 (탱크는 같은 x 에서 새 땅 위로 · 장판들은 새 땅 높이로 옮겨요 · 웅덩이는 사라져요)
+const GL_MAP_EVERY = 4, GL_MAP_MS = 2600;
+function glitchMapTick(r, g) {
+  g.glN = (g.glN || 0) + 1;
+  if (g.glN % GL_MAP_EVERY) return false;
+  const pool = Array.from({ length: FMAP.PUBLIC }, (_, k) => k).filter(k => k !== g.map), map = pool[Math.floor(Math.random() * pool.length)];
+  const live = g.players.filter(q => q.on && q.hp > 0), terr = FMAP.terrain(map, live.map(q => q.x));
+  g.map = map; g.terrain = terr; g.walls = terr.walls || null;
+  const yAt = x => terr[Math.max(0, Math.min(W - 1, Math.round(x)))];
+  (g.fires || []).forEach(f => { f.y = yAt(f.x); }); (g.ice || []).forEach(f => { f.y = yAt(f.x); }); (g.water || []).forEach(f => { f.y = yAt(f.x); });
+  (g.dark || []).forEach(f => { f.y = yAt(f.x) - Math.round(f.r * SHADOW_LIFT); }); (g.tornado || []).forEach(f => { f.y = yAt(f.x); });
+  g.players.forEach(q => { if (q.turret) q.turret = { x: q.turret.x, y: yAt(q.turret.x) }; });
+  g.pools = [];
+  const ev = { k: 'glitchmap', n: ++g.natRound || (g.natRound = 1), map, terr: terr.slice(), ms: GL_MAP_MS };
+  g.busy = true; clearTimeout(g.natTimer);
+  toRoom(r, { type: 'nature', ev, gid: g.gid });
+  g.natTimer = setTimeout(() => natureDone(r, g), ev.ms);
   return true;
 }
 function natureStrike(r, g, kind) {
@@ -1628,7 +1650,7 @@ function finishAugment(r, g) {
     if (!p.on || p.hp <= 0) return;
     const id = g.picks[i] || g.offers[i][Math.floor(Math.random() * g.offers[i].length)];
     if (!id) return;
-    g.picks[i] = id; applyAug(p, id);
+    g.picks[i] = id; applyAug(p, id, g, g.glx && g.glx[i] ? g.glx[i][g.offers[i].indexOf(id)] : null);
     if (mid) p.augTaken++;
   });
   g.phase = 'play'; endBusy(g);
@@ -1644,7 +1666,7 @@ function finishAugment(r, g) {
 
 const ZERO_BAN = FAUG.POOL.filter(a => ZERO_NO.some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);
 const BOMB_BAN = FAUG.POOL.filter(a => ['hp', 'heal', 'taken', 'drain', 'dmg', 'kindDmg'].some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);   // 폭탄 돌리기: 피해가 없어서 의미 없는 증강은 빼요
-const offerFor = (g, p) => FAUG.offer(p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile, g.mode === 'disaster');   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
+const offerFor = (g, p) => FAUG.offer(g.mode === 'glitch' ? '-' : p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile, g.mode === 'disaster');   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
 const tp_isIcpt = (g, i) => g.players[i] && g.players[i].tank === 'intercept' && g.players[i].hp > 0;
 function advance(r, from) {   // 다음 차례로 넘겨요
   const g = r.game;
@@ -1916,7 +1938,114 @@ function zoneRun(g, shooter, impact, vx, kind) {
   return { kind, dir, ms: n * ZONE_STEP, step: ZONE_STEP, r: GRIND_R, path, hits };
 }
 
+// ===== ⚠ 시스템:오류 모드: 매 차례 무작위 탄 5개 중 2개를 골라 융합해서 그 한 발만 쏴요 =====
+// 융합 규칙: 비행이 특별한 탄(레이저·범퍼·분열·파열·집속·관통·유도·스나이퍼)이 '궤도'를 맡고, 나머지 탄은 착탄할 때 '효과'를 더해요 (둘 다 평범하면 센 쪽이 궤도)
+// 효과 탄의 피해는 FZ_PAY 배 (여러 발로 쪼개지는 궤도는 더 줄여요) · 불길·얼음·물·어둠·흡혈·가시·스왑 같은 특수 효과는 그대로
+const FZ_POOL = ['incendiary', 'cluster', 'homing', 'heavy', 'pierce', 'laser', 'bumper', 'sniper', 'gravity', 'electro', 'grinder', 'frost', 'vampire', 'water', 'explosive', 'mortar', 'shadow', 'splitter', 'burster', 'cactus', 'swap'];
+const FZ_FLY = ['laser', 'bumper', 'splitter', 'burster', 'cluster', 'pierce', 'homing', 'sniper'];   // 앞일수록 궤도를 맡아요
+const FZ_PATH = ['pierce', 'homing', 'sniper'];   // 집속탄과 합치면 이 궤도로 여러 발이 나가요
+const FZ_N = 5, FZ_PAY = .6, FZ_PAY_MAX = 4;
+const GL_HP = 300;   // ⚠ 시스템:오류: 모두 체력 300 · 증강 수치는 FAUG.GL_AMP 배
+const fzDmg = k => (SHELL[k === 'bumper' ? 'bumper0' : k] || SHELL.basic).dmg;
+function glAmp(g) { return g && g.mode === 'glitch' ? FAUG.GL_AMP : 1; }
+function baseHpOf(g) { return g && g.mode === 'glitch' ? GL_HP : 100; }
+function fzPlan(a, b) {
+  const ia = FZ_FLY.indexOf(a), ib = FZ_FLY.indexOf(b);
+  let car;
+  if (ia < 0 && ib < 0) car = fzDmg(a) >= fzDmg(b) ? a : b;
+  else if (ia < 0) car = b; else if (ib < 0) car = a; else car = ia <= ib ? a : b;
+  const pay = car === a ? b : a;
+  const path = car === 'cluster' && FZ_PATH.includes(pay) ? pay : null;   // 집속 + 유도 → 유도탄 여러 발
+  return { car, pay, path, fly: path || car };   // fly: AI 가 조준할 때 흉내 낼 탄
+}
+function fzBotPick(offer) {   // AI: 피해가 큰 조합을 골라요
+  let best = null, bs = -1;
+  for (let i = 0; i < offer.length; i++) for (let j = i + 1; j < offer.length; j++) { const sc = fzDmg(offer[i]) + fzDmg(offer[j]) * FZ_PAY + Math.random() * 12; if (sc > bs) { bs = sc; best = [offer[i], offer[j]]; } }
+  return best;
+}
+function fzGrant(g) {   // 새 차례가 시작되면 한 번: 융합 후보 5개
+  if (!g || g.mode !== 'glitch' || g.phase !== 'play' || g.winner !== -1) return;
+  const key = (g.turnSeq | 0) + ':' + g.turn;
+  if (g.fz && g.fz.key === key) return;
+  const pool = FZ_POOL.slice(), offer = [];
+  while (offer.length < FZ_N && pool.length) offer.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  g.fz = { key, by: g.turn, offer, pick: null, used: false };
+  const r = g._r; if (r && isBot(r, g.turn)) fzSet(g, g.turn, fzBotPick(offer));
+}
+function fzSet(g, i, pick) {
+  const f = g.fz, p = g.players[i];
+  if (!f || f.by !== i || f.used || !Array.isArray(pick) || pick.length !== 2 || pick[0] === pick[1] || !pick.every(k => f.offer.includes(k))) return false;
+  f.pick = pick.slice(); const pl = fzPlan(pick[0], pick[1]); f.car = pl.car; f.pay = pl.pay; p.fzFly = pl.fly;
+  return true;
+}
+function fuseMsg(r, i, pick) {   // 사람이 두 장을 골랐어요
+  const g = r.game; if (!g || g.mode !== 'glitch' || g.phase !== 'play' || g.busy || g.turn !== i || g.winner !== -1) return;
+  if (fzSet(g, i, pick)) toRoom(r, { type: 'fz', fz: g.fz });
+}
+function fireFuse(r, shooter, angle, power) {
+  const g = r.game, P = g.players[shooter], f = g.fz, { car, pay, path } = fzPlan(f.pick[0], f.pick[1]);
+  f.used = true; P.fzFly = null;
+  const wet = (inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud));
+  const delayOf = s => Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[car] || 1) * FMAP.SHOT_SPEED)) + 300;
+  let shells, dud = false, grav = null, zone = null;
+  if (wet) {
+    const s = flight(g, shooter, angle, power, 'basic');
+    s.path = s.path.slice(0, Math.max(3, Math.floor(s.path.length * (.35 + Math.random() * .4)))); s.impact = null; s.dudShell = true; shells = [s]; dud = true;
+  } else if (car === 'laser') { const s = laserFlight(g, shooter, angle); if (!s.impact) s.impact = s.path[s.path.length - 1].slice(); shells = [s]; }   // 레이저 궤도: 못 맞혀도 마지막에 닿은 곳에서 효과가 터져요
+  else if (car === 'bumper') shells = bumperFlight(g, shooter, angle, power);
+  else if (car === 'splitter') shells = splitFlight(g, shooter, angle, power);
+  else if (car === 'burster') shells = splitFlight(g, shooter, angle, power, BURST_CFG);
+  else if (car === 'cluster') shells = Array.from({ length: Math.round(CLUSTER_N * P.mods.shells) }, (_, k) => flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), path || 'cluster', false, path === 'homing' ? k % 2 : 0));
+  else shells = [flight(g, shooter, angle, power, car)];
+  if (path) shells.forEach(s => { s.small = true; });
+  if (shells.length === 1 && shells[0].fizzled) dud = true;
+  const icpt = wet ? [] : intercepts(g, shooter, shells), hp0 = g.players.map(q => q.hp), frags = [];
+  const hitters = shells.filter(s => s.impact).sort((a, b) => (a.small ? 1 : 0) - (b.small ? 1 : 0)).slice(0, FZ_PAY_MAX);
+  const pm = FZ_PAY / Math.sqrt(Math.max(1, Math.min(shells.filter(s => s.impact).length, FZ_PAY_MAX)));
+  const fragOut = (s, n, kind, spread, mul) => {   // 착탄 자리에서 작은 파편이 양옆으로 튀어 터져요 (집속·범퍼·분열 효과)
+    const [ix, iy] = s.impact, cl = x => Math.max(20, Math.min(W - 21, Math.round(x)));
+    for (let k = 0; k < n; k++) {
+      const dir = (k % 2 ? 1 : -1) * (1 + Math.floor(k / 2)) * spread / Math.ceil(n / 2), tx = cl(ix + dir + (Math.random() - .5) * 30), ty = g.terrain[tx], m = 22 + Math.round(Math.abs(dir) / 12), fp = s.path.slice();
+      for (let j = 1; j <= m; j++) { const u = j / m; fp.push([ix + (tx - ix) * u, iy + (ty - iy) * u - Math.sin(u * Math.PI) * (50 + Math.abs(dir) * .25)]); }
+      const fs = { path: fp, impact: [tx, ty], frag: true, small: true };
+      explode(g, shooter, fs.impact, kind, delayOf(fs), mul); frags.push(fs);
+    }
+  };
+  const payload = s => {   // 효과 탄: 착탄 자리에서 그 탄의 특성이 함께 터져요
+    const d = delayOf(s), m = (s.mul || 1) * pm;
+    if (pay === 'pierce') drill(g, shooter, s, d, m);
+    else if (pay === 'gravity') { if (!grav) grav = gravityWell(g, shooter, s.impact); }
+    else if (pay === 'electro' || pay === 'grinder') { if (!zone) zone = zoneRun(g, shooter, s.impact, s.vx || 0, pay); }
+    else if (pay === 'cluster') fragOut(s, 5, 'cluster', 260, 1);
+    else if (pay === 'bumper') { explode(g, shooter, s.impact, 'bumper1', d, m); fragOut(s, 2, 'bumper2', 160, 1); }
+    else if (pay === 'splitter') { explode(g, shooter, s.impact, 'splitter', d, m); fragOut(s, 4, 'splitter2', 220, 1); }
+    else explode(g, shooter, s.impact, pay, d, m);   // 소이·냉각·물·어둠·흡혈·가시·박격포·광폭·고폭·스왑·유도·스나이퍼·레이저·파열
+  };
+  if (!wet) shells.forEach(s => {
+    if (!s.impact) return;
+    const d = delayOf(s), m = s.mul || 1;
+    if (car === 'laser') { if (s.hit != null) g.players[s.hit].hp = Math.max(0, g.players[s.hit].hp - scaleDmg(g, shooter, s.hit, SHELL.laser.dmg + LASER_BONUS * (s.bounces | 0), 'laser')); }
+    else if (car === 'pierce') drill(g, shooter, s, d, m);
+    else if (car === 'bumper') explode(g, shooter, s.impact, 'bumper' + (s.gen | 0), d, m);
+    else if (car === 'splitter') explode(g, shooter, s.impact, s.sub ? 'splitter2' : 'splitter', d, m);
+    else if (car === 'burster') explode(g, shooter, s.impact, s.sub ? 'burster2' : 'burster', d, m);
+    else if (car === 'gravity') { if (!grav) grav = gravityWell(g, shooter, s.impact); }
+    else if (car === 'electro' || car === 'grinder') { if (!zone) zone = zoneRun(g, shooter, s.impact, s.vx || 0, car); }
+    else explode(g, shooter, s.impact, path ? 'cluster' : car, d, m);
+    if (hitters.includes(s)) payload(s);
+  });
+  const swap = !wet && (car === 'swap' || pay === 'swap') ? swapPlaces(r, g, shooter, shells, hp0) : null;
+  const cosHit = g.cos ? cosShotHits(r, g, shooter, shells) : null;
+  shells.push(...frags);
+  if (g.fires.length) startBurn(r);
+  const vis = path || car, drillOn = car === 'pierce' || pay === 'pierce';
+  const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / ((SLOW_ANIM[vis] || (vis === 'sniper' ? SNIPER_ANIM : 1)) * FMAP.SHOT_SPEED) + 2000 + (drillOn ? DRILL_MS : 0) + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
+  if (!checkEnd(r, ms - 2000)) { g.busy = true; g.busyTimer = setTimeout(() => resolveShot(r, g), ms); }
+  const mo = car === 'mortar' || pay === 'mortar' ? { far: Math.round(MORTAR_FAR / (P.mods.mortarGrow || 1)), over: P.mods.mortarOver || 0 } : null;
+  return { type: 'shot', cosHit, by: shooter, angle, kind: vis, fz: f.pick.slice(), car, pay, dud, wet, grav, zone, icpt, el: null, tele: null, mo, swap, beam: car === 'laser' ? P.mods.beam : 1, lzr: car === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: car === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: false, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
+}
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
+  if (r.game.mode === 'glitch' && r.game.fz && r.game.fz.pick && !r.game.fz.used && r.game.fz.by === shooter) return fireFuse(r, shooter, angle, power);   // ⚠ 시스템:오류: 융합탄
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
   if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
   if (r.game.players[shooter].tank === 'phoenix') return fireKind(r, shooter, angle, power, r.game.players[shooter].revived ? 'incendiary' : 'basic');   // 피닉스: 부활 전 기본탄 → 부활 뒤 화염탄
@@ -2231,10 +2360,11 @@ function doFire(r, i, angle, power, useSup, auto) {
   if (!auto) g.players[i].afk = 0;   // ⏱ 직접 쏘면 자리 비움 기록이 지워져요
   const sup = !!(useSup && g.players[i].sup);   // 보급탄을 쓰기로 했고 실제로 갖고 있을 때
   if (g.mode === 'ap' && (g.players[i].ap || 0) < AP_SHOT) return false;   // ⚡ 사격은 행동력 2
-  if (g.players[i].tank === 'rail' && (g.players[i].charge || 0) < 1 && !sup) return false;   // 레일건은 최소 1번 충전해야 발사할 수 있어요
+  if (g.mode === 'glitch' && !useSup) { fzGrant(g); if (!g.fz || !g.fz.pick) { if (!auto && !isBot(r, i)) return false; fzSet(g, i, fzBotPick(g.fz.offer)); } }   // ⚠ 시스템:오류: 두 장을 골라야 쏠 수 있어요
+  if (g.players[i].tank === 'rail' && (g.players[i].charge || 0) < 1 && !sup && g.mode !== 'glitch') return false;   // 레일건은 최소 1번 충전해야 발사할 수 있어요
   if (g.mode === 'bomb') g.bombHits = new Set();   // 폭탄 돌리기: 이번 발사로 맞은 탱크만 세요 (불길 같은 지난 효과는 빼요)
   if (g.mode === 'ap') g.players[i].ap -= AP_SHOT;
-  const railAim = g.players[i].tank === 'rail' || g.players[i].tank === 'plasma' || g.players[i].tank === 'echo' || g.players[i].tank === 'escalation';   // 레일건·플라즈마는 수평 아래로도 조준 가능
+  const railAim = g.mode !== 'glitch' && (g.players[i].tank === 'rail' || g.players[i].tank === 'plasma' || g.players[i].tank === 'echo' || g.players[i].tank === 'escalation');   // 레일건·플라즈마는 수평 아래로도 조준 가능
   const pm = g.players[i].mods;
   let ang = Math.min(railAim ? 180 - RAIL_AIM_MIN : 180, Math.max(railAim ? RAIL_AIM_MIN : 0, +angle || 0)), pw = Math.min(100, Math.max(10, +power || 10));
   if (pm.hiAngle) ang = Math.min(110, Math.max(70, ang));                                   // 저주 '강제 고각': 70°~110°
@@ -2544,7 +2674,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'teamon' && !r.game && !r.bo && !r.sq && !r.solo && !r.ranked && ws.slot === host(r) && TEAMABLE.includes(r.mode)) {   // 방장이 팀전 켜기 / 끄기
       r.teamOn = !!m.on; toRoom(r, roomMsg(r)); pushList();
     } else if (r && m.type === 'mode' && !r.game && !r.bo && !r.sq && !r.solo && ws.slot === host(r)) {
-      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic'].includes(m.mode) ? m.mode : 'ffa';
+      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch'].includes(m.mode) ? m.mode : 'ffa';
       if (TWO_MODES.includes(nm) && count(r) > 2) return send(ws, { type: 'error', msg: TWO_MSG });
       const wasTeam = r.mode === 'team'; r.mode = nm;
       if (!TEAMABLE.includes(nm)) r.teamOn = false; else if (wasTeam) r.teamOn = true;   // 팀전에서 BO5 · 드래프트 · 카오스로 바꾸면 팀 구성을 그대로 이어가요
@@ -2613,6 +2743,8 @@ wss.on('connection', (ws, req) => {
       if (p && (p.tank === 'element' || p.tank === 'splitter') && p.hp > 0) { const n = p.tank === 'splitter' ? 2 : 4; p.elem = ((m.e | 0) % n + n) % n; toRoom(r, { type: 'elem', i: ws.slot, e: p.elem }); }   // 분열탄도 같은 메시지로 모드(0 분열 · 1 파열)를 바꿔요
     } else if (r && m.type === 'fire') {
       doFire(r, ws.slot, m.angle, m.power, !!m.sup);
+    } else if (r && m.type === 'fuse') {   // ⚠ 시스템:오류: 융합할 두 장
+      fuseMsg(r, ws.slot, m.pick);
     } else if (r && m.type === 'ap') {
       apAct(r, ws.slot, m.act);
     }

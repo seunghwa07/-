@@ -558,21 +558,51 @@
     if (x.poolDud !== undefined) out.push(x.poolDud === 0 ? '해일 웅덩이 속 불발 없음' : `해일 웅덩이 속 불발 확률 ×${n2(x.poolDud)}`);
     return out;
   }
-  function describe(id, L) {
+
+  // ⚠ 시스템:오류 모드: 증강 수치가 GL_AMP 배로 폭주해요 (곱셈 능력치는 1에서 벗어난 만큼 ×GL_AMP · 덧셈 능력치는 값 ×GL_AMP)
+  const GL_AMP = 6;
+  const AMP_MUL = new Set(['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'grav', 'hitr', 'scope', 'fireMs', 'spread', 'dud', 'arc', 'fall', 'push', 'mound', 'mortarGrow', 'natTaken', 'poolDud', 'size', 'windx', 'vmul', 'icptR']);
+  const AMP_KEEP = new Set(['dual', 'split', 'charge0']);   // 개수·단계 같은 값은 그대로
+  const AMP_LOW = new Set(['taken', 'dud', 'fall', 'poolDud', 'natTaken', 'size', 'windx']);   // 낮을수록 좋은 능력치
+  const AMP_MIN = { taken: .25, dud: 0, fall: 0, poolDud: 0 };
+  function amp(x, A) {
+    if (!x || !A || A === 1) return x;
+    const o = {}, mul = (k, v) => Math.min(4, Math.max(AMP_MIN[k] ?? .1, 1 + (v - 1) * A));   // 폭주해도 한 증강당 ×4 까지
+    Object.entries(x).forEach(([k, v]) => {
+      const bad = typeof v === 'number' && (AMP_MUL.has(k) ? (AMP_LOW.has(k) ? v > 1 : v < 1) : v < 0);   // 단점(받는 피해 ↑ · 체력 − 등)은 폭주시키지 않아요
+      if (typeof v === 'number' && !AMP_KEEP.has(k) && !bad) o[k] = AMP_MUL.has(k) ? mul(k, v) : (Number.isInteger(v) ? Math.round(v * A) : v * A);
+      else if (v && typeof v === 'object') { o[k] = {}; Object.entries(v).forEach(([kk, vv]) => { o[k][kk] = typeof vv === 'number' ? mul(kk, vv) : vv; }); }
+      else o[k] = v;
+    });
+    return o;
+  }
+
+  // 👾 버그 효과: 시스템:오류 모드에서 증강 카드마다 엉뚱한 능력치가 하나 더 붙어요 (수치도 매번 제멋대로)
+  const GL_BUGS = [
+    () => ({ dmg: 1.3 + Math.random() * .5 }), () => ({ hp: 60 + 10 * Math.floor(Math.random() * 10) }), () => ({ taken: .55 + Math.random() * .2 }),
+    () => ({ rad: 1.4 + Math.random() * .6 }), () => ({ fuel: 1.8 + Math.random() * 1.2 }), () => ({ area: 1.5 + Math.random() * .8 }),
+    () => ({ turns: 2 + Math.floor(Math.random() * 2) }), () => ({ shells: 1.5 + Math.random() * .5 }), () => ({ bounce: 2 + Math.floor(Math.random() * 3) }),
+    () => ({ heal: 80 + 10 * Math.floor(Math.random() * 8) }), () => ({ hitr: 1.5 + Math.random() * .5 }), () => ({ fireMs: 1.6 + Math.random() * .8 }),
+  ];
+  const r2b = v => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
+  function glBug() { const x = GL_BUGS[Math.floor(Math.random() * GL_BUGS.length)](); Object.keys(x).forEach(k => { x[k] = r2b(x[k]); }); return x; }
+  const describeMods = x => parts({ tank: null }, x).join(' · ');
+  function describe(id, L, A = 1) {
     const a = typeof id === 'string' ? byId[id] : id; if (!a) return '';
     if (a.curse) return a.desc || '';
     L = Math.max(1, Math.min(LV_MAX, L | 0 || 1));
-    const out = parts(a, baseModsAt(a, L)), b = L >= LV_MAX ? bonusOf(a) : null;
+    const out = parts(a, amp(baseModsAt(a, L), A)), b = L >= LV_MAX ? amp(bonusOf(a), A) : null;
     if (b) parts(a, b).forEach((t, k) => out.push('✨ ' + (k ? '' : 'MAX 보너스: ') + t));   // 보너스 줄은 ✨ 로 시작해요 (카드가 금색으로 칠해요)
     return out.join(' · ') || a.desc || '';
   }
 
-  function calc(ids) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
+  function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
     const m = { swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
-    Object.entries(cnt).forEach(([id, n]) => {
-      const a = byId[id]; if (!a) return;
-      const x = modsAt(a, Math.min(n, maxLv(a)));
+    const xs = [];
+    Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a))), A)); });
+    (extras || []).forEach(x => x && xs.push(x));   // 👾 버그 효과
+    xs.forEach(x => {
       m.hp += x.hp || 0; m.dmg *= x.dmg || 1; m.taken *= x.taken || 1; m.fuel *= x.fuel || 1;
       m.shells *= x.shells || 1; m.bounce += x.bounce || 0; m.beam *= x.beam || 1; m.area *= x.area || 1; m.dual = Math.max(m.dual, x.dual === true ? 2 : x.dual || 0);
       m.missiles += x.missiles || 0; m.drills = m.drills || !!x.drills; m.split = Math.max(m.split, x.split || 2); m.jumbo = m.jumbo || !!x.jumbo;
@@ -586,6 +616,7 @@
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
+    if (A !== 1 || (extras && extras.length)) m.taken = Math.max(.3, m.taken);   // 폭주해도 무적은 안 돼요 (받는 피해 최소 ×0.3)
     return m;
   }
 
@@ -645,7 +676,7 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe };
+  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);
