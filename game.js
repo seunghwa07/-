@@ -606,7 +606,7 @@ function apply(m) {
   if (m.fires) { const now = performance.now(); m.fires.forEach(f => { f.at = now; }); }   // 남은 시간을 화면에서 줄여가요
   if (m.type === 'room') { cancelAnimationFrame(chaosRaf); chaosT.forEach(clearTimeout); $('chaos').hidden = true; }
   if (m.type === 'room') { closeBoPick(); iceSeen.clear(); fresh = true; curGid = null; tourSt = null; closeTour(); champT.forEach(clearTimeout); $('champ').hidden = true; show('room'); renderRoom(); return; }
-  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; natFx = null; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
+  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; natFx = null; natZ = 1; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
   show('game');
   if (m.phase === 'order') { const n = performance.now(); m.goAt = n + m.orderGo; m.endAt = n + m.orderLeft; }
   m.tEnd = m.tleft != null ? performance.now() + m.tleft : 0;
@@ -1313,6 +1313,8 @@ const cam = { x: 0, y: 0, snap: true };
 // 순서 정하기 시작 연출: 목표물과 내 탱크가 함께 보이게 축소 → 내 탱크로 부드럽게 확대
 const ZM_HOLD = 3700, ZM_EASE = 1300;   // 축소 유지(ms, 로딩 화면 포함) / 확대에 걸리는 시간(ms)
 const zm = { on: false, t0: 0, z: 1, e: 1 };
+let natZ = 1;   // 🌋 자연재해 중 맵 전체가 보이게 축소하는 배율 (1 = 평소, 작을수록 멀리서 봐요)
+const natZoomMin = () => Math.min(1, VW / W, VH / H);   // 월드 전체가 한 화면에 들어오는 배율
 let VX0 = 0, VX1 = VW, VY0 = 0, VY1 = VH;   // 이번 프레임에 실제로 보이는 월드 범위 (축소하면 VW×VH보다 넓어요)
 const easeIO = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 function zoomMin() {   // 내 탱크와 목표물이 모두 들어오는 배율
@@ -5914,10 +5916,11 @@ function openSquad(m) {
   const col = pc(me >= 0 ? me : 0);
   $('bpg').innerHTML = TANKS.filter(([k]) => m.kinds.includes(k)).map(([k, n]) => `<button data-k="${k}" style="--c:${TANKC[k] || '#fff'}">${tankSvg(60, 41, TANKC[k] || col, k)}<span>${esc(n)}</span></button>`).join('');
   drawTanks($('bpg')); bindHover();
-  $('bpg').querySelectorAll('button').forEach(b => { b.onclick = () => {
+  $('bpg').querySelectorAll('button').forEach(b => { tapBind(b, () => {
+    if (!boP || boP.stage !== 'squad') return;
     const k = b.dataset.k, at = boP.sel.indexOf(k);
     if (at >= 0) boP.sel.splice(at, 1); else if (boP.sel.length < boP.max) boP.sel.push(k); else boP.sel.splice(boP.max - 1, 1, k);   // 가득 찼으면 마지막 칸을 바꿔요
-    boP.sent = false; paintSq(); }; });
+    boP.sent = false; paintSq(); }); });
   $('bpok').hidden = false; $('bpok').onclick = () => { if (!boP || boP.sel.length < boP.min) return; sendMsg({ type: 'sqset', kinds: boP.sel }); boP.sent = true; paintSq(); };
   $('bop').hidden = false; paintSq(); bopTimer();
 }
@@ -5932,7 +5935,7 @@ function openSwap(m) {
   $('bpg').style.gridTemplateColumns = `repeat(${Math.min(3, m.options.length)},minmax(0,200px))`; $('bpg').style.justifyContent = 'center';
   $('bpg').innerHTML = TANKS.filter(([k]) => m.options.includes(k)).map(([k, n]) => `<button data-k="${k}" style="--c:${TANKC[k] || '#fff'}">${tankSvg(110, 76, TANKC[k] || col, k)}<span>${esc(n)}</span></button>`).join('');
   drawTanks($('bpg')); bindHover();
-  $('bpg').querySelectorAll('button').forEach(b => { b.onclick = () => { if (boP.mine) return; boP.mine = b.dataset.k; sendMsg({ type: 'sqswap', kind: b.dataset.k }); paintSq(); }; });
+  $('bpg').querySelectorAll('button').forEach(b => { tapBind(b, () => { if (!boP || boP.stage !== 'swap' || boP.mine) return; boP.mine = b.dataset.k; sendMsg({ type: 'sqswap', kind: b.dataset.k }); paintSq(); }); });
   $('bop').hidden = false; paintSq(); bopTimer();
 }
 function paintSq() {
@@ -5970,7 +5973,20 @@ function paintSide() {   // 오른쪽 패널: 고른(또는 마우스를 올린)
   $('bpsv').innerHTML = h; drawTanks($('bpsv'));
   $('bpsv').querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { boP.sel.splice(+b.dataset.rm, 1); boP.sent = false; paintSq(); }; });
 }
-function bindHover() { $('bpg').querySelectorAll('button').forEach(b => { b.onmouseenter = () => { if (!boP) return; boP.hov = b.dataset.k; paintSide(); }; b.onmouseleave = () => { if (!boP) return; boP.hov = null; paintSide(); }; }); }
+function bindHover() {   // 마우스를 올리면 미리보기 (터치는 제외: 터치에서 hover 때문에 화면이 바뀌면 iOS 가 첫 탭의 클릭을 무시해요)
+  $('bpg').querySelectorAll('button').forEach(b => {
+    b.onpointerenter = e => { if (e.pointerType !== 'mouse' || !boP) return; boP.hov = b.dataset.k; paintSide(); };
+    b.onpointerleave = e => { if (e.pointerType !== 'mouse' || !boP) return; boP.hov = null; paintSide(); };
+  });
+}
+function tapBind(b, fn) {   // 탱크 칸 누르기: 마우스는 click · 터치는 손을 뗄 때 바로 (끌기/스크롤 처리나 iOS 때문에 click 이 사라져도 눌려요) · 두 번 실행되지 않게 막아요
+  let d = null, last = 0;
+  const go = () => { const n = performance.now(); if (n - last < 500) return; last = n; fn(); };
+  b.onclick = go;
+  b.onpointerdown = e => { d = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, id: e.pointerId }; };
+  b.onpointerup = e => { if (d && d.id === e.pointerId && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) go(); d = null; };
+  b.onpointercancel = () => { d = null; };
+}
 function closeBoPick() { boP = null; clearInterval(boT); $('bop').hidden = true; $('bpstep').hidden = true; $('bop').classList.remove('sq', 'ban'); $('bpok').hidden = true; $('bpg').style.gridTemplateColumns = ''; $('bpg').style.justifyContent = ''; }
 function boLine(m) {   // BO5 스코어 한 줄: 2명이면 '나 2 : 1 B', 여럿이면 '나 2 · B 1 · C 0'
   if (!m || !m.bo) return '';
@@ -6408,6 +6424,15 @@ function updateCam() {
     if (u >= 1) { zm.on = false; zm.z = 1; cam.x = tx; cam.y = ty; }
     return;
   }
+  { // 🌋 재해가 일어나는 동안엔 카메라를 멀리 빼서 맵 전체가 보이게 해요 (끝나면 부드럽게 원래 시점으로)
+    const zf = natZoomMin(), natT = natFx ? zf : 1;
+    natZ += (natT - natZ) * (1 - Math.pow(1 - .07, FS)); if (Math.abs(natT - natZ) < .003) natZ = natT;
+    if (natZ < .999) {
+      const bl = clamp((1 - natZ) / Math.max(.01, 1 - zf), 0, 1), ncx = tx + VW / 2, ncy = ty + VH / 2;   // bl: 0 = 평소 카메라 · 1 = 월드 한가운데
+      zm.z = natZ; cam.x = ncx + (W / 2 - ncx) * bl - VW / 2; cam.y = ncy + (H / 2 - ncy) * bl - VH / 2; cam.snap = false;
+      return;
+    }
+  }
   zm.z = 1;
   if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
   else { const kk = 1 - Math.pow(1 - k, FS); cam.x += (tx - cam.x) * kk; cam.y += (ty - cam.y) * kk; }
@@ -6416,7 +6441,7 @@ function updateCam() {
 // ----- 화면 밖 상대: 가장자리에 방향 화살표 + 내 탱크로부터의 거리(m) -----
 function drawOffscreen() {
   if (blind) return;   // 시야가 가려지면 화면 밖 탱크 표시도 안 보여요
-  if (!st || st.type !== 'state' || st.winner !== -1 || zm.on) return;
+  if (!st || st.type !== 'state' || st.winner !== -1 || zm.on || natZ < .999) return;   // 축소 중엔 다 보여서 화살표가 필요 없어요
   const mine = me >= 0 && st.players[me].on && st.players[me].hp > 0;
   const ref = mine ? st.players[me] : { x: cam.x + VW / 2, y: cam.y + VH / 2 };
   const L = 110, R = VW - 110, T = 170, B = VH - 560, cx = VW / 2, cy = VH / 2;   // 컨트롤(파워/조준)·상단 표시줄을 피하는 안쪽 사각형
@@ -7487,7 +7512,7 @@ function draw() {
   try { drawSupBadges(rp, alive); } catch (e) { console.error('supbadge', e); }
   drawDark(rp, alive);
   if (!blind) drawIcptFx(now);
-  if (zm.on && me >= 0 && alive[me]) {   // 축소 중: 내 탱크 위에 '나' 표시
+  if ((zm.on || natZ < .999) && me >= 0 && alive[me]) {   // 축소 중: 내 탱크 위에 '나' 표시
     const p = rp[me], lk = Math.min(1 / zm.z, 2.4), bob = Math.sin(now / 180) * 8 * lk;
     ctx.save(); ctx.translate(p.x, p.y - 150 * lk + bob); ctx.scale(lk, lk); ctx.textAlign = 'center';
     ctx.font = 'bold 34px sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(4,6,16,.9)'; ctx.fillStyle = '#5dffb0';

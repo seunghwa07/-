@@ -372,10 +372,11 @@
 
   /* ---------- 바람 UI: 중앙 게이지(왼/오른쪽으로 차오름) + 세기에 따라 색·속도가 변해요 ---------- */
   #wind{--wc:#4dffa8;--wv:0;--wsp:2s;position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:linear-gradient(180deg,rgba(14,24,20,.92),rgba(5,10,8,.94));border:1.5px solid var(--wc);box-shadow:0 0 10px color-mix(in srgb,var(--wc) 45%,transparent),0 3px 10px #0008,inset 0 0 12px color-mix(in srgb,var(--wc) 14%,transparent);color:#d8ffe9;padding:4px 12px 4px 9px;border-radius:14px;font-weight:bold;white-space:nowrap;z-index:5;pointer-events:none;transition:border-color .4s,box-shadow .4s}
-  #tclock{position:absolute;top:6px;left:calc(50% + 92px);z-index:6;display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:14px;background:rgba(8,14,12,.88);border:1.5px solid #4dffa8;color:#eafff4;font:700 14px/1 system-ui,sans-serif;pointer-events:none}
+  #tclock{position:absolute;top:50%;left:100%;margin-left:8px;transform:translateY(-50%);z-index:6;white-space:nowrap;display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:14px;background:rgba(8,14,12,.88);border:1.5px solid #4dffa8;color:#eafff4;font:700 14px/1 system-ui,sans-serif;pointer-events:none}
   #tclock.mid{border-color:#ffd23a;color:#fff2b0}
   #tclock.low{border-color:#ff5a3a;color:#ffd6cc;animation:wpulse .6s ease-in-out infinite}
   #tclock span{font-size:12px}
+  #bpg button{touch-action:manipulation}
   #wind[data-lv="1"]{--wc:#ffd23a}
   #wind[data-lv="2"]{--wc:#ff6a3a;animation:wpulse 1s ease-in-out infinite}
   #wind[data-lv="0"] .wi{opacity:.7}
