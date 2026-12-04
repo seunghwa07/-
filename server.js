@@ -907,11 +907,11 @@ function cosmicTick(r, g) {   // 차례가 넘어갈 때마다: 궤도 포격 ·
       c.bh = { x, y: Math.max(130, Math.round(gy - rnd(330, 520))), r: COS_BH_R, reach: COS_BH_REACH, left: COS_BH_TURNS };
       spawn = { k: kind, x: c.bh.x, y: c.bh.y, t: tt }; notes.push(['🕳️ 블랙홀 출현!', '포탄이 중심으로 휘어요 · 한가운데에 닿으면 삼켜져요']);
     } else if (kind === 'satellite') {
-      c.sat = { x: cl(rnd(W * .2, W * .8)), y: Math.round(rnd(H * .1, H * .2)), vx: (Math.random() < .5 ? -1 : 1) * COS_SAT_STEP, left: COS_SAT_TURNS };
+      c.sat = { x: cl(rnd(W * .2, W * .8)), y: Math.round(Math.max(150, Math.min(rnd(H * .24, H * .31), Math.min(...g.terrain) - 260))), vx: (Math.random() < .5 ? -1 : 1) * COS_SAT_STEP, left: COS_SAT_TURNS };
       spawn = { k: kind, x: c.sat.x, y: c.sat.y, t: tt }; notes.push(['🛰️ 인공위성 등장!', '맞히면 보급 상자 또는 궤도 포격 · 차례마다 움직여요']);
     } else if (kind === 'comet') {
       const dir = Math.random() < .5 ? 1 : -1, x = dir > 0 ? 500 : W - 500;
-      c.comet = { x, y: Math.round(rnd(H * .12, H * .22)), vx: dir * Math.round((W - 1000) / COS_COM_TURNS), vy: Math.round(H * .035), left: COS_COM_TURNS };
+      c.comet = { x, y: Math.round(Math.max(150, Math.min(rnd(H * .2, H * .25), Math.min(...g.terrain) - 420))), vx: dir * Math.round((W - 1000) / COS_COM_TURNS), vy: Math.round(H * .04), left: COS_COM_TURNS };
       spawn = { k: kind, x: c.comet.x, y: c.comet.y, t: tt }; notes.push(['☄️ 혜성 접근!', '맞히면 파편이 비처럼 쏟아져요 · 놔두면 땅에 추락']);
     } else {
       const live = g.players.map((q, i) => (q.on && q.hp > 0 ? i : -1)).filter(i => i >= 0), dir = Math.random() < .5 ? 1 : -1;

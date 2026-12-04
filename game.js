@@ -6438,7 +6438,9 @@ const endLook = e => {
   if (e.type === 'pointerup' && d.dist < 10) { const now = performance.now(); if (now - look.tap < 350) { look.x = look.y = 0; look.tap = 0; } else look.tap = now; }
 };
 cv.addEventListener('pointerup', endLook); cv.addEventListener('pointercancel', endLook);
+let cosZ = 1, cosWant = null;   // 🌌 코스믹: 하늘 물체를 담으려고 살짝 축소한 정도
 function updateCam() {
+  cosWant = null;
   let fx = W / 2, fy = H / 2, k = .1;
   if (anim && anim.carpet) { const f = carpetFocus(anim); fx = f[0]; fy = f[1]; k = .22; }
   else if (anim && anim.zone && anim.zt != null) { const f = zonePos(anim); fx = f[0]; fy = f[1] - 50; k = .18; }   // 장판이 나아가는 동안은 장판을 따라가요
@@ -6451,6 +6453,13 @@ function updateCam() {
   }
   if (spectating() && spv.mode === 'player' && !anim && st.players[spv.who]) { const p = vis[spv.who] || st.players[spv.who]; fx = p.x; fy = p.y - 20 * TS; k = .12; }   // 관전: 고른 탱크를 따라가요
   let tx = clamp(fx - VW / 2, 0, W - VW), ty = clamp(fy - VH * .6, 0, H - VH);
+  if (st.mode === 'cosmic' && st.cos && !anim && !natFx) {   // 🌌 근처 하늘에 위성·혜성이 있으면 화면을 위로 올려 같이 보여줘요 (내 탱크는 조작 버튼 위에 남게)
+    const c = st.cos; let top = Infinity; const chk = (x, y, m) => { if (x > tx - 300 && x < tx + VW + 300) top = Math.min(top, y - m); };
+    if (c.sat) chk(c.sat.x, c.sat.y, 200);
+    if (c.comet) { const P = FX.comPos || c.comet; chk(P.x, P.y, 220); }
+    if (top < ty) { ty = clamp(Math.max(top, fy - VH * .74), 0, H - VH); k = Math.min(k, .06); }
+    if (top < fy - VH * .74 && !laserTurn() && !spectating()) cosWant = { z: clamp(VH / (fy + VH * .26 - top), .78, 1), top, cx: tx + VW / 2 };   // 탱크가 깊은 골짜기에 있으면 살짝 축소해서 둘 다 담아요
+  }
   if (spectating() && spv.mode === 'free') { tx = clamp(spv.x, 0, W - VW); ty = clamp(spv.y, 0, H - VH); k = spv.drag ? .6 : .25; }   // 자유 시점: 포탄이 날아가도 그대로
   if (laserTurn()) {   // 드래그한 만큼 시야를 옮겨요 (월드 밖으로는 못 나가요)
     look.x = clamp(look.x, -tx, W - VW - tx); look.y = clamp(look.y, -ty, H - VH - ty);
@@ -6481,6 +6490,12 @@ function updateCam() {
       return;
     }
   }
+  { const zt = cosWant ? cosWant.z : 1; cosZ += (zt - cosZ) * (1 - Math.pow(.94, FS)); if (Math.abs(zt - cosZ) < .002) cosZ = zt; }
+  if (cosZ < .999) {   // 축소한 만큼 화면 위쪽이 하늘 물체에 맞춰지게
+    const hw = VW / (2 * cosZ), hh = VH / (2 * cosZ), top = cosWant ? cosWant.top : ty + VH / 2 - hh, cxw = cosWant ? cosWant.cx : tx + VW / 2;
+    const cxT = W > 2 * hw ? clamp(cxw, hw, W - hw) : W / 2, cyT = clamp(top + hh, Math.min(hh, H / 2), Math.max(H - hh, H / 2));
+    const kk = 1 - Math.pow(1 - Math.min(k, .08), FS); zm.z = cosZ; cam.x += (cxT - VW / 2 - cam.x) * kk; cam.y += (cyT - VH / 2 - cam.y) * kk; cam.snap = false; return;
+  }
   zm.z = 1;
   if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
   else { const kk = 1 - Math.pow(1 - k, FS); cam.x += (tx - cam.x) * kk; cam.y += (ty - cam.y) * kk; }
@@ -6497,9 +6512,15 @@ function drawOffscreen() {
   ctx.setTransform(SV, 0, 0, SV, 0, 0);
   const items = [];
   st.players.forEach((p, i) => { if (i === me || !p.on || p.hp <= 0 || p.far) return; items.push({ x: p.x, y: p.y - 20 * TS, col: pc(i), i, label: `${p.icon || ''} ${Math.round(Math.hypot(p.x - ref.x, p.y - ref.y) / MPP)}m` }); });
+  if (st.mode === 'cosmic' && st.cos) {   // 🌌 화면 밖 우주 물체도 가장자리에 표시해요
+    const c = st.cos, d = (x, y) => Math.round(Math.hypot(x - ref.x, y - ref.y) / MPP) + 'm';
+    if (c.sat) items.push({ x: c.sat.x, y: c.sat.y, col: '#7df3ff', i: 8, label: `🛰️ ${d(c.sat.x, c.sat.y)}` });
+    if (c.comet) { const P = FX.comPos || c.comet; items.push({ x: P.x, y: P.y, col: '#9fe6ff', i: 9, label: `☄️ ${d(P.x, P.y)}` }); }
+    if (c.bh) items.push({ x: c.bh.x, y: c.bh.y, col: '#b98cff', i: 10, label: `🕳️ ${d(c.bh.x, c.bh.y)}` });
+  }
   if (st.phase === 'order' && st.target) { const ty = st.terrain[st.target.x]; items.push({ x: st.target.x, y: ty - 60, col: '#ffe94a', i: 7, label: `🎯 ${Math.round(Math.hypot(st.target.x - ref.x, ty - ref.y) / MPP)}m` }); }
   items.forEach(it => {
-    const i = it.i, sx = it.x - cam.x, sy = it.y - cam.y;
+    const zz = zm.z || 1, i = it.i, sx = (it.x - cam.x - VW / 2) * zz + VW / 2, sy = (it.y - cam.y - VH / 2) * zz + VH / 2;
     if (sx > L && sx < R && sy > T && sy < B) return;   // 화면 안에 잘 보이면 표시하지 않아요
     const dx = sx - cx, dy = sy - cy;
     const tx = dx ? (dx > 0 ? R - cx : L - cx) / dx : Infinity, ty = dy ? (dy > 0 ? B - cy : T - cy) / dy : Infinity;
@@ -7129,9 +7150,9 @@ function drawCosmic(now) {
   ctx.save();
   // 별똥별: 우주 모드 하늘을 가끔 가로질러요
   FX.shoot = (FX.shoot || []).filter(q => q.t < q.l);
-  if (st.mode === 'cosmic' && Math.random() < .02) { const d = Math.random() < .5 ? 1 : -1; FX.shoot.push({ x: VX0 + Math.random() * (VX1 - VX0), y: VY0 + (VY1 - VY0) * (.04 + Math.random() * .3), vx: d * (14 + Math.random() * 12) * Z, vy: (4 + Math.random() * 4) * Z, t: 0, l: 34 + Math.random() * 16 }); }
+  if (st.mode === 'cosmic' && Math.random() < .0025 * FS && FX.shoot.length < 1) { const d = Math.random() < .5 ? 1 : -1; FX.shoot.push({ x: VX0 + Math.random() * (VX1 - VX0), y: VY0 + (VY1 - VY0) * (.04 + Math.random() * .3), vx: d * (14 + Math.random() * 12) * Z, vy: (4 + Math.random() * 4) * Z, t: 0, l: 34 + Math.random() * 16 }); }
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  FX.shoot.forEach(q => { const a = Math.sin(q.t / q.l * Math.PI), g = ctx.createLinearGradient(q.x, q.y, q.x - q.vx * 7, q.y - q.vy * 7); g.addColorStop(0, `rgba(255,255,255,${.9 * a})`); g.addColorStop(1, 'rgba(160,190,255,0)'); ctx.strokeStyle = g; ctx.lineWidth = 2 * Z; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 7, q.y - q.vy * 7); ctx.stroke(); q.x += q.vx * FS; q.y += q.vy * FS; q.t += FS; });
+  FX.shoot.forEach(q => { const a = Math.sin(q.t / q.l * Math.PI), g = ctx.createLinearGradient(q.x, q.y, q.x - q.vx * 4, q.y - q.vy * 4); g.addColorStop(0, `rgba(235,240,255,${.4 * a})`); g.addColorStop(1, 'rgba(160,190,255,0)'); ctx.strokeStyle = g; ctx.lineWidth = 1 * Z; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 4, q.y - q.vy * 4); ctx.stroke(); q.x += q.vx * FS; q.y += q.vy * FS; q.t += FS; });
   ctx.globalCompositeOperation = 'source-over';
   // 🕳️ 블랙홀
   if (c.bh) {
