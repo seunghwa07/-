@@ -1216,7 +1216,7 @@ function drawSupBadges(rp, alive) {   // 피해 2배 / 보급탄을 들고 있�
 const FZ_FLY = ['laser', 'bumper', 'splitter', 'burster', 'cluster', 'pierce', 'homing', 'sniper'], FZ_PATH = ['pierce', 'homing', 'sniper'];
 const FZ_DMG = { incendiary: 10, cluster: 5, homing: 12, heavy: 38, pierce: 17, laser: 15, bumper: 20, sniper: 50, gravity: 16, electro: 14, grinder: 3, frost: 18, vampire: 17, water: 26, explosive: 40, mortar: 46, shadow: 24, splitter: 16, burster: 20, cactus: 14, swap: 18 };
 const FZ_INFO = {   // [아이콘, 궤도로 쓸 때, 효과로 쓸 때]
-  incendiary: ['🔥', '', '불길이 타올라요'], cluster: ['🎆', '여러 발로 흩뿌려요', '파편 5개가 튀어요'], homing: ['🎯', '적을 쫓아가요', '추가 폭발'], heavy: ['🪨', '느리고 묵직하게', '큰 폭발 38'],
+  incendiary: ['🔥', '', '불길이 타올라요'], cluster: ['🎆', '여러 발로 흩뿌려요', '파편 5개가 튀어요'], homing: ['🎯', '적을 끈질기게 쫓아가요 · 피해 2배', '궤도가 적을 쫓아가요 + 폭발'], heavy: ['🪨', '느리고 묵직하게', '큰 폭발 38'],
   pierce: ['⛏️', '땅을 파고들어요', '드릴로 갈아요'], laser: ['🔦', '직선으로 반사돼요', '레이저 직격'], bumper: ['🏀', '튀면서 쪼개져요', '통통 튀는 파편'], sniper: ['🔭', '곧고 빠르게', '저격 피해 50'],
   gravity: ['🕳️', '', '블랙홀로 끌어당겨요'], electro: ['⚡', '', '감전 · 연쇄 번개'], grinder: ['⚙️', '', '톱니바퀴가 굴러요'], frost: ['❄️', '', '바닥이 얼어요'],
   vampire: ['🧛', '', '피해만큼 회복'], water: ['💧', '', '물 범위 · 불발'], explosive: ['💥', '맵 끝까지 날아가요', '강한 폭발 40'], mortar: ['🧨', '', '멀수록 세져요'],
@@ -1233,27 +1233,34 @@ function fzDesc(a, b) {   // "🔦 레이저 궤도(직선으로 반사돼요) +
   const multi = car === 'cluster' && FZ_PATH.includes(pay);
   return multi ? `<em>${fzName(pay)}</em> 여러 발 · <em>${fzName(car)}</em>처럼 흩뿌려요` : `<em>${fzName(car)}</em> 궤도${ci[1] ? '(' + ci[1] + ')' : ''} + <em>${fzName(pay)}</em>: ${pi[2] || '추가 효과'}`;
 }
-let fzSel = [], fzKey = null, fzReopen = false;
+let fzSel = [], fzKey = null, fzReopen = false, fzHide = false;
 function fzUi() {
   const box = $('fzbox'), chip = $('fzchip'), f = st.fz;
   const live = st.mode === 'glitch' && st.phase === 'play' && st.winner === -1 && f && !f.used && !anim && !natFx;
   const mineT = live && me >= 0 && st.turn === me && f.by === me && st.players[me] && st.players[me].hp > 0;
-  if (f && f.key + f.offer.join() !== fzKey) { fzKey = f.key + f.offer.join(); fzSel = f.pick ? f.pick.slice() : []; fzReopen = false; box.dataset.k = ''; }
-  const show = mineT && (!f.pick || fzReopen);
+  if (f && f.key + f.offer.join() !== fzKey) { fzKey = f.key + f.offer.join(); fzSel = f.pick ? f.pick.slice() : []; fzReopen = false; fzHide = false; box.dataset.k = ''; }
+  const show = mineT && $('aug').hidden && ((!f.pick && !fzHide) || fzReopen);
+  if (show && box.hidden) SFX.card && SFX.card(5);
   box.hidden = !show;
-  if (show && box.dataset.k !== f.key + f.offer.join() + '|' + fzSel.join(',')) {
-    box.dataset.k = f.key + f.offer.join() + '|' + fzSel.join(',');
-    $('fzc').innerHTML = f.offer.map(k => { const n = fzSel.indexOf(k), I = FZ_INFO[k] || ['❔', '', '']; return `<button class="fzcard${n >= 0 ? ' on n' + (n + 1) : ''}" data-k="${k}" data-n="${n + 1}"><span class="fi">${I[0]}</span><b>${TN[k] || k}</b><small>${I[2]}</small></button>`; }).join('');
-    $('fzc').querySelectorAll('.fzcard').forEach(b => b.onclick = () => { const k = b.dataset.k, n = fzSel.indexOf(k); if (n >= 0) fzSel.splice(n, 1); else { if (fzSel.length >= 2) fzSel.shift(); fzSel.push(k); } SFX.clack && SFX.clack(st.players[me].x, true); fzUi(); });
+  if (show && box.dataset.k !== fzKey + '|' + fzSel.join(',')) {
+    box.dataset.k = fzKey + '|' + fzSel.join(',');
+    $('fzc').innerHTML = f.offer.map((k, n) => {
+      const o = fzSel.indexOf(k), I = FZ_INFO[k] || ['❔', '', ''], fly = FZ_FLY.includes(k);
+      return `<button class="fzcard ${fly ? 'fly' : 'eff'}${o >= 0 ? ' on' : fzSel.length === 2 ? ' dim' : ''}" data-k="${k}" style="--i:${n}"><span class="nb">${o + 1}</span><span class="rk">${fly ? '🛰 궤도형' : '💥 효과형'}</span><span class="ic"><span>${I[0]}</span></span><span class="an">${TN[k] || k}</span><ul>${I[1] ? `<li>▸ <b>궤도</b> ${I[1]}</li>` : ''}<li>▸ <b>효과</b> ${I[2]}</li></ul></button>`;
+    }).join('');
+    $('fzc').querySelectorAll('.fzcard').forEach(b => b.onclick = () => { const k = b.dataset.k, n = fzSel.indexOf(k); if (n >= 0) fzSel.splice(n, 1); else { if (fzSel.length >= 2) fzSel.shift(); fzSel.push(k); } SFX.tap && SFX.tap(); fzUi(); });
     $('fzgo').disabled = fzSel.length !== 2;
-    $('fzpv').innerHTML = fzSel.length === 2 ? fzDesc(fzSel[0], fzSel[1]) : fzSel.length === 1 ? `<em>${fzName(fzSel[0])}</em> + 하나 더 고르세요` : '두 장을 고르면 융합 결과가 보여요';
+    $('fzpv').innerHTML = fzSel.length === 2 ? fzDesc(fzSel[0], fzSel[1]) : fzSel.length === 1 ? `<em>${fzName(fzSel[0])}</em> + 하나 더 고르세요` : '🛰 궤도형은 날아가는 방식 · 💥 효과형은 터질 때 효과 · 두 장을 고르면 결과가 보여요';
   }
-  const pk = live && f.pick;
-  chip.hidden = !pk || show || !$('aug').hidden;
-  if (pk) { chip.innerHTML = `⚠ ${fzName(f.pick[0])} + ${fzName(f.pick[1])}`; chip.disabled = !mineT; }
+  const need = mineT && !f.pick && fzHide && !show, pk = live && f.pick;
+  chip.hidden = !(pk || need) || show || !$('aug').hidden;
+  chip.classList.toggle('need', !!need);
+  if (need) { chip.innerHTML = '⚠ 탄 융합 고르기'; chip.disabled = false; }
+  else if (pk) { chip.innerHTML = `⚠ ${fzName(f.pick[0])} + ${fzName(f.pick[1])}`; chip.disabled = !mineT; }
 }
-$('fzgo').onclick = () => { if (fzSel.length !== 2) return; sendMsg({ type: 'fuse', pick: fzSel.slice() }); fzReopen = false; if (st.fz) st.fz.pick = fzSel.slice(); FX.flash = Math.max(FX.flash || 0, .18); ui(); };
-$('fzchip').onclick = () => { if (st && st.fz && st.fz.by === me && !st.fz.used) { fzReopen = true; ui(); } };   // 쏘기 전이면 다시 고를 수 있어요
+$('fzgo').onclick = () => { if (fzSel.length !== 2) return; sendMsg({ type: 'fuse', pick: fzSel.slice() }); fzReopen = false; if (st.fz) st.fz.pick = fzSel.slice(); SFX.stamp && SFX.stamp(); FX.flash = Math.max(FX.flash || 0, .18); ui(); };
+$('fzlater').onclick = () => { fzHide = true; fzReopen = false; ui(); };   // 잠깐 맵을 보고 다시 열어요 (위쪽 칩)
+$('fzchip').onclick = () => { if (st && st.fz && st.fz.by === me && !st.fz.used) { fzReopen = true; fzHide = false; ui(); } };   // 쏘기 전이면 다시 고를 수 있어요
 
 // 발사: 별도 버튼
 $('fire').onclick = () => {
@@ -1262,7 +1269,7 @@ $('fire').onclick = () => {
     st.ofired[me] = true; ui(); return;
   }
   if (!canAct()) return;
-  if (st.mode === 'glitch' && !supUsing() && !(st.fz && st.fz.by === me && st.fz.pick)) { fzReopen = true; ui(); const b = $('fzbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }   // ⚠ 두 장을 골라야 쏠 수 있어요
+  if (st.mode === 'glitch' && !supUsing() && !(st.fz && st.fz.by === me && st.fz.pick)) { fzReopen = true; fzHide = false; ui(); const b = $('fzbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }   // ⚠ 두 장을 골라야 쏠 수 있어요
   if (st.mode !== 'glitch' && st.players[me].tank === 'rail' && !(st.players[me].charge > 0) && !supUsing()) return;   // 충전 전에는 발사 불가 (보급탄을 쓰면 충전 없이도 쏠 수 있어요)
   sendMsg({ type: 'fire', angle: my.angle, power: my.power, sup: supUsing() });
   $('fire').disabled = true;
@@ -3958,14 +3965,14 @@ function glAugJitter() {   // 증강 설명의 숫자가 가끔 깨진 글자로
       ic.textContent = ['👾', '💀', '⚠️', '🧬', '☢️', '🌀', '❌', '🔣'][Math.random() * 8 | 0];
       setTimeout(() => { ic.textContent = ic.dataset.o; delete ic.dataset.o; }, 90 + Math.random() * 140); return;
     }
-    if (roll < .52) { card.classList.remove('tear'); void card.offsetWidth; card.classList.add('tear'); setTimeout(() => card.classList.remove('tear'), 260); return; }   // 카드가 가로로 찢어졌다 붙어요
+    if (roll < .42) { card.classList.remove('tear'); void card.offsetWidth; card.classList.add('tear'); setTimeout(() => card.classList.remove('tear'), 260); return; }   // 카드가 가로로 찢어졌다 붙어요
     const lis = [...card.querySelectorAll('.ad li, .bug')]; if (!lis.length) return;
     const li = lis[Math.floor(Math.random() * lis.length)];
     if (li.dataset.o) return; li.dataset.o = li.innerHTML;
     li.innerHTML = Math.random() < .35 ? li.innerHTML.replace(/\d+(\.\d+)?/g, () => String(Math.random() < .5 ? (Math.random() * 99).toFixed(1) : Math.floor(Math.random() * 999))) : li.innerHTML.replace(/(>[^<]*)/g, m => m.replace(/[0-9.×+]/g, c => (Math.random() < .6 ? rnd() : c)));   // 가끔 말도 안 되는 숫자로 튀어요
     li.classList.add('gx');
     setTimeout(() => { if (li.dataset.o) { li.innerHTML = li.dataset.o; delete li.dataset.o; li.classList.remove('gx'); } }, 90 + Math.random() * 160);
-  }, 70);
+  }, 220);
 }
 function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다시 만들지 않아서 깜빡이지 않아요)
   if (!augState) return;
