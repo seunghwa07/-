@@ -309,12 +309,12 @@ function newCode() {
 // ----- 증강 헬퍼: 능력치는 p.mods (augments.js 의 calc 결과) 에 모여 있어요 -----
 const fuelBase = (g, i) => g.players[i].tank === 'explosive' ? 0 : Math.round(FUEL * g.players[i].mods.fuel);
 const fuelOf = (g, i) => g.mode === 'ap' ? (g.players[i].apFuel || 0) : fuelBase(g, i);   // ⚡ 행동력 모드: 연료는 '이동'에 행동력을 써서 사야 생겨요
-// ===== ⚡ 행동력(AP) 모드: 매 차례 행동력 +3 (최대 6, 남으면 다음 차례로) · 이동 1 · 사격 2 · 수리 1 =====
-const AP_GAIN = 3, AP_MAX = 6, AP_SHOT = 2, AP_MOVE = 1, AP_FIX = 1, AP_FIX_HP = 12;
+// ===== ⚡ 행동력(AP) 모드: 매 차례 행동력 +3 (최대 6, 남으면 다음 차례로) · 이동 1 · 사격 2 · 수리 2 (차례당 1번) =====
+const AP_GAIN = 3, AP_MAX = 6, AP_SHOT = 2, AP_MOVE = 1, AP_FIX = 2, AP_FIX_HP = 10;   // 수리: 사격과 같은 행동력 2 · 체력 +10 · 차례당 1번만
 function apGrant(g) {   // 새 차례의 첫 알림 때 한 번만: 행동력을 채우고 연료는 0 에서 시작
   if (g.mode !== 'ap' || g.apGiven || g.phase === 'order' || g.winner !== -1) return;
   const tp = g.players[g.turn]; if (!tp) return;
-  g.apGiven = true; tp.ap = Math.min(AP_MAX, (tp.ap || 0) + AP_GAIN); tp.apFuel = 0; g.fuel = 0;
+  g.apGiven = true; g.apFixed = false; tp.ap = Math.min(AP_MAX, (tp.ap || 0) + AP_GAIN); tp.apFuel = 0; g.fuel = 0;
 }
 const apKeep = g => g.mode === 'ap' && g.winner === -1 && g.players[g.turn] && g.players[g.turn].on && g.players[g.turn].hp > 0 && (g.players[g.turn].ap || 0) >= AP_SHOT;   // 행동력이 남았으면 같은 사람이 이어서 쏴요
 function apAct(r, i, act) {
@@ -325,7 +325,8 @@ function apAct(r, i, act) {
     p.ap -= AP_MOVE; g.fuel += fuelBase(g, i); p.apFuel = g.fuel;
     toRoom(r, { type: 'apfx', i, act, ap: p.ap }); toRoom(r, turnMsg(g));
   } else if (act === 'fix') {
-    if ((p.ap || 0) < AP_FIX || p.hp >= p.maxHp) return;
+    if ((p.ap || 0) < AP_FIX || p.hp >= p.maxHp || g.apFixed) return;
+    g.apFixed = true;
     p.ap -= AP_FIX; const h0 = p.hp; p.hp = Math.min(p.maxHp, p.hp + AP_FIX_HP); p.lastHp = Math.max(p.lastHp || 0, p.hp);
     toRoom(r, { type: 'apfx', i, act, ap: p.ap, heal: p.hp - h0, hp: p.hp }); toRoom(r, turnMsg(g));
   } else if (act === 'end') {   // 남은 행동력은 아껴 두고 차례를 넘겨요
@@ -336,7 +337,7 @@ function apAct(r, i, act) {
 const iceList = g => (g.ice || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left }));
 const darkList = g => (g.dark || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
 const waterList = g => (g.water || []).map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, left: q.left, by: q.by }));
-const turnMsg = g => (apGrant(g), { type: 'turn', ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
+const turnMsg = g => (apGrant(g), { type: 'turn', ap: g.mode === 'ap' ? g.players.map(p => p.ap || 0) : null, apFixed: !!g.apFixed, apCost: g.mode === 'ap' ? { gain: AP_GAIN, max: AP_MAX, shot: AP_SHOT, move: AP_MOVE, fix: AP_FIX, fixHp: AP_FIX_HP } : null, tor: tornadoList(g), lift: g.players.map(q => liftOf(g, q)), fall: g.fallFx || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : null, turn: g.turn, wind: g.wind, fuel: g.fuel, fuelMax: fuelOf(g, g.turn), rings: g.rings, crate: crateOf(g), frozen: !!g.frozen, frz: g.players.map(p => p.frz || 0), tk: g.players.map(p => p.ticket || 0), tur: g.players.map(p => p.turret || null), ice: iceList(g), water: waterList(g), pools: poolList(g), dark: darkList(g), th: g.players.map(p => p.thorn ? p.thorn.left : 0), prick: g.prickFx || null });
 
 // ----- 튕김 링: 2~3개가 떠 있다가 2~5턴 뒤에 사라지고, 다른 자리에 새로 나타나요 -----
 // ----- 보급 상자: 몇 바퀴마다 하늘에서 낙하산을 타고 내려와요. 이동해서 상자 위를 지나가면 획득! 안에는 회복 / 피해 2배(1회용) / 다른 탱크의 탄 1발 중 하나가 들어 있어요 -----
