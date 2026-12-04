@@ -892,7 +892,7 @@ function cosmicTick(r, g) {   // 차례가 넘어갈 때마다: 궤도 포격 ·
     c.comet.x += c.comet.vx; c.comet.y += c.comet.vy;
     if (--c.comet.left <= 0 || c.comet.x < 60 || c.comet.x > W - 60) {   // 아무도 못 맞히면 땅에 추락해요
       const x = cl(c.comet.x), y = g.terrain[x]; crater(g, x, y, COS_COM_CRASH_CRATER);
-      list.push({ x, y, t: tt + 900, dir: Math.sign(c.comet.vx) || 1, style: 'comet', hits: cosBlast(g, x, y - 8, COS_COM_CRASH_DMG, COS_COM_CRASH_REACH) }); tt += 1700; notes.push(['☄️ 혜성 추락!', '아무도 못 맞힌 혜성이 땅에 떨어졌어요']);
+      list.push({ x, y, t: tt + 1500, sx: Math.round(c.comet.x - c.comet.vx), sy: Math.round(c.comet.y - c.comet.vy), dir: Math.sign(c.comet.vx) || 1, style: 'comet', hits: cosBlast(g, x, y - 8, COS_COM_CRASH_DMG, COS_COM_CRASH_REACH) }); tt += 2300;   // sx·sy: 화면에 떠 있던 자리에서 곤두박질쳐요 notes.push(['☄️ 혜성 추락!', '아무도 못 맞힌 혜성이 땅에 떨어졌어요']);
       c.comet = null;
     }
   }

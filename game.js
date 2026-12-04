@@ -7168,12 +7168,16 @@ function drawCosmic(now) {
   }
   // ☄️ 혜성 (+ 다음 차례에 갈 곳 화살표)
   if (c.comet) {
-    const q = c.comet, s = sp('comet');
-    cosNext(q.x, q.y, q.x + q.vx, q.y + q.vy, '#9fe6ff');
-    ctx.globalAlpha = s; drawCometBody(q.x, q.y, 26 * Z, Math.atan2(q.vy, q.vx), now); ctx.globalAlpha = 1;
-    ctx.strokeStyle = 'rgba(160,230,255,.22)'; ctx.setLineDash([4 * Z, 5 * Z]); ctx.lineWidth = 1.2 * Z; ctx.beginPath(); ctx.arc(q.x, q.y, COS_HIT_R.comet, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    cosLabel(q.x, q.y - 70 * Z, `☄️ ${q.left}`, '#9fe6ff');
-  }
+    const q = c.comet, ang = Math.atan2(q.vy, q.vx);
+    let P = FX.comPos;   // 화면 속 혜성 자리: 서버 좌표로 순간이동하지 않고 미끄러지듯 따라가요
+    if (!P) { const fresh = (FX.cosSpawn || []).some(r => r.k === 'comet'); P = FX.comPos = fresh ? { x: q.x - Math.cos(ang) * 1700, y: q.y - Math.sin(ang) * 1700 - 260 } : { x: q.x, y: q.y }; }   // 막 나타났으면 맵 밖 멀리서 날아들어와요
+    const k = 1 - Math.pow(.962, FS); P.x += (q.x - P.x) * k; P.y += (q.y - P.y) * k;
+    const near = Math.hypot(q.x - P.x, q.y - P.y) < 40;
+    if (near) cosNext(P.x, P.y, q.x + q.vx, q.y + q.vy, '#9fe6ff');
+    drawCometBody(P.x, P.y, 24 * Z, ang, now);
+    if (near) { ctx.strokeStyle = 'rgba(160,230,255,.2)'; ctx.setLineDash([4 * Z, 5 * Z]); ctx.lineWidth = 1.2 * Z; ctx.beginPath(); ctx.arc(P.x, P.y, COS_HIT_R.comet, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    cosLabel(P.x, P.y - 72 * Z, `☄️ ${q.left}`, '#9fe6ff');
+  } else FX.comPos = null;
   // 🎯 궤도 포격 예고: 다음 차례에 떨어질 자리
   if (c.orbital) {
     const x = c.orbital.x, y = st.terrain[clamp(Math.round(x), 0, W - 1)], pu = (Math.sin(now / 160) + 1) / 2;
@@ -7206,16 +7210,40 @@ function cosNext(x, y, nx, ny, col) {   // 다음 차례에 움직일 곳을 흐
   ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .35; ctx.setLineDash([8 * Z, 10 * Z]); ctx.lineWidth = 1.6 * Z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.stroke(); ctx.setLineDash([]);
   const a = Math.atan2(ny - y, nx - x); ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - Math.cos(a - .5) * 12 * Z, ny - Math.sin(a - .5) * 12 * Z); ctx.moveTo(nx, ny); ctx.lineTo(nx - Math.cos(a + .5) * 12 * Z, ny - Math.sin(a + .5) * 12 * Z); ctx.stroke(); ctx.restore();
 }
-function drawCometBody(x, y, R, ang, now) {   // 얼음 핵 + 하늘색 코마 + 움직이는 반대쪽으로 길게 뻗은 꼬리
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const tx = -Math.cos(ang), ty = -Math.sin(ang), L = R * 7, nx = -ty, ny = tx;
-  const g = ctx.createLinearGradient(x, y, x + tx * L, y + ty * L); g.addColorStop(0, 'rgba(190,240,255,.75)'); g.addColorStop(.4, 'rgba(110,190,255,.3)'); g.addColorStop(1, 'rgba(80,120,255,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + nx * R * .9, y + ny * R * .9); ctx.quadraticCurveTo(x + tx * L * .5 + nx * R * 1.6, y + ty * L * .5 + ny * R * 1.6, x + tx * L, y + ty * L); ctx.quadraticCurveTo(x + tx * L * .5 - nx * R * 1.6, y + ty * L * .5 - ny * R * 1.6, x - nx * R * .9, y - ny * R * .9); ctx.closePath(); ctx.fill();
-  const cg = ctx.createRadialGradient(x, y, 0, x, y, R * 2); cg.addColorStop(0, 'rgba(255,255,255,.95)'); cg.addColorStop(.35, 'rgba(160,230,255,.6)'); cg.addColorStop(1, 'rgba(80,160,255,0)');
-  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, R * 2, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#d8eefc'; ctx.strokeStyle = '#7fc8ff'; ctx.lineWidth = 1.5 * Z; ctx.beginPath();
-  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + now / 900, rr = R * .55 * (.82 + .2 * Math.sin(k * 2.7)); k ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+function drawCometBody(x, y, R, ang, now) {   // ☄️ 혜성: 작고 눈부신 핵 + 청록 코마 + 휘어진 먼지 꼬리 + 곧은 이온 꼬리 + 흩날리는 얼음 가루
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const tx = -Math.cos(ang), ty = -Math.sin(ang);   // 꼬리 방향 = 움직이는 반대쪽
+  let bx = -ty, by = tx; if (by > 0) { bx = -bx; by = -by; }   // 먼지 꼬리는 위쪽으로 살짝 휘어요 (지나온 궤도를 따라)
+  const fl = .92 + .08 * Math.sin(now / 130) + .04 * Math.sin(now / 47);
+  // 1) 먼지 꼬리: 넓고 부드럽게 퍼지는 연노랑 → 하늘빛
+  const DL = R * 9, DN = 30;
+  for (let i = DN; i >= 1; i--) {
+    const t = i / DN, cx = x + tx * DL * t + bx * DL * .22 * t * t, cy = y + ty * DL * t + by * DL * .22 * t * t, r = R * (.7 + 1.9 * t), a = .2 * Math.pow(1 - t, 1.5) * fl;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${(200 + 55 * (1 - t)) | 0},${(225 + 20 * (1 - t)) | 0},255,${a})`); g.addColorStop(1, 'rgba(120,170,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  }
+  // 2) 이온 꼬리: 곧고 가늘게 길게 뻗는 푸른 줄기 (살랑살랑 흔들려요)
+  const IL = R * 15;
+  for (let k = -1; k <= 1; k++) {
+    const w = Math.sin(now / 260 + k * 1.7) * R * .35, ex = x + tx * IL - ty * (k * R * .9 + w), ey = y + ty * IL + tx * (k * R * .9 + w);
+    const g = ctx.createLinearGradient(x, y, ex, ey); g.addColorStop(0, `rgba(150,230,255,${(k ? .32 : .55) * fl})`); g.addColorStop(.5, `rgba(80,160,255,${k ? .12 : .22})`); g.addColorStop(1, 'rgba(60,110,255,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = (k ? .22 : .42) * R; ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + tx * IL * .5 - ty * w * .4, y + ty * IL * .5 + tx * w * .4, ex, ey); ctx.stroke();
+  }
+  // 3) 흩날리는 얼음 가루
+  FX.comP = (FX.comP || []).filter(p => p.t < p.l);
+  if (FX.comP.length < 90) for (let n = 0; n < 2; n++) { const sp = 1.2 + Math.random() * 2.4, sd = (Math.random() - .5) * 1.4; FX.comP.push({ x: x + (Math.random() - .5) * R * .6, y: y + (Math.random() - .5) * R * .6, vx: (tx * sp - ty * sd) * Z, vy: (ty * sp + tx * sd) * Z, t: 0, l: 30 + Math.random() * 30 }); }
+  FX.comP.forEach(p => { const a = 1 - p.t / p.l; ctx.fillStyle = `rgba(210,245,255,${.8 * a})`; ctx.beginPath(); ctx.arc(p.x, p.y, (.6 + 1.4 * a) * Z, 0, 7); ctx.fill(); p.x += p.vx * FS; p.y += p.vy * FS; p.t += FS; });
+  // 4) 코마: 핵을 감싼 청록빛 안개
+  const cr = R * 2.3 * fl, cg = ctx.createRadialGradient(x, y, 0, x, y, cr);
+  cg.addColorStop(0, 'rgba(235,255,250,.9)'); cg.addColorStop(.18, 'rgba(150,255,225,.55)'); cg.addColorStop(.5, 'rgba(70,200,255,.18)'); cg.addColorStop(1, 'rgba(40,120,255,0)');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, cr, 0, 7); ctx.fill();
+  // 5) 핵 + 십자 반짝임
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, R * .28, 0, 7); ctx.fill();
+  const sl = R * (1.3 + .3 * Math.sin(now / 180)), rot = now / 2400;
+  ctx.strokeStyle = 'rgba(220,250,255,.55)'; ctx.lineWidth = 1.2 * Z;
+  for (let k = 0; k < 2; k++) { const a = rot + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * sl, y - Math.sin(a) * sl); ctx.lineTo(x + Math.cos(a) * sl, y + Math.sin(a) * sl); ctx.stroke(); }
+  ctx.restore();
 }
 function drawOrbitalBeam(b, u, now) {   // 🛰️ 궤도 포격: 붉은 조준선이 깜빡이다가 굵은 빛줄기가 내리꽂혀요
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -7276,6 +7304,12 @@ function drawNature(now, front) {
     // 날아오는 용암탄 · 운석
     const L = ev.k === 'volcano' ? ev.bombs : ev.k === 'meteor' || ev.k === 'cosmic' ? ev.list : null, fly = ev.k === 'cosmic' ? 900 : NAT_FLY[ev.k] || 1;
     if (L) L.forEach(b => {
+      if (b.style === 'comet' && b.sx != null) {   // ☄️ 혜성 추락: 떠 있던 자리에서 점점 빨라지며 곤두박질
+        const CF = 1500, u = Math.max(0, (el - (b.t - CF)) / CF); if (u >= 1) return;
+        const P = t => { const e = t * t * (1.4 - .4 * t), cx = b.sx + (b.x - b.sx) * .75, cy = b.sy + (b.y - b.sy) * .12; return [(1 - e) * (1 - e) * b.sx + 2 * (1 - e) * e * cx + e * e * b.x, (1 - e) * (1 - e) * b.sy + 2 * (1 - e) * e * cy + e * e * b.y]; };
+        const [x, y] = P(u), [px, py] = P(Math.max(0, u - .03)), mv = Math.hypot(x - px, y - py);
+        drawCometBody(x, y, (24 + 10 * u) * Z, mv > .5 ? Math.atan2(y - py, x - px) : Math.atan2(b.y - b.sy, b.x - b.sx), now); return;
+      }
       const u = (el - (b.t - fly)) / fly; if (u < 0 || u >= 1) return;
       if (b.style === 'orbital') { drawOrbitalBeam(b, u, now); return; }   // 🛰️ 궤도 포격: 하늘에서 내리꽂히는 빛줄기
       let x, y, px, py;
