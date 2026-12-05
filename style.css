@@ -1469,14 +1469,12 @@
 .fzcard .ic{display:grid;place-items:center;width:clamp(36px,calc(10 * var(--vh,1vh)),58px);height:clamp(36px,calc(10 * var(--vh,1vh)),58px);border-radius:50%;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 38%,transparent),color-mix(in srgb,var(--rc) 8%,transparent) 70%);box-shadow:0 0 14px color-mix(in srgb,var(--rc) 45%,transparent)}
 .fzcard .ic span{font-size:clamp(20px,calc(5.6 * var(--vh,1vh)),34px);line-height:1}
 .fzcard .an{font:900 clamp(13px,calc(2.9 * var(--vh,1vh)),19px)/1.2 'Chakra Petch','Noto Sans KR',sans-serif}
-.fzcard ul{list-style:none;margin:0;padding:0;font-size:clamp(10px,calc(2 * var(--vh,1vh)),12.5px);line-height:1.35;color:#d5dbf2;text-align:left;width:100%}
+.fzcard ul{list-style:none;margin:0;padding:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,calc(2 * var(--vh,1vh)),12.5px);line-height:1.35;color:#d5dbf2;text-align:left;width:100%}
 .fzcard li b{color:var(--rc);font-weight:900}
 .fzcard.on{transform:translateY(-8px) scale(1.04);border-width:3px;box-shadow:0 0 10px var(--rc),0 0 30px var(--rc),inset 0 0 18px color-mix(in srgb,var(--rc) 30%,transparent)}
 .fzcard .nb{position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;display:none;place-items:center;font:900 13px 'Chakra Petch',monospace;background:var(--rc);color:#0a0a18}
 .fzcard.on .nb{display:grid}
 .fzcard.dim{opacity:.55}
-#fzpv{min-height:1.4em;font-size:clamp(12px,calc(2.6 * var(--vh,1vh)),16px);color:#d8cfe6;text-align:center}
-#fzpv em{font-style:normal;color:#fff;font-weight:900;text-shadow:1px 0 rgba(0,240,255,.6),-1px 0 rgba(255,59,212,.6)}
 .fzf{display:flex;gap:10px}
 #fzgo,#fzlater{padding:clamp(7px,calc(1.6 * var(--vh,1vh)),11px) clamp(16px,3vw,30px);border:1px solid #ff3b5c;color:#fff;font:900 clamp(13px,calc(2.6 * var(--vh,1vh)),16px) 'Noto Sans KR',sans-serif;letter-spacing:.06em;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #fzgo{background:linear-gradient(90deg,rgba(255,59,92,.9),rgba(255,59,212,.8))}
@@ -1512,3 +1510,29 @@
 @keyframes gltear{0%{clip-path:inset(0 0 62% 0);transform:translateX(-10px)}33%{clip-path:inset(38% 0 20% 0);transform:translateX(12px) skewX(-6deg);filter:hue-rotate(120deg)}66%{clip-path:inset(70% 0 0 0);transform:translateX(-6px)}100%{clip-path:none;transform:none}}
 #aug.glitch .acard::after{content:"";position:absolute;left:0;right:0;height:14%;top:-20%;pointer-events:none;z-index:4;background:linear-gradient(180deg,transparent,rgba(0,240,255,.16),transparent);animation:glscan 4.5s infinite linear;opacity:.6;animation-delay:calc(var(--i) * -.8s)}
 @keyframes glscan{0%{top:-20%}100%{top:110%}}
+
+/* 융합로: 궤도 슬롯 + 효과 슬롯 = 결과 */
+.fzhead kbd{display:inline-block;padding:0 5px;border:1px solid rgba(255,255,255,.3);border-radius:4px;font:700 11px ui-monospace,monospace;color:#fff;background:rgba(255,255,255,.08)}
+#fzlab{display:flex;align-items:stretch;gap:clamp(6px,1vw,12px);width:min(760px,100%);padding:clamp(6px,calc(1.2 * var(--vh,1vh)),12px);border:1px solid rgba(255,59,92,.35);border-radius:14px;background:linear-gradient(180deg,rgba(255,59,92,.07),rgba(0,240,255,.04))}
+.fzslot{flex:0 0 clamp(84px,13vw,118px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border:2px dashed rgba(200,190,230,.35);border-radius:12px;transition:all .2s}
+.fzslot small{font:800 10.5px 'Noto Sans KR',sans-serif;color:#c6b9d9}
+.fzslot .si{font-size:clamp(20px,calc(5 * var(--vh,1vh)),30px);line-height:1.15;opacity:.35}
+.fzslot b{font-size:11px;font-weight:700;color:#9a93b8;text-align:center}
+.fzslot.full{border-style:solid;opacity:1}
+.fzslot.full .si{opacity:1;animation:fzpop .28s}
+.fzslot.full b{color:#fff}
+#fzsA.full{border-color:#4dd2ff;box-shadow:0 0 14px rgba(77,210,255,.35) inset}
+#fzsB.full{border-color:#ff5a7a;box-shadow:0 0 14px rgba(255,90,122,.35) inset}
+@keyframes fzpop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:none}}
+.fzop{align-self:center;font:900 22px 'Chakra Petch',monospace;color:#ff3b5c}
+.fzres{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 12px;border-radius:12px;background:rgba(10,8,22,.7);border:1px solid rgba(255,255,255,.12);text-align:left}
+.fzres .rn{font:900 clamp(13px,calc(2.8 * var(--vh,1vh)),18px)/1.25 'Chakra Petch','Noto Sans KR',sans-serif;color:#9a93b8;text-align:center}
+.fzres.on .rn{text-align:left;color:#fff;text-shadow:1px 0 rgba(0,240,255,.6),-1px 0 rgba(255,59,212,.6)}
+.fzres ul{list-style:none;margin:0;padding:0;font-size:clamp(10.5px,calc(2.1 * var(--vh,1vh)),12.5px);line-height:1.4;color:#d5dbf2}
+.fzres li b{font-weight:900}
+.fzres li.c b{color:#4dd2ff}.fzres li.p b{color:#ff5a7a}.fzres li.d b{color:#ffd23f}.fzres li.x{color:#ffe9a8}
+.fzres.on{border-color:rgba(255,59,92,.6);box-shadow:0 0 18px rgba(255,59,92,.2)}
+#fzbox.fusing #fzlab{animation:fzfuse .5s ease-in both}
+#fzbox.fusing #fzc{opacity:.25;transition:opacity .2s}
+@keyframes fzfuse{0%{transform:none;filter:none}40%{transform:scale(1.04);filter:brightness(1.8) hue-rotate(40deg)}100%{transform:scale(.6);opacity:0;filter:brightness(3)}}
+@media (max-width:640px){.fzslot b{display:none}.fzres ul li.c,.fzres ul li.p{display:none}.fzhead kbd{display:none}}

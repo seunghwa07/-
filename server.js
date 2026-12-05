@@ -933,7 +933,7 @@ function cosmicTick(r, g) {   // 차례가 넘어갈 때마다: 궤도 포격 ·
 // 포탄 한 발의 비행 계산. 유도탄은 가장 가까운 적 쪽으로 휘어져요.
 function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0) {   // home: ⚠ 융합탄의 유도 (회전 배율 · 0 이면 유도 없음)   // free: 탱크에 맞지 않고 지형에만 닿아요 (순서 정하기용)
   const p = g.players[shooter];
-  const a = angle * Math.PI / 180, v = power * 8 * K * (SPEED[kind] || 1) * p.mods.vmul, dt = 1 / 120;   // vmul: 저주 '납 포탄'
+  const fm = g._fm || {}, a = angle * Math.PI / 180, v = power * 8 * K * (SPEED[kind] || 1) * p.mods.vmul * (kind !== 'explosive' ? fmFast(g) : 1), dt = 1 / 120;   // fm: ⚠ 융합탄의 궤도 변형 (가벼움·빠름)   // vmul: 저주 '납 포탄'
   let x = p.x, y = g.terrain[p.x] - 14 * TS - liftOf(g, p);
   let vx = v * Math.cos(a), vy = -v * Math.sin(a);
   const path = [[x, y]];
@@ -951,7 +951,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
       while (d < -Math.PI) d += 2 * Math.PI;
       const ht = HOMING_TURN * (home || 1), na = cur + Math.max(-ht * dt, Math.min(ht * dt, d));
       vx = sp * Math.cos(na) + g.wind * 1.5 * K * dt * p.mods.windx; vy = sp * Math.sin(na) + G * gmul(g) * .3 * dt;
-    } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * gmul(g) * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : 1); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
+    } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * gmul(g) * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : fmLight(g)); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
     const px = x, py = y;
     x += vx * dt; y += vy * dt;
     if (ug) { dLen += Math.hypot(vx, vy) * dt; if (dLen >= DRILL_MAX) { out = true; break; } } else dLen = 0;   // 관통탄: 땅속을 최대 DRILL_MAX 까지만 파요 (다 파고도 못 맞히면 터지지 않고 그냥 멈춰요 — 드릴 효과만)
@@ -963,9 +963,9 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
     if (t % 4 === 0) path.push([x, y]);
     if ((x < 0 || x >= W) && y <= H && kind !== 'homing' && g.phase !== 'order') { x = x < 0 ? 0 : W - 1; impact = [x, y]; break; }   // 맵 양끝 벽에 닿으면 그 자리에서 터져요 (유도탄은 예전처럼 · 순서 정하기는 그대로)
     if (x < 0 || x >= W || y > H) { out = true; break; }
-    if (kind !== 'pierce' && (y >= g.terrain[Math.floor(x)] || (kind === 'sniper' && (py + y) / 2 >= g.terrain[Math.floor((px + x) / 2)]))) { impact = [x, y]; break; }   // 관통탄은 땅을 그냥 통과해요 (스나이퍼탄은 빨라서 걸음 중간도 검사)
+    if (kind !== 'pierce' && (y >= g.terrain[Math.floor(x)] || ((kind === 'sniper' || fm.light) && (py + y) / 2 >= g.terrain[Math.floor((px + x) / 2)]))) { impact = [x, y]; break; }   // 관통탄은 땅을 그냥 통과해요 (스나이퍼탄은 빨라서 걸음 중간도 검사)
     if (!free && g.players.some((q, i) => q.hp > 0 && (i !== shooter || t > 40) && !isAlly(g, shooter, i) &&
-        (kind === 'sniper' ? segDist(px, py, x, y, q.x, tankY(g, q)) < SNIPER_HIT * p.mods.hitr * q.mods.size : Math.hypot(x - q.x, y - tankY(g, q)) < (kind === 'pierce' ? PIERCE_HIT : HIT_R) * q.mods.size))) { impact = [x, y]; break; }
+        (kind === 'sniper' || fm.light ? segDist(px, py, x, y, q.x, tankY(g, q)) < SNIPER_HIT * p.mods.hitr * q.mods.size : Math.hypot(x - q.x, y - tankY(g, q)) < (kind === 'pierce' ? PIERCE_HIT : HIT_R) * q.mods.size))) { impact = [x, y]; break; }
   }
   if (impact) path.push(impact);
   return { path, impact, fizzled: !impact && !out, vx, vy, air, tgt: target ? g.players.indexOf(target) : null };   // fizzled: 30초 넘게 날다 소멸 · tgt: 유도탄이 노린 탱크 (화면에서 그 탱크 색 테두리)
@@ -974,13 +974,14 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
 // 분열탄 비행: 원래 탄은 SPLIT_STEPS 동안 날아요 (땅에 닿으면 튕기고, 느려지면 땅에 멈춰요) → 그 자리에서 터지고 작은 탄들이 부채꼴로 퍼져요
 // 작은 탄의 path 는 '원래 탄 경로 + 자기 경로' (범퍼·집속탄처럼 화면에서 같은 시간축으로 날아가요). bnc = 튕긴 지점의 path 인덱스
 function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분열탄(부채꼴) / 파열탄(ring: 360° 사방)
-  const p = g.players[shooter], a = angle * Math.PI / 180, v = power * 8 * K * p.mods.vmul, dt = 1 / 120;
+  const p = g.players[shooter], a = angle * Math.PI / 180, v = power * 8 * K * p.mods.vmul * fmFast(g), dt = 1 / 120;
   let x = p.x, y = g.terrain[p.x] - 14 * TS - liftOf(g, p), vx = v * Math.cos(a), vy = -v * Math.sin(a), rest = false;
   const path = [[x, y]], bnc = [];
   let hit = null;
   for (let t = 1; t <= cfg.steps; t++) {
     if (!rest) {
-      vx += g.wind * 3 * K * dt * p.mods.windx; vy += G * gmul(g) * dt;
+      vx += g.wind * 3 * K * dt * p.mods.windx; vy += G * gmul(g) * dt * fmLight(g);
+      { const sv = !bnc.length && fmSteer(g, x, y, vx, vy, dt, t); if (sv) { vx = sv[0]; vy = sv[1]; } }   // 처음 땅에 닿기 전까지 적을 쫓아가요
       const px = x, py = y; x += vx * dt; y += vy * dt;
       const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);
       if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; }
@@ -1028,12 +1029,12 @@ function splitFlight(g, shooter, angle, power, cfg = SPLIT_CFG) {   // cfg: 분�
 // 범퍼: 탱탱볼처럼 땅에 닿으면 튀면서 좌우로 2개씩 쪼개져요. (첫 탄 → 2발 → 4발)
 // 쪼개진 탄의 path 는 '부모가 튀기 전까지의 경로 + 자기 경로'로 이어 붙여서, 화면에서는 모든 탄이 같은 시간축으로 날아가요. splits = 튄 지점의 path 인덱스
 function bumperFlight(g, shooter, angle, power) {
-  const p = g.players[shooter], a = angle * Math.PI / 180, v = power * 8 * K, dt = 1 / 120, out = [];
+  const p = g.players[shooter], a = angle * Math.PI / 180, v = power * 8 * K * fmFast(g), dt = 1 / 120, out = [];
   const { jumbo, split } = p.mods, maxB = jumbo ? 3 : BUMPER_BOUNCES;   // 증강: 점보(큰 탄 하나가 3번 튕김) / 분열(튈 때 4개)
   const run = (x, y, vx, vy, gen, prefix, splits) => {
     const path = []; let impact = null, hitTank = false;
     for (let t = 0; t < 3600; t++) {
-      vx += g.wind * 3 * K * dt; vy += G * gmul(g) * dt; const px = x, py = y; x += vx * dt; y += vy * dt;
+      vx += g.wind * 3 * K * dt; vy += G * gmul(g) * dt * fmLight(g); { const sv = fmSteer(g, x, y, vx, vy, dt, t + (gen ? 30 : 0)); if (sv) { vx = sv[0]; vy = sv[1]; } } const px = x, py = y; x += vx * dt; y += vy * dt;
       const rb = FMAP.ringBounce(g.rings, px, py, x, y, vx, vy);   // 링에 닿으면 튕겨요
       if (rb) { x = rb.x; y = rb.y; vx = rb.vx; vy = rb.vy; path.push([rb.cx, rb.cy]); }
       if (x >= 0 && x < W && y > H) y = H;   // 땅이 맨 밑까지 뚫려 있어도 맵 바닥에서 착탄/튕김
@@ -1062,12 +1063,18 @@ function bumperFlight(g, shooter, angle, power) {
 // 레이저: 포물선 없이 직선으로 날아가고, 벽(지형)과 맵 경계(왼쪽·오른쪽·위)에 닿으면 반사돼요. 4번 반사한 뒤 또 닿으면 사라져요.
 const LASER_BOUNCES = 4;
 const LASER_BONUS = 4;   // 레이저: 벽·맵 끝에 튕길 때마다 피해 +4 (15 → 19 → 23 → 27 → 31 …) · 링에 튕긴 건 안 세요
-function laserFlight(g, shooter, angle) {
+function laserFlight(g, shooter, angle, from = null) {   // from: ⚠ 융합탄 — 착탄 자리에서 쏘는 레이저
   const p = g.players[shooter], a = angle * Math.PI / 180, STEP = 4, maxB = g.mode === 'laser' ? LASER_MODE_BOUNCES : LASER_BOUNCES + p.mods.bounce, hitR = LASER_HIT * p.mods.beam, MAXLEN = 60000 * (maxB / LASER_BOUNCES);   // 증강: 반사 횟수·판정 범위   // 맵 폭(5000)보다 훨씬 길게: 4번 튕기는 동안 거리 제한에 걸려 사라지지 않게 해요
-  let x = p.x, y = g.terrain[p.x] - 20 * TS - liftOf(g, p), dx = Math.cos(a), dy = -Math.sin(a);
+  let x = from ? from[0] : p.x, y = from ? from[1] : g.terrain[p.x] - 20 * TS - liftOf(g, p), dx = Math.cos(a), dy = -Math.sin(a);
   let bounces = 0, len = 0, rec = 0, hit = null, impact = null;
   const path = [[x, y]], bnc = [];   // bnc: 튕긴 지점의 path 인덱스 (화면에서 구간마다 빔이 세져요)
   while (len < MAXLEN) {
+    const fm = g._fm;
+    if (fm && fm.tgt && fm.tgt.hp > 0 && len > 60) {   // ⚠ 융합 유도 레이저: 빔이 적 쪽으로 부드럽게 휘어요
+      const q = fm.tgt, want = Math.atan2(tankY(g, q) - y, q.x - x), cur = Math.atan2(dy, dx);
+      let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const na = cur + Math.max(-.018, Math.min(.018, d)); dx = Math.cos(na); dy = Math.sin(na); if (rec >= 16) { path.push([x, y]); rec = 0; }
+    }
     const nx = x + dx * STEP, ny = y + dy * STEP;
     if (nx < 0 || nx >= W || ny < 0) {                                           // 맵 경계(왼쪽·오른쪽·위)도 벽처럼 반사
       path.push([x, y]); rec = 0;
@@ -1077,9 +1084,10 @@ function laserFlight(g, shooter, angle) {
       if (ny < 0) dy = -dy;
       continue;
     }
-    const ti = g.players.findIndex((q, i) => q.hp > 0 && (i !== shooter || bounces > 0 || len > 90) && !isAlly(g, shooter, i) &&
+    const ti = g.players.findIndex((q, i) => q.hp > 0 && (i !== shooter || (!from && (bounces > 0 || len > 90))) && !isAlly(g, shooter, i) &&
       Math.hypot(nx - q.x, ny - tankY(g, q)) < hitR);
     if (ti >= 0) { hit = ti; impact = [nx, ny]; x = nx; y = ny; break; }          // 탱크 명중
+    if (ny >= g.terrain[Math.floor(nx)] && g._fm && g._fm.pierce && ny < H) { x = nx; y = ny; len += STEP * 1.5; rec += STEP; if (rec >= 24) { path.push([x, y]); rec = 0; } continue; }   // ⚠ 융합 관통 레이저: 땅을 뚫고 지나가요
     if (ny >= g.terrain[Math.floor(nx)]) {                                       // 벽에 닿음
       path.push([x, y]); rec = 0;
       if (bounces >= maxB) break;                                                // 반사 횟수를 다 쓰면 소멸 (증강 반영)
@@ -1947,6 +1955,14 @@ const FZ_PATH = ['pierce', 'homing', 'sniper'];   // 집속탄과 합치면 이 
 const FZ_N = 5, FZ_PAY = .6, FZ_PAY_MAX = 4, FZ_HOME = 1.8, FZ_HOME_DMG = 2;   // 융합 유도: 회전 1.8배 · 유도탄 피해 2배
 const GL_HP = 300;   // ⚠ 시스템:오류: 모두 체력 300 · 증강 수치는 FAUG.GL_AMP 배
 const fzDmg = k => (SHELL[k === 'bumper' ? 'bumper0' : k] || SHELL.basic).dmg;
+function fmSteer(g, x, y, vx, vy, dt, t) {   // ⚠ 융합 유도: 범퍼·분열·파열 궤도도 적 쪽으로 휘어요
+  const fm = g._fm; if (!fm || !fm.tgt || t < 30 || fm.tgt.hp <= 0) return null;
+  const q = fm.tgt, want = Math.atan2(tankY(g, q) - y, q.x - x), cur = Math.atan2(vy, vx), sp = Math.hypot(vx, vy);
+  let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const ht = HOMING_TURN * FZ_HOME * .8, na = cur + Math.max(-ht * dt, Math.min(ht * dt, d));
+  return [sp * Math.cos(na), sp * Math.sin(na)];
+}
+const fmFast = g => (g._fm && g._fm.fast ? EXPL_SPEED : 1), fmLight = g => (g._fm && g._fm.light ? SNIPER_G : 1);   // ⚠ 융합: 고폭 = 빠르게 멀리 · 스나이퍼 = 가볍게 곧게
 function glAmp(g) { return g && g.mode === 'glitch' ? FAUG.GL_AMP : 1; }
 function baseHpOf(g) { return g && g.mode === 'glitch' ? GL_HP : 100; }
 function fzPlan(a, b) {
@@ -1988,6 +2004,10 @@ function fireFuse(r, shooter, angle, power) {
   const wet = (inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud));
   const delayOf = s => Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[car] || 1) * FMAP.SHOT_SPEED)) + 300;
   let shells, dud = false, grav = null, zone = null;
+  const foes = g.players.filter((q, k) => q.hp > 0 && k !== shooter && !isAlly(g, shooter, k)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
+  g._fm = { fast: pay === 'explosive' && car !== 'laser', light: pay === 'sniper' && car !== 'laser', pierce: pay === 'pierce' && car === 'laser',
+    tgt: home && ['laser', 'bumper', 'splitter', 'burster'].includes(car) ? foes[0] || null : null };   // 효과 탄이 궤도도 바꿔요 (유도·관통·고폭·스나이퍼)
+  try {
   if (wet) {
     const s = flight(g, shooter, angle, power, 'basic');
     s.path = s.path.slice(0, Math.max(3, Math.floor(s.path.length * (.35 + Math.random() * .4)))); s.impact = null; s.dudShell = true; shells = [s]; dud = true;
@@ -1997,6 +2017,7 @@ function fireFuse(r, shooter, angle, power) {
   else if (car === 'burster') shells = splitFlight(g, shooter, angle, power, BURST_CFG);
   else if (car === 'cluster') shells = Array.from({ length: Math.round(CLUSTER_N * P.mods.shells) }, (_, k) => flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), path || 'cluster', false, home ? k % 2 : 0, home));
   else shells = [flight(g, shooter, angle, power, car, false, 0, home)];
+  } finally { g._fm = null; }
   if (path) shells.forEach(s => { s.small = true; });
   if (shells.length === 1 && shells[0].fizzled) dud = true;
   const icpt = wet ? [] : intercepts(g, shooter, shells), hp0 = g.players.map(q => q.hp), frags = [];
@@ -2019,6 +2040,12 @@ function fireFuse(r, shooter, angle, power) {
     else if (pay === 'cluster') fragOut(s, 5, 'cluster', 260, 1);
     else if (pay === 'bumper') { explode(g, shooter, s.impact, 'bumper1', d, m); fragOut(s, 2, 'bumper2', 160, 1); }
     else if (pay === 'splitter') { explode(g, shooter, s.impact, 'splitter', d, m); fragOut(s, 4, 'splitter2', 220, 1); }
+    else if (pay === 'laser') {   // 터진 자리에서 가장 가까운 적에게 레이저가 꽂혀요 (지형에 반사도 돼요)
+      const [ix, iy] = s.impact, foes = g.players.map((q, k) => [q, k]).filter(([q, k]) => q.hp > 0 && k !== shooter && !isAlly(g, shooter, k)).sort((A2, B2) => Math.hypot(A2[0].x - ix, tankY(g, A2[0]) - iy) - Math.hypot(B2[0].x - ix, tankY(g, B2[0]) - iy));
+      if (foes.length) { const q = foes[0][0], ang = Math.atan2(-(tankY(g, q) - (iy - 16)), q.x - ix) * 180 / Math.PI, L = laserFlight(g, shooter, ang, [ix, iy - 16]);
+        if (L.hit != null) g.players[L.hit].hp = Math.max(0, g.players[L.hit].hp - scaleDmg(g, shooter, L.hit, Math.round((SHELL.laser.dmg + LASER_BONUS * (L.bounces | 0)) * 1.5 * (s.mul || 1)), 'laser'));
+        frags.push({ path: s.path.concat(L.path.slice(1)), impact: L.impact, frag: true, small: true, lz: true, n0: s.path.length }); }
+    }
     else explode(g, shooter, s.impact, pay, d, m * (pay === 'homing' ? FZ_HOME_DMG : 1));   // 소이·냉각·물·어둠·흡혈·가시·박격포·광폭·고폭·스왑·유도·스나이퍼·레이저·파열
   };
   if (!wet) shells.forEach(s => {
@@ -2042,7 +2069,7 @@ function fireFuse(r, shooter, angle, power) {
   const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / ((SLOW_ANIM[vis] || (vis === 'sniper' ? SNIPER_ANIM : 1)) * FMAP.SHOT_SPEED) + 2000 + (drillOn ? DRILL_MS : 0) + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
   if (!checkEnd(r, ms - 2000)) { g.busy = true; g.busyTimer = setTimeout(() => resolveShot(r, g), ms); }
   const mo = car === 'mortar' || pay === 'mortar' ? { far: Math.round(MORTAR_FAR / (P.mods.mortarGrow || 1)), over: P.mods.mortarOver || 0 } : null;
-  return { type: 'shot', cosHit, by: shooter, angle, kind: vis, fz: f.pick.slice(), car, pay, dud, wet, grav, zone, icpt, el: null, tele: null, mo, swap, beam: car === 'laser' ? P.mods.beam : 1, lzr: car === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lbn: car === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: false, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
+  return { type: 'shot', cosHit, by: shooter, angle, kind: vis, fz: f.pick.slice(), car, pay, dud, wet, grav, zone, icpt, el: null, tele: null, mo, swap, beam: car === 'laser' ? P.mods.beam : 1, lzr: car === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, shells: shells.map(s => ({ path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lz: !!s.lz, lbn: car === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, dual: false, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
 }
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
   if (r.game.mode === 'glitch' && r.game.fz && r.game.fz.pick && !r.game.fz.used && r.game.fz.by === shooter) return fireFuse(r, shooter, angle, power);   // ⚠ 시스템:오류: 융합탄
