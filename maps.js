@@ -96,8 +96,11 @@
   function ringBounce(rings, x0, y0, x1, y1, vx, vy) {
     if (!rings || !rings.length) return null;
     let best = null;
+    const st = Math.abs(x1 - x0) + Math.abs(y1 - y0);   // ⚡ 이번 걸음 길이 (상한) — 링 선에서 이보다 멀면 sqrt 없이 바로 건너뛰어요
     for (const g of rings) {
-      const d0 = Math.hypot(x0 - g.x, y0 - g.y), d1 = Math.hypot(x1 - g.x, y1 - g.y);
+      const ax = x0 - g.x, ay = y0 - g.y, q0 = ax * ax + ay * ay, ro = g.r + st, ri = Math.max(0, g.r - st);
+      if (q0 > ro * ro || q0 < ri * ri) continue;
+      const d0 = Math.sqrt(q0), d1 = Math.hypot(x1 - g.x, y1 - g.y);
       if ((d0 - g.r) * (d1 - g.r) >= 0 || d0 === d1) continue;                      // 선을 가로지르지 않음
       const f = (d0 - g.r) / (d0 - d1);
       if (!best || f < best.f) best = { f, g, side: d0 > g.r ? 1 : -1 };

@@ -1536,3 +1536,14 @@
 #fzbox.fusing #fzc{opacity:.25;transition:opacity .2s}
 @keyframes fzfuse{0%{transform:none;filter:none}40%{transform:scale(1.04);filter:brightness(1.8) hue-rotate(40deg)}100%{transform:scale(.6);opacity:0;filter:brightness(3)}}
 @media (max-width:640px){.fzslot b{display:none}.fzres ul li.c,.fzres ul li.p{display:none}.fzhead kbd{display:none}}
+
+/* ⚡ 오버클럭 (3장 융합) */
+#fzbox.over{background:radial-gradient(ellipse at 50% 40%,rgba(255,200,40,.12),rgba(8,4,14,.88) 60%)}
+#fzbox.over .fzt{color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.8)}
+#fzbox.over #fzlab{border-color:rgba(255,210,63,.55);box-shadow:0 0 24px rgba(255,210,63,.2)}
+.fzhead .ocb{color:#ffd23f;font-weight:900}
+.fzhead small b{color:#ffd23f}
+#fzsC.full{border-color:#ff9f5a;box-shadow:0 0 14px rgba(255,159,90,.35) inset}
+.fzop[hidden],.fzslot[hidden]{display:none}
+.fzres .oc{white-space:nowrap;font-style:normal;font-size:.7em;padding:1px 6px;border-radius:8px;background:#ffd23f;color:#1a1020;vertical-align:middle}
+@media (max-width:640px){.fzslot{flex-basis:70px}}

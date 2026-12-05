@@ -5,7 +5,7 @@
 module.exports = function (X) {
   const { FMAP, FAUG, SHELL, mortarDmg, flight, laserFlight, plasmaCone, echoCone, bumperFlight, splitFlight, burstFlight, zoneRun, dmgAt, tankY, isAlly, onIce, RAIL_LV, RAIL_MAX, RAIL_AIM_MIN,
     W, STEP, MAX_CLIMB, HIT_R, DIRECT, GRAV_R, GRAV_DMG, SNIPER_HIT, PIERCE_HIT, FIRE_R, FROST_R, WATER_R, CARPET_SPREAD, CARPET_GRAZE, ICE_FUEL, ICE_GAP,
-    doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx } = X;
+    doMove, doCharge, doFire, orderFire, pickAug, isBot, orderCtx, fzAim } = X;
 
   const LEVELS = {
     easy:   { label: 'easy',   sa: 2.6,  sp: .05,  wind: .25, wn: 3, think: [2300, 4300], aug: 0, spots: 0, kill: 0,  human: 1,    moveP: .5 },
@@ -151,7 +151,8 @@ module.exports = function (X) {
   // ---------- 탐색: 거친 격자 → 가장 유망한 몇 곳을 촘촘하게 ----------
   function search(ev, o = {}) {
     const aS = o.aStep || 3, pS = o.pStep || 4, tops = [], cands = [], fs = o.fine ? .25 : .5;
-    for (let a = o.lo ?? 8; a <= (o.hi ?? 172); a += aS) for (let pw = 12; pw <= 100; pw += pS) cands.push(ev(a, pw));   // lo/hi: 저주 '강제 고각'이면 70°~110°만
+    if (o.pre) o.pre(true);   // ⚡ 거친 격자는 빠른(거친) 시뮬레이션으로
+    try { for (let a = o.lo ?? 8; a <= (o.hi ?? 172); a += aS) for (let pw = 12; pw <= 100; pw += pS) cands.push(ev(a, pw)); } finally { if (o.pre) o.pre(false); }   // lo/hi: 저주 '강제 고각'이면 70°~110°만
     cands.sort((x, y) => y.key - x.key);
     for (const c of cands) {
       if (tops.length >= (o.tops || (o.fine ? 8 : 5))) break;
@@ -187,12 +188,17 @@ module.exports = function (X) {
     }
     return planOne(r, g, i, lv, fast);
   }
-  function planOne(r, g, i, lv, fast) {
+  function planOne(r, g, i, lv, fast) {   // ⚠ 시스템:오류: 고른 융합탄이 궤도를 바꾸면 (유도·관통·고폭·스나이퍼) 그대로 흉내 내서 조준해요
+    const fm = fzAim ? fzAim(g, i) : null, prev = g._fm, ps = g._sim, kind = kindOf(g.players[i]);
+    g._fm = fm || prev; g._sim = kind !== 'laser' && kind !== 'plasma' && kind !== 'echo';   // ⚡ 시뮬레이션 중엔 비행 경로를 안 남겨요 (레이저는 경로를 써요)
+    try { return planOne0(r, g, i, lv, fast); } finally { g._fm = prev; g._sim = ps; }
+  }
+  function planOne0(r, g, i, lv, fast) {
     const ctx = { r, g, i, lv, fast }, p = g.players[i], kind = kindOf(p);
     if (kind === 'laser') return planLaser(ctx);
     if (kind === 'plasma' || kind === 'echo') return planPlasma(ctx, kind);
     return perceived(g, lv, () => {
-      const best = search((a, pw) => { const e = evalShot(ctx, a, pw); return { a, pw, s: e.s, key: shaped(e.s, e.near) }; }, Object.assign(fast ? { aStep: 4, pStep: 6, tops: 3, fast: false, fine: false } : { fine: !!lv.fine }, p.mods.hiAngle ? { lo: 70, hi: 110 } : {}));
+      const best = search((a, pw) => { const e = evalShot(ctx, a, pw); return { a, pw, s: e.s, key: shaped(e.s, e.near) }; }, Object.assign({ pre: on => { g._coarse = on; } }, fast ? { aStep: 4, pStep: 6, tops: 3, fast: false, fine: false } : { fine: !!lv.fine }, p.mods.hiAngle ? { lo: 70, hi: 110 } : {}));
       return { angle: best.a, power: best.pw, score: best.s };
     });
   }
