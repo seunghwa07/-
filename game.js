@@ -4310,6 +4310,63 @@ function showWaveClear(n, sub, o) {   // 🌊 웨이브 클리어 연출: 청록
   clearTimeout(v._hd); v._hd = setTimeout(() => { if (!v.hidden) { v.hidden = true; v.classList.remove('open'); } }, 4600);
 }
 
+// 🗺️ 어드벤처 클리어 연출 (웨이브 서바이벌의 철문과는 다르게)
+//   · 일반: 따뜻한 금빛 '모험 지도' — 챕터 길 위 다섯 칸, 지금 칸에 도장이 찍히고 탱크가 다음 칸으로 걸어가요
+//   · 보스: 황금 빛줄기 + 보스 이름이 산산조각 + BOSS DEFEATED + 왕관 + 금화 비 + 챕터 정복 인장
+let aclrT = [];
+function advNodes(a) { return [1, 2, 3, 4, 5].map(k => (k === 5 ? 'boss' : k === a.rws ? 'reward' : 'mob')); }
+const ADV_NI = { mob: '⚔️', reward: '🎁', boss: '👑' }, ADV_NL = { mob: '전투', reward: '보상', boss: '보스' };
+function showAdvClear(a) {
+  if (a.kind === 'boss' && !a._d) { aclrT.forEach(clearTimeout); aclrT = [setTimeout(() => showAdvClear({ ...a, _d: 1 }), 1700)]; return; }   // 보스 최후 연출을 먼저 보여주고
+  hideDefeat(); hideVictory(true); aclrT.forEach(clearTimeout); aclrT = [];
+  let v = $('aclr'); if (!v) { v = document.createElement('div'); v.id = 'aclr'; document.body.appendChild(v); }
+  const boss = a.kind === 'boss', nodes = advNodes(a), cur = a.s, nx = a.next, T = (f, ms) => aclrT.push(setTimeout(() => { if (!v.hidden) f(); }, ms));
+  const road = `<div class="ac-road${boss ? ' all' : ''}"><div class="ac-line"><i style="--p:${((cur - 1) / 4 * 100).toFixed(1)}%;--q:${(Math.min(cur, 4) / 4 * 100).toFixed(1)}%"></i></div>${nodes.map((k, i) => {
+      const n = i + 1, st = n < cur ? 'done' : n === cur ? 'now' : n === cur + 1 ? 'next' : '';
+      return `<div class="ac-n ${k} ${st}" style="--k:${i}"><b>${ADV_NI[k]}</b><span class="ac-ck">✔</span><small>${a.c}-${n}</small></div>`; }).join('')}
+    ${boss ? '' : `<div class="ac-tk" style="--from:${((cur - 1) / 4).toFixed(3)};--to:${(Math.min(cur, 4) / 4).toFixed(3)}">${tankSvg(46, 0, pc(me), (st && st.players && st.players[me] && st.players[me].tank) || 'basic')}</div>`}</div>`;
+  if (!boss) {
+    const nxt = nx === 'reward' ? '🎁 보상 스테이지 · 카드 한 장을 골라요' : nx === 'boss' ? '👑 보스전 · 마음 단단히 먹어요!' : `⚔️ 스테이지 ${a.c}-${cur + 1}`;
+    v.className = 'mob';
+    v.innerHTML = `<div class="ac-bg"></div><div class="ac-glow"></div><div class="ac-in">
+      <div class="ac-ch">CHAPTER ${a.c}</div>
+      <div class="ac-title">${[...'STAGE CLEAR'].map((ch, k) => `<i style="--k:${k}">${ch === ' ' ? '&nbsp;' : ch}</i>`).join('')}</div>
+      <div class="ac-sub">스테이지 ${a.c}-${cur} 돌파</div>${road}
+      <div class="ac-next ${nx}">다음 ▸ ${nxt}</div></div>`;
+    v.hidden = true; void v.offsetWidth; v.hidden = false; drawTanks(v);
+    SFX.win(); BGM.play('win');
+    T(() => { SFX.stamp && SFX.stamp(); FX.shake = Math.max(FX.shake, 4); v.classList.add('stamped'); }, 900);   // 지금 칸에 도장
+    T(() => { SFX.card && SFX.card(2); v.classList.add('walk'); }, 1350);                                       // 탱크가 다음 칸으로
+    T(() => v.classList.add('out'), 3350);
+    T(() => { v.hidden = true; v.className = ''; }, 3750);
+    return;
+  }
+  const look = BOSS_LOOK[a.boss] || ['heavy', '#ffd36b'], th = BOSS_DIE[a.boss] || 'steel';
+  const TH = { steel: ['붕괴', '⚙️'], fire: ['소멸', '🔥'], abyss: ['봉인', '🌀'], storm: ['침몰', '⚡'] }[th];
+  v.className = 'boss b-' + th;
+  const parts = Array.from({ length: th === 'abyss' ? 40 : 46 }, () => { const R = Math.random; return th === 'abyss' ? `<i style="--a:${Math.round(R() * 360)}deg;--r0:${Math.round(40 + R() * 60)}vmax;--d:${(1.4 + R() * 1.4).toFixed(2)}s;--dl:${(1 + R() * 1.6).toFixed(2)}s;--s:${(.5 + R()).toFixed(2)}"></i>`
+    : `<i style="--x:${(R() * 100).toFixed(1)}%;--d:${(1.6 + R() * 1.6).toFixed(2)}s;--dl:${(1.1 + R() * 1.4).toFixed(2)}s;--s:${(.6 + R() * .8).toFixed(2)};--r:${Math.round((R() - .5) * 1080)}deg;--w:${(R() - .5) * 30 | 0}vw"></i>`; }).join('');
+  v.innerHTML = `<div class="ac-bg"></div><div class="ac-lb t"></div><div class="ac-lb b"></div><div class="ac-beam"></div><div class="ac-aura"></div><div class="ac-rings"><i style="--d:0s"></i><i style="--d:.18s"></i><i style="--d:.36s"></i><i style="--d:1.95s"></i></div><div class="ac-flare"></div>${th === 'storm' ? '<div class="ac-bolts"><b style="--x:18%;--dl:.9s"></b><b style="--x:76%;--dl:1.5s"></b><b style="--x:42%;--dl:2.2s"></b><b style="--x:88%;--dl:2.8s"></b></div>' : ''}<div class="ac-parts">${parts}</div>
+    <div class="ac-in"><div class="ac-bname" style="--bc:${look[1]}">${[...(a.boss || 'BOSS')].map((ch, k) => `<i style="--k:${k};--dx:${Math.round((Math.random() - .5) * 260)}px;--dy:${Math.round(-40 - Math.random() * 160)}px;--rr:${Math.round((Math.random() - .5) * 140)}deg">${ch === ' ' ? '&nbsp;' : ch}</i>`).join('')}</div>
+      <div class="ac-crown">👑</div>
+      <div class="ac-btitle">${[...'BOSS DEFEATED'].map((ch, k) => `<i style="--k:${k}">${ch === ' ' ? '&nbsp;' : ch}</i>`).join('')}<b class="gl"></b></div><div class="ac-bsub">${TH[1]} ${esc(a.boss || '보스')} ${TH[0]}!</div>
+      <div class="ac-seal"><span>CHAPTER</span><b>${a.c}</b><span>정복</span></div><div class="ac-prog"><div class="pl"><i></i></div>${[1, 2, 3, 4, 5].map(n => `<b class="pd${n === 5 ? ' bs' : ''}" style="--k:${n - 1}"></b>`).join('')}</div><div class="ac-pcap">CHAPTER ${a.c} <em>·</em> 5 / 5 STAGES CLEAR</div>
+      <div class="ac-next">다음 ▸ 챕터 ${a.c + 1} · ${a.c % 2 === 1 ? '🧬 탱크 융합' : '🔁 탱크 교체'}</div></div>`;
+  v.hidden = true; void v.offsetWidth; v.hidden = false; drawTanks(v);
+  const quake = n => { v.style.setProperty('--qk', n + 'px'); v.classList.remove('quake'); void v.offsetWidth; v.classList.add('quake'); };   // 화면(오버레이) 전체가 쿵
+  FX.flash = Math.max(FX.flash, .55); FX.shake = Math.max(FX.shake, 12); SFX.win(); BGM.play('win');
+  T(() => { v.classList.add("shatter"); quake(14); FX.shake = Math.max(FX.shake, 14); SFX.doors && SFX.doors(1); SFX.boom && SFX.boom(innerWidth / 2, 2.6); }, 850);   // 보스 이름과 실루엣이 부서져요
+  T(() => v.classList.add('s-beam'), 1250);                                                                        // 하늘에서 빛기둥
+  T(() => { v.classList.add('crown'); quake(10); SFX.stamp && SFX.stamp(); }, 1500);                             // 왕관이 내려앉아요
+  T(() => v.classList.add('title'), 1750);
+  [0, 4, 8, 12].forEach((k, n) => T(() => { quake(4 + n * 2); SFX.clang && SFX.clang(innerWidth / 2, 20 + n * 8); }, 1800 + k * 55));   // 글자가 쾅쾅 박혀요
+  T(() => { v.classList.add('gloss'); SFX.win(); }, 2550);
+  T(() => { v.classList.add('sealed'); quake(12); SFX.stamp && SFX.stamp(); SFX.boom && SFX.boom(innerWidth / 2, 1.6); }, 2900);   // 챕터 정복 인장 쾅
+  T(() => v.classList.add('road'), 3100);
+  T(() => v.classList.add('out'), 4600);
+  T(() => { v.hidden = true; v.className = ''; v.removeAttribute('style'); }, 5000);
+}
+
 function showVictory(sub, small = 'VICTORY', big = '승리') {
   hideDefeat(); SFX.win(); BGM.play('win');
   $('victory').querySelector('small').textContent = small; $('victory').querySelector('.vt b').textContent = big;
@@ -5441,7 +5498,7 @@ function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴
   }
 }
 function showAdvReward(m) {   // 🎁 보상 스테이지: 카드 3장 중 하나
-  hideWaveClear(true);
+  hideWaveClear(true); hideAdvClear();
   const box = $('advrw'); box.hidden = false;
   box.querySelector('.art').textContent = `🎁 보상 스테이지 ${m.c}-${m.s}`;
   const RC = { common: '#c9d3f2', rare: '#4dd2ff', epic: '#c06bff', legendary: '#ffb62e' };
@@ -5449,8 +5506,9 @@ function showAdvReward(m) {   // 🎁 보상 스테이지: 카드 3장 중 하�
   box.querySelectorAll('.rwc').forEach(b => b.onclick = () => { if (box.dataset.picked) return; box.dataset.picked = '1'; b.classList.add('on'); box.querySelectorAll('.rwc').forEach(x => { if (x !== b) x.classList.add('dim'); }); SFX.stamp && SFX.stamp(); sendMsg({ type: 'advPick', k: +b.dataset.k }); });
   delete box.dataset.picked; SFX.card && SFX.card(3);
 }
+function hideAdvClear() { const v = $('aclr'); if (v) { aclrT.forEach(clearTimeout); aclrT = []; v.hidden = true; v.className = ''; } }
 function showAdvTank(m) {   // 👑 보스 처치 보상: 홀수 챕터 = 🧬 융합 턴 · 짝수 챕터 = 🔁 교체 턴
-  hideWaveClear(true);
+  hideWaveClear(true); hideAdvClear();
   const box = $('advtk'), TD = Object.fromEntries(TANKS.map(t => [t[0], t[2]])); box.hidden = false; delete box.dataset.picked;
   const fu = m.fuse || [], fz = m.turn === 'fuse', N = k => esc(TN[k] || k), now = [m.cur, ...fu];
   box.classList.toggle('fz', fz);
@@ -5480,6 +5538,7 @@ function checkEndFx(m) {   // 게임이 끝난 상태를 처음 받았을 때: �
   const nmOf = i => m.players[i] ? (i === me ? '나' : m.players[i].name) : '?';
   if (m.wv && m.adv) {   // 🗺️ 어드벤처: 스테이지 클리어 (기록은 '몇 번째 스테이지까지 깼는지')
     const done = m.wv.clear ? m.wv.n : m.wv.n - 1; advSaveBest(done);
+    if (m.wv.clear) { const a = m.wv.adv || m.adv; showAdvClear(a); return; }
     if (m.wv.clear) { const a = m.wv.adv || m.adv, nx = a.next; showWaveClear(m.wv.n, a.kind === 'boss' ? `👑 보스 ${a.boss || ''} 격파! 다음 챕터로` : nx === 'reward' ? '다음은 🎁 보상 스테이지' : nx === 'boss' ? '다음은 👑 보스전 · 준비하세요!' : '증강과 체력을 이어서 다음 스테이지로', { label: `STAGE ${a.c}-${a.s}`, next: nx === 'reward' ? 'NEXT ▸ 🎁 REWARD' : nx === 'boss' ? 'NEXT ▸ 👑 BOSS' : `NEXT ▸ STAGE ${a.s === 5 ? (a.c + 1) + '-1' : a.c + '-' + (a.s + 1)}` }); }
     return;
   }
@@ -6039,6 +6098,7 @@ function killTank(i, next) {
   dying.add(i);
   try { killFx(i, anim && !anim.order && anim.by >= 0 ? anim.by : null); } catch (e) { console.error('kfx', e); }   // 💀 내가 파괴했으면 처치 엠블럼
   const p = st.players[i], v = vis[i] || p, x = v.x, gy = v.y, y = gy - 12 * TS, col = pc(i), R = Math.random;
+  if (p.boss) { bossDeath(p, x, gy); return; }   // 👑 보스: 보스마다 전용 최후
   spawnBoom(x, y, 2.8); SFX.kill(x);                      // 첫 폭발
   FX.flash = Math.max(FX.flash, .95); FX.shake = Math.max(FX.shake, 30);
   [[5, -22, -6, 1.5], [10, 24, -14, 1.7], [16, -8, -22, 1.4], [24, 0, -10, 3.2]].forEach(([f, dx, dy, n]) => later(f, () => {   // 연쇄 폭발 → 마지막은 큰 폭발
@@ -6055,6 +6115,87 @@ function killTank(i, next) {
     const goOn = next && next.winner === -1, setEnd = next && next.bo && next.bo.win !== undefined && !next.bo.done;
     showDefeat(next && next.wv && next.wv.over && next.adv ? `🗺️ ${advLabel(next.wv.n - 1)} 스테이지까지 클리어 · 최고 ${advLabel(advSaveBest(next.wv.n - 1))}` : next && next.wv && next.wv.over ? `🌊 ${next.wv.n - 1}웨이브까지 버텼어요 · 최고 ${waveSaveBest(next.wv.n - 1)}웨이브` : goOn ? (next.solo ? '탱크가 파괴됐어요 · 관전 모드' : TM(next) ? '탱크가 파괴됐어요 · 팀원을 응원하세요' : '탱크가 파괴됐어요 · 남은 경기를 관전해요') : setEnd ? `SET ${next.bo.set} 패배 · 다음 세트를 준비하세요` : '내 탱크가 파괴되었습니다', goOn || setEnd);
   }
+}
+// 👑 보스 전용 최후 (게임 안) — 강철 거신: 금이 가며 무너짐 · 화염 군주: 불기둥 · 심연의 포대: 블랙홀로 빨려듦 · 폭풍 전함: 번개 낙뢰 + 전자기 폭발
+const BOSS_DIE = { '강철 거신': 'steel', '화염 군주': 'fire', '심연의 포대': 'abyss', '폭풍 전함': 'storm' };
+function bossDeath(p, x, gy) {
+  const kind = BOSS_DIE[p.boss] || 'steel', R = Math.random, S = 2, y = gy - 16 * TS * S, look = BOSS_LOOK[p.boss] || ['heavy', '#c9d3f2'], col = look[1];
+  (FX.bdie = FX.bdie || []).push({ kind, x, y, gy, t: 0, l: 170, col, seed: R() * 6.28, bolts: [] });
+  FX.flash = Math.max(FX.flash, .7); FX.shake = Math.max(FX.shake, 18); SFX.kill(x);
+  const chunk = (n, c, sp, fire) => { for (let k = 0; k < n; k++) { const a = -Math.PI * (.05 + R() * .9), v0 = sp * (.5 + R()); FX.chunks.push({ x: x + (R() - .5) * 40 * TS, y: y + (R() - .5) * 20 * TS, vx: Math.cos(a) * v0, vy: Math.sin(a) * v0, r: R() * 6, w: (R() - .5) * .5, w2: (8 + R() * 18) * TS, h2: (4 + R() * 9) * TS, c: typeof c === 'function' ? c(k) : c, t: 0, l: 170 + R() * 60, fire }); } };
+  if (kind === 'steel') {   // 금이 쩍쩍 → 철판이 무너져 내리고 → 땅을 울리는 먼지 파도
+    [10, 22, 34].forEach((f, k) => later(f, () => { SFX.clang && SFX.clang(x, 30 + k * 10); FX.shake = Math.max(FX.shake, 8 + k * 4); }));
+    later(52, () => { spawnBoom(x, y, 3.4); SFX.boom && SFX.boom(x, 2.2); FX.shake = Math.max(FX.shake, 34); FX.flash = Math.max(FX.flash, .6); chunk(26, k => k % 3 ? '#9aa3b8' : k % 2 ? '#d6dcec' : '#5b6378', 9, false); });
+    later(80, () => { FX.shake = Math.max(FX.shake, 26); SFX.boom && SFX.boom(x, 1.6); });
+  } else if (kind === 'fire') {   // 하얗게 달아오름 → 하늘까지 솟는 불기둥 → 불씨 비
+    later(30, () => { SFX.boom && SFX.boom(x, 2.4); FX.flash = Math.max(FX.flash, .8); FX.shake = Math.max(FX.shake, 30); chunk(18, k => k % 2 ? '#ff7a2a' : '#3a1a10', 10, true); });
+    [44, 60, 76].forEach(f => later(f, () => { spawnBoom(x + (R() - .5) * 60 * TS, y - R() * 80 * TS, 1.8, true); FX.shake = Math.max(FX.shake, 14); }));
+  } else if (kind === 'abyss') {   // 공간이 일그러지며 블랙홀 → 파편이 빨려 들어가고 → 한 점으로 붕괴 → 보라 충격파
+    later(96, () => { FX.flash = Math.max(FX.flash, .9); FX.shake = Math.max(FX.shake, 36); SFX.boom && SFX.boom(x, 2.6); });
+  } else {   // 낙뢰 세 번 → 전자기 폭발
+    [8, 26, 42].forEach((f, k) => later(f, () => { FX.flash = Math.max(FX.flash, .55); FX.shake = Math.max(FX.shake, 12); SFX.zap && SFX.zap(x, 1); }));
+    later(62, () => { spawnBoom(x, y, 3); FX.flash = Math.max(FX.flash, 1); FX.shake = Math.max(FX.shake, 32); SFX.boom && SFX.boom(x, 2.2); chunk(20, k => k % 2 ? '#7df3ff' : '#2a3550', 10, false); });
+  }
+  FX.wrecks.push({ x, y: gy, t: 0, l: 320, col });
+}
+function drawBossDie(d) {
+  const { x, y, gy, t, kind } = d, R = Math.random, S = TS * 1.7;
+  ctx.save();
+  if (kind === 'steel') {
+    const crack = Math.min(1, t / 50);
+    if (t < 56) {   // 빛나는 균열이 사방으로
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,220,150,${.9})`; ctx.shadowColor = '#ffb84d'; ctx.shadowBlur = 16; ctx.lineWidth = 3 * S;
+      for (let k = 0; k < 9; k++) { let a = d.seed + k * .7, px = x, py = y; ctx.beginPath(); ctx.moveTo(px, py); const L = 120 * S * crack; for (let j = 1; j <= 5; j++) { a += Math.sin(k * 9 + j * 3) * .5; px += Math.cos(a) * L / 5; py += Math.sin(a) * L / 5 * .7; ctx.lineTo(px, py); } ctx.stroke(); }
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 70 * S * crack); g.addColorStop(0, `rgba(255,200,120,${.35 * crack})`); g.addColorStop(1, 'rgba(255,160,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 70 * S * crack, 0, 7); ctx.fill();
+    }
+    if (t > 52) {   // 땅을 따라 퍼지는 먼지 파도
+      const u = Math.min(1, (t - 52) / 100), w = 300 * S * u;
+      ctx.globalCompositeOperation = 'source-over';
+      for (let k = -1; k <= 1; k += 2) for (let j = 0; j < 7; j++) { const px = x + k * w * (j / 7 + .1), r = (22 + j * 8) * S * (1 - u * .4); ctx.fillStyle = `rgba(150,140,130,${.45 * (1 - u) * (1 - j / 9)})`; ctx.beginPath(); ctx.arc(px, gy - r * .5, r, 0, 7); ctx.fill(); }
+    }
+  } else if (kind === 'fire') {
+    if (t < 34) {   // 하얗게 달아오름
+      const u = t / 34, g = ctx.createRadialGradient(x, y, 0, x, y, 80 * S); g.addColorStop(0, `rgba(255,250,220,${.9 * u})`); g.addColorStop(.4, `rgba(255,140,40,${.6 * u})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 80 * S * (.6 + .4 * u), 0, 7); ctx.fill();
+    } else {   // 불기둥
+      const u = Math.min(1, (t - 30) / 20), f = Math.max(0, 1 - (t - 110) / 60), H = 900 * S * u, W = (46 + 10 * Math.sin(t / 3)) * S;
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++) { const w = W * (1 - k * .28), g = ctx.createLinearGradient(0, gy, 0, gy - H); g.addColorStop(0, `rgba(255,${240 - k * 60},${180 - k * 70},${(.85 - k * .15) * f})`); g.addColorStop(.6, `rgba(255,${120 - k * 30},20,${.5 * f})`); g.addColorStop(1, 'rgba(255,40,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, gy); for (let j = 0; j <= 12; j++) { const yy = gy - H * j / 12; ctx.lineTo(x - w * (1 - j / 16) + Math.sin(t / 4 + j + k) * 8 * S, yy); } for (let j = 12; j >= 0; j--) { const yy = gy - H * j / 12; ctx.lineTo(x + w * (1 - j / 16) + Math.sin(t / 5 + j * 1.3 + k) * 8 * S, yy); } ctx.fill(); }
+      for (let k = 0; k < 14; k++) { const a = ((t * 3 + k * 37) % 200) / 200; ctx.fillStyle = `rgba(255,${180 + (k % 3) * 25},80,${(1 - a) * f})`; ctx.beginPath(); ctx.arc(x + Math.sin(k * 7 + t / 9) * (60 + a * 140) * S, gy - a * 600 * S, (2 + (k % 3)) * S, 0, 7); ctx.fill(); }
+      const rg = Math.min(1, (t - 30) / 70);   // 땅을 따라 번지는 불의 고리
+      ctx.strokeStyle = `rgba(255,120,30,${.7 * (1 - rg)})`; ctx.lineWidth = 6 * S; ctx.beginPath(); ctx.ellipse(x, gy, 260 * S * rg, 26 * S * rg, 0, 0, 7); ctx.stroke();
+    }
+  } else if (kind === 'abyss') {
+    const grow = Math.min(1, t / 60), col = t < 96 ? 1 : Math.max(0, 1 - (t - 96) / 8), r = 46 * S * grow * col;
+    if (t < 104) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 4; k++) { const a = t / 12 + k * 1.57; ctx.strokeStyle = `rgba(185,140,255,${.55 * grow})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.ellipse(x, y, (r + 30 * S) * (1 + k * .3) * (1 - ((t / 40 + k / 4) % 1) * .5), (r + 30 * S) * .4 * (1 + k * .3), a * .1, a, a + 3.6); ctx.stroke(); }
+      for (let k = 0; k < 22; k++) { const ph = ((t * 1.6 + k * 29) % 100) / 100, a = k * 2.4 + ph * 4, rr = (220 * (1 - ph) + 10) * S; ctx.fillStyle = `rgba(${k % 2 ? 210 : 140},${k % 2 ? 180 : 110},255,${ph * grow})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .5, (1.5 + ph * 2) * S, 0, 7); ctx.fill(); }
+      ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(x, y, r * .2, x, y, r * 1.5); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(10,0,25,.95)'); g.addColorStop(1, 'rgba(60,20,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, 7); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(220,190,255,${.8 * grow})`; ctx.lineWidth = 1.6 * S; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    }
+    if (t > 96) {   // 보라 충격파
+      const u = Math.min(1, (t - 96) / 60); ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 2; k++) { ctx.strokeStyle = `rgba(${k ? 255 : 190},${k ? 255 : 140},255,${(1 - u) * (k ? .6 : .9)})`; ctx.lineWidth = (k ? 3 : 10) * S * (1 - u * .6); ctx.beginPath(); ctx.arc(x, y, 420 * S * u * (k ? .85 : 1), 0, 7); ctx.stroke(); }
+    }
+  } else {
+    [8, 26, 42].forEach((f, k) => { if (t >= f && t < f + 10) {   // 하늘에서 내리꽂는 번개
+      const top = y - 1200 * S, a = (t - f) / 10; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(200,250,255,${1 - a})`; ctx.shadowColor = '#7df3ff'; ctx.shadowBlur = 20;
+      for (let w = 0; w < 2; w++) { ctx.lineWidth = (w ? 2 : 7) * S; ctx.beginPath(); let px = x + (k - 1) * 30 * S, py = top; ctx.moveTo(px, py); const sd = d.seed + k * 13; for (let j = 1; j <= 14; j++) { py = top + (y - top) * j / 14; px = x + (k - 1) * 30 * S * (1 - j / 14) + Math.sin(sd + j * 2.7) * 26 * S; ctx.lineTo(px, py); } ctx.stroke(); }
+      ctx.shadowBlur = 0; } });
+    if (t < 64) {   // 차체를 휘감는 전기
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,245,255,.85)'; ctx.lineWidth = 1.6 * S;
+      if ((t | 0) % 3) for (let k = 0; k < 5; k++) { let a = R() * 6.28, px = x, py = y; ctx.beginPath(); ctx.moveTo(px, py); for (let j = 0; j < 5; j++) { a += (R() - .5) * 1.4; px += Math.cos(a) * 14 * S; py += Math.sin(a) * 9 * S; ctx.lineTo(px, py); } ctx.stroke(); }
+    }
+    if (t > 62) {   // 전자기 폭발 고리
+      const u = Math.min(1, (t - 62) / 50); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(125,243,255,${1 - u})`; ctx.lineWidth = 8 * S * (1 - u); ctx.beginPath(); ctx.arc(x, y, 380 * S * u, 0, 7); ctx.stroke();
+      for (let k = 0; k < 10; k++) { const a = d.seed + k * .63, r0 = 380 * S * u; ctx.strokeStyle = `rgba(220,255,255,${(1 - u) * .8})`; ctx.lineWidth = 1.4 * S; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0 * .7, y + Math.sin(a) * r0 * .7); ctx.lineTo(x + Math.cos(a + .05) * r0, y + Math.sin(a + .05) * r0); ctx.stroke(); }
+    }
+  }
+  ctx.restore();
 }
 function fireFx(by, deg) {
   const p = st && st.players && st.players[by]; if (!p) return;
@@ -6094,6 +6235,7 @@ function drawFx() {
     ctx.restore(); w.t += FS;
   }
   FX.wrecks = FX.wrecks.filter(w => w.t < w.l);
+  if (FX.bdie && FX.bdie.length) { for (const d of FX.bdie) { try { drawBossDie(d); } catch (e) {} d.t += FS; } FX.bdie = FX.bdie.filter(d => d.t < d.l); }   // 👑 보스 전용 최후
   for (const w of FX.rises) drawRise(w);
   FX.rises = FX.rises.filter(w => w.t < w.l);
   for (const c of FX.chunks) {   // 날아가는 파편 (땅에 닿으면 튕겨요)
@@ -6793,7 +6935,8 @@ let cosZ = 1, cosWant = null;   // 🌌 코스믹: 하늘 물체를 담으려고
 function updateCam() {
   cosWant = null;
   let fx = W / 2, fy = H / 2, k = .1;
-  if (anim && anim.carpet) { const f = carpetFocus(anim); fx = f[0]; fy = f[1]; k = .22; }
+  if (FX.bdie && FX.bdie.length) { const d = FX.bdie[FX.bdie.length - 1]; fx = d.x; fy = d.y - (d.kind === 'fire' ? 140 : 40) * TS; k = .14; }   // 👑 보스 최후를 비춰요
+  else if (anim && anim.carpet) { const f = carpetFocus(anim); fx = f[0]; fy = f[1]; k = .22; }
   else if (anim && anim.zone && anim.zt != null) { const f = zonePos(anim); fx = f[0]; fy = f[1] - 50; k = .18; }   // 장판이 나아가는 동안은 장판을 따라가요
   else if (natFx && natFocus()) { const f = natFocus(); fx = f[0]; fy = f[1]; k = .03; }   // 🌋 재해가 일어나는 곳을 천천히 비춰요
   else if (anim) { const pts = anim.shells.filter(s => anim.i < s.path.length).map(s => ptAt(s.path, anim.i)), L0 = anim.shells[0].path, use = pts.length ? pts : [L0[L0.length - 1]]; fx = use.reduce((t, q) => t + q[0], 0) / use.length; fy = use.reduce((t, q) => t + q[1], 0) / use.length; k = .22; }

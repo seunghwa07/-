@@ -1632,3 +1632,200 @@
 #advtk .rwc .hmn{display:block;color:#f9a8d4;font-weight:800;font-size:12.5px;margin-bottom:3px}
 #advtk .rwc .hmr{display:block;color:#fbbf24;font-weight:700;margin-bottom:3px}
 #advtk .rwc.fuse small{-webkit-line-clamp:7;text-align:left}
+
+/* ===== 🗺️ 어드벤처 클리어 연출 ===== */
+#aclr{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;font-family:'Noto Sans KR',sans-serif;overflow:hidden}
+#aclr[hidden]{display:none}
+#aclr .ac-bg{position:absolute;inset:0;animation:acbg .5s ease-out both}
+#aclr.mob .ac-bg{background:radial-gradient(ellipse at 50% 45%,rgba(48,30,8,.86),rgba(8,6,14,.95) 70%)}
+#aclr.boss .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(70,44,0,.88),rgba(4,3,8,.97) 72%)}
+@keyframes acbg{from{opacity:0}}
+#aclr.out{animation:acout .4s ease-in forwards}
+@keyframes acout{to{opacity:0;transform:scale(1.04)}}
+#aclr .ac-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,14px);width:min(820px,94vw)}
+#aclr .ac-glow{position:absolute;width:70vmin;height:70vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,200,90,.22),transparent 65%);animation:acglow 2.4s ease-in-out infinite}
+@keyframes acglow{50%{transform:scale(1.12);opacity:.7}}
+#aclr .ac-ch{font:900 clamp(12px,2vh,16px) 'Noto Sans KR';letter-spacing:.5em;color:#ffd98a;opacity:.85;animation:acup .5s .1s both}
+#aclr .ac-title{display:flex;font:900 clamp(40px,9vh,92px)/1 'Noto Sans KR',sans-serif;letter-spacing:.02em}
+#aclr .ac-title i{font-style:normal;display:inline-block;background:linear-gradient(180deg,#fff8e1 10%,#ffd36b 55%,#e8902a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6b3a06) drop-shadow(0 0 18px rgba(255,190,80,.55));animation:acdrop .55s calc(.15s + var(--k) * 45ms) cubic-bezier(.2,1.5,.4,1) both}
+@keyframes acdrop{from{transform:translateY(-70px) scale(.6) rotate(-12deg);opacity:0}}
+@keyframes acup{from{transform:translateY(12px);opacity:0}}
+#aclr .ac-sub{color:#fde9c2;font-weight:700;font-size:clamp(13px,2.2vh,17px);animation:acup .5s .6s both}
+#aclr .ac-road{position:relative;width:100%;height:clamp(84px,15vh,120px);display:flex;justify-content:space-between;align-items:center;padding:0 3%;box-sizing:border-box;animation:acup .5s .45s both}
+#aclr .ac-line{position:absolute;left:calc(3% + 26px);right:calc(3% + 26px);top:50%;height:6px;margin-top:-10px;border-radius:9px;background:repeating-linear-gradient(90deg,rgba(255,220,150,.35) 0 10px,transparent 10px 18px)}
+#aclr .ac-line i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:9px;background:linear-gradient(90deg,#ffb84d,#ffe7a3);box-shadow:0 0 12px #ffbf4d;transition:width 1.4s cubic-bezier(.5,0,.2,1)}
+#aclr.walk .ac-line i,#aclr .ac-road.all .ac-line i{width:var(--q)}
+#aclr .ac-road.all .ac-line i{width:100%;transition-delay:.4s}
+#aclr .ac-n{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:-20px}
+#aclr .ac-n b{display:grid;place-items:center;width:clamp(42px,7.5vh,56px);height:clamp(42px,7.5vh,56px);border-radius:50%;font-size:clamp(20px,3.6vh,28px);background:radial-gradient(circle at 35% 30%,#3a3050,#1a1428);border:2px solid rgba(255,220,150,.3);box-shadow:inset 0 -3px 0 rgba(0,0,0,.35);filter:grayscale(.6) brightness(.75);transition:.4s}
+#aclr .ac-n small{color:rgba(255,236,200,.6);font:700 11px monospace}
+#aclr .ac-n .ac-ck{position:absolute;top:-6px;right:-8px;width:20px;height:20px;border-radius:50%;background:#34d399;color:#04241a;font:900 12px/20px sans-serif;text-align:center;transform:scale(0);box-shadow:0 0 8px #34d399}
+#aclr .ac-n.done b{filter:none;border-color:#ffcf6b;background:radial-gradient(circle at 35% 30%,#7a5418,#3a2508)}
+#aclr .ac-n.done .ac-ck{transform:scale(1)}
+#aclr .ac-n.now b{filter:none;border-color:#fff2c4;animation:acnow .8s ease-in-out infinite}
+@keyframes acnow{50%{box-shadow:0 0 0 6px rgba(255,210,110,.25),0 0 22px #ffcf6b}}
+#aclr.stamped .ac-n.now b{animation:none;border-color:#ffcf6b;background:radial-gradient(circle at 35% 30%,#7a5418,#3a2508);box-shadow:0 0 24px #ffbf4d}
+#aclr.stamped .ac-n.now .ac-ck{animation:acck .45s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes acck{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
+#aclr.walk .ac-n.next b{filter:none;border-color:#fff;animation:acbob .7s ease-in-out infinite;box-shadow:0 0 18px rgba(255,255,255,.4)}
+#aclr .ac-n.next.boss b{border-color:#ffd36b}
+@keyframes acbob{50%{transform:translateY(-6px)}}
+#aclr .ac-tk{position:absolute;z-index:2;top:-8px;transform:translateX(-50%);left:calc(3% + 28px + (94% - 56px) * var(--from))}
+@keyframes acwalk{0%{left:calc(3% + 28px + (94% - 56px) * var(--from))}25%{top:-20px}50%{top:-8px}75%{top:-18px}100%{top:-8px;left:calc(3% + 28px + (94% - 56px) * var(--to))}}
+#aclr .ac-tk canvas{filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+#aclr.walk .ac-tk{animation:acwalk 1.4s cubic-bezier(.5,0,.2,1) forwards}
+#aclr .ac-next{margin-top:2px;padding:7px 18px;border-radius:99px;background:rgba(255,200,90,.12);border:1px solid rgba(255,210,120,.4);color:#ffe7b0;font:800 clamp(13px,2.2vh,16px) 'Noto Sans KR';animation:acup .5s 1.6s both}
+#aclr .ac-next.boss{background:rgba(255,80,60,.14);border-color:rgba(255,120,90,.55);color:#ffd0c4}
+/* 보스 */
+#aclr .ac-rays{position:absolute;left:50%;top:42%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(from 0deg,rgba(255,205,90,.16) 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 0,transparent 55%);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);animation:acrays 14s linear infinite,acbg 1s .3s both}
+@keyframes acrays{to{transform:rotate(360deg)}}
+#aclr .ac-bname{display:flex;font:900 clamp(26px,5.5vh,48px) 'Noto Sans KR';color:var(--bc);text-shadow:0 0 16px var(--bc);height:1.2em}
+#aclr .ac-bname i{font-style:normal;display:inline-block;transition:transform .9s cubic-bezier(.2,.7,.3,1),opacity .9s}
+#aclr.shatter .ac-bname i{transform:translate(var(--dx),var(--dy)) rotate(var(--rr)) scale(.6);opacity:0;filter:blur(1px)}
+#aclr .ac-bname::after{content:'';position:absolute}
+#aclr .ac-crown{font-size:clamp(46px,10vh,88px);line-height:1;transform:translateY(-60vh);opacity:0;filter:drop-shadow(0 0 24px rgba(255,200,60,.9))}
+#aclr.crown .ac-crown{animation:accrown .8s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes accrown{0%{transform:translateY(-60vh) rotate(-20deg);opacity:1}100%{transform:none;opacity:1}}
+#aclr .ac-btitle{font:900 clamp(38px,8.5vh,86px)/1 'Noto Sans KR',sans-serif;letter-spacing:.04em;background:linear-gradient(180deg,#fffbe6 0%,#ffd75e 45%,#c97a12 60%,#ffe9a0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3204) drop-shadow(0 0 26px rgba(255,190,60,.7));transform:scale(2.4);opacity:0}
+#aclr.crown .ac-btitle{animation:acslam .45s .15s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes acslam{to{transform:none;opacity:1}}
+#aclr .ac-seal{position:absolute;right:-4%;top:16%;width:clamp(86px,15vh,120px);height:clamp(86px,15vh,120px);border-radius:50%;border:4px double #ff5a3d;color:#ff6a4a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;transform:rotate(-14deg) scale(3);opacity:0;background:rgba(255,80,50,.08);text-shadow:0 0 8px rgba(255,90,60,.6)}
+#aclr .ac-seal span{font-size:11px;letter-spacing:.2em}
+#aclr .ac-seal b{font-size:clamp(28px,5vh,40px);line-height:1}
+#aclr.sealed .ac-seal{animation:acseal .32s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes acseal{to{transform:rotate(-14deg) scale(1);opacity:1}}
+#aclr.boss .ac-road{animation-delay:1.4s}
+#aclr.boss .ac-n b{filter:none;border-color:#ffcf6b;background:radial-gradient(circle at 35% 30%,#7a5418,#3a2508)}
+#aclr.boss .ac-n .ac-ck{animation:acck .4s calc(1.7s + var(--k) * 90ms) cubic-bezier(.2,1.8,.4,1) both}
+#aclr.boss .ac-n.boss b{animation:acnow .9s 2.2s ease-in-out infinite;box-shadow:0 0 26px #ffcf6b}
+#aclr.boss .ac-next{animation-delay:2.3s;background:rgba(244,114,182,.14);border-color:rgba(244,114,182,.5);color:#fde2f3}
+#aclr .ac-parts i{position:absolute;top:-6vh;left:var(--x);width:calc(18px * var(--s));height:calc(18px * var(--s));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#ffcf3d 45%,#b8740c);box-shadow:0 0 6px rgba(255,200,60,.6);animation:accoin var(--d) var(--dl) cubic-bezier(.4,0,.8,1) both}
+@keyframes accoin{from{transform:translateY(0) rotateY(0)}to{transform:translateY(112vh) rotateY(var(--r))}}
+@media (max-height:520px){#aclr .ac-seal{top:6%}#aclr .ac-road{height:70px}}
+
+body:has(#aclr:not([hidden])) #banner,body:has(#aclr:not([hidden])) #bossbar{visibility:hidden}
+#aclr{z-index:80}
+
+/* 👑 보스별 클리어 테마 */
+#aclr .ac-bsub{margin-top:-4px;font:900 clamp(15px,2.8vh,22px) 'Noto Sans KR';color:#fff3cf;text-shadow:0 0 12px rgba(255,200,90,.6);opacity:0}
+#aclr.crown .ac-bsub{animation:acupin .5s .45s both}
+@keyframes acupin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+/* 강철 거신: 은빛 · 톱니와 철판이 떨어져요 · 이름은 아래로 무너져요 */
+#aclr.b-steel .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(50,58,78,.9),rgba(4,5,10,.97) 72%)}
+#aclr.b-steel .ac-rays{background:repeating-conic-gradient(from 0deg,rgba(200,215,255,.14) 0 5deg,transparent 5deg 20deg)}
+#aclr.b-steel .ac-btitle{background:linear-gradient(180deg,#ffffff 0%,#dfe6f5 40%,#7d8aa6 58%,#e8eefc 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #2a3040) drop-shadow(0 0 22px rgba(190,210,255,.6))}
+#aclr.b-steel .ac-bsub{color:#dfe6f5;text-shadow:0 0 12px rgba(190,210,255,.6)}
+#aclr.b-steel .ac-parts i{border-radius:3px;background:linear-gradient(135deg,#eef2fb,#8f9ab3 55%,#4b5468);box-shadow:none;width:calc(16px * var(--s));height:calc(9px * var(--s))}
+#aclr.b-steel .ac-parts i:nth-child(3n){border-radius:50%;width:calc(18px * var(--s));height:calc(18px * var(--s));background:radial-gradient(circle,transparent 30%,#a9b3c8 32%,#a9b3c8 60%,transparent 62%),conic-gradient(#c7cfdf 0 10%,transparent 10% 20%,#c7cfdf 20% 30%,transparent 30% 40%,#c7cfdf 40% 50%,transparent 50% 60%,#c7cfdf 60% 70%,transparent 70% 80%,#c7cfdf 80% 90%,transparent 90%)}
+#aclr.b-steel.shatter .ac-bname i{transform:translate(calc(var(--dx) * .3),55vh) rotate(var(--rr));opacity:0;transition:transform 1s cubic-bezier(.55,0,.9,.4),opacity 1s ease-in}
+/* 화염 군주: 붉은 불빛 · 불씨가 솟아올라요 · 이름이 타 없어져요 */
+#aclr.b-fire .ac-bg{background:radial-gradient(ellipse at 50% 60%,rgba(110,30,0,.9),rgba(10,2,0,.97) 72%)}
+#aclr.b-fire .ac-rays{background:repeating-conic-gradient(from 0deg,rgba(255,120,40,.16) 0 7deg,transparent 7deg 17deg)}
+#aclr.b-fire .ac-btitle{background:linear-gradient(180deg,#fff6d0 0%,#ffb340 45%,#d1340f 62%,#ffd27a 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #4a0f02) drop-shadow(0 0 26px rgba(255,100,30,.8))}
+#aclr.b-fire .ac-parts i{top:auto;bottom:-4vh;border-radius:50% 50% 50% 0;width:calc(8px * var(--s));height:calc(8px * var(--s));background:radial-gradient(circle,#fff3b0,#ff8a2a 50%,rgba(255,40,0,0) 72%);box-shadow:0 0 10px #ff6a1a;animation-name:acember}
+@keyframes acember{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--w),-112vh);opacity:0}}
+#aclr.b-fire.shatter .ac-bname i{transform:translateY(-40px) scale(1.3);opacity:0;filter:blur(3px) brightness(3);color:#ffb340;transition:transform .9s ease-out,opacity .9s,filter .9s}
+#aclr.b-fire .ac-crown{filter:drop-shadow(0 0 24px rgba(255,110,30,.95))}
+/* 심연의 포대: 보라 · 별가루가 가운데로 빨려들어요 · 이름도 빨려들어요 */
+#aclr.b-abyss .ac-bg{background:radial-gradient(ellipse at 50% 42%,rgba(40,10,80,.92),rgba(3,0,10,.98) 72%)}
+#aclr.b-abyss .ac-rays{background:repeating-conic-gradient(from 0deg,rgba(185,140,255,.15) 0 4deg,transparent 4deg 15deg);animation:acrays 6s linear infinite reverse,acbg 1s .3s both}
+#aclr.b-abyss .ac-btitle{background:linear-gradient(180deg,#ffffff 0%,#d9c4ff 40%,#7b4fd6 60%,#efe4ff 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #1d0b3d) drop-shadow(0 0 26px rgba(170,120,255,.8))}
+#aclr.b-abyss .ac-bsub{color:#e9ddff;text-shadow:0 0 12px rgba(170,120,255,.7)}
+#aclr.b-abyss .ac-parts i{left:50%;top:42%;width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:#f1e8ff;box-shadow:0 0 12px 3px #b98cff;animation:acsuck var(--d) var(--dl) cubic-bezier(.5,0,.9,.6) infinite both}
+@keyframes acsuck{from{transform:rotate(var(--a)) translateX(var(--r0)) rotate(0);opacity:0}20%{opacity:1}to{transform:rotate(calc(var(--a) + 200deg)) translateX(0) scale(.2);opacity:0}}
+#aclr.b-abyss.shatter .ac-bname i{transform:translate(calc(var(--dx) * -.05),0) scale(0) rotate(360deg);opacity:0;transition:transform .9s cubic-bezier(.6,0,.9,.5),opacity .9s}
+#aclr.b-abyss .ac-crown{filter:drop-shadow(0 0 24px rgba(185,140,255,.95))}
+/* 폭풍 전함: 청록 · 번개가 내리치고 · 이름이 지직이며 사라져요 */
+#aclr.b-storm .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(10,50,70,.92),rgba(1,5,10,.98) 72%)}
+#aclr.b-storm .ac-rays{background:repeating-conic-gradient(from 0deg,rgba(125,243,255,.12) 0 3deg,transparent 3deg 14deg)}
+#aclr.b-storm .ac-btitle{background:linear-gradient(180deg,#ffffff 0%,#bff9ff 40%,#1aa7c2 60%,#e6fdff 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #062530) drop-shadow(0 0 26px rgba(125,243,255,.8))}
+#aclr.b-storm .ac-bsub{color:#dffcff;text-shadow:0 0 12px rgba(125,243,255,.7)}
+#aclr.b-storm .ac-parts i{border-radius:1px;width:calc(2px * var(--s) + 1px);height:calc(16px * var(--s));background:linear-gradient(#fff,#7df3ff);box-shadow:0 0 8px #7df3ff}
+#aclr.b-storm.shatter .ac-bname i{animation:aczap .5s steps(4) forwards}
+@keyframes aczap{0%{transform:none;opacity:1}25%{transform:translateX(8px) skewX(30deg);opacity:.3;color:#fff}50%{transform:translateX(-6px);opacity:1}100%{transform:translateX(calc(var(--dx) * .6)) scaleY(.05);opacity:0}}
+#aclr .ac-bolts b{position:absolute;top:0;left:var(--x);width:6px;height:70vh;opacity:0;background:linear-gradient(#fff,#a8f7ff 60%,transparent);clip-path:polygon(40% 0,100% 0,55% 35%,90% 35%,20% 100%,45% 50%,10% 50%);filter:drop-shadow(0 0 10px #7df3ff);transform:scaleX(6);animation:acbolt .35s var(--dl) both}
+@keyframes acbolt{0%,100%{opacity:0}20%,60%{opacity:1}40%{opacity:.3}}
+#aclr.b-storm .ac-crown{filter:drop-shadow(0 0 24px rgba(125,243,255,.95))}
+
+/* 보스 클리어: 빛줄기 대신 — 오라 + 충격파 고리 + 가로 섬광 */
+#aclr.boss{--acx:255,205,90}
+#aclr.b-steel{--acx:200,215,255}#aclr.b-fire{--acx:255,120,40}#aclr.b-abyss{--acx:185,140,255}#aclr.b-storm{--acx:125,243,255}
+#aclr .ac-rays{display:none}
+#aclr .ac-aura{position:absolute;left:50%;top:52%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;border-radius:50%;background:radial-gradient(circle,rgba(var(--acx),.38) 0,rgba(var(--acx),.12) 35%,transparent 65%);opacity:0;animation:acaura 2.6s 1.1s ease-in-out infinite}
+@keyframes acaura{0%{opacity:0;transform:scale(.7)}30%{opacity:1;transform:scale(1)}100%{opacity:.55;transform:scale(1.15)}}
+#aclr .ac-rings i{position:absolute;left:50%;top:52%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:3px solid rgba(var(--acx),.9);box-shadow:0 0 24px rgba(var(--acx),.7),inset 0 0 24px rgba(var(--acx),.5);opacity:0;animation:acring 1.3s var(--d) cubic-bezier(.1,.6,.3,1) both}
+#aclr .ac-rings i:nth-child(4){animation-name:acring2;border-width:5px}
+@keyframes acring{0%{transform:scale(.1);opacity:1}100%{transform:scale(9);opacity:0}}
+@keyframes acring2{0%{transform:scale(.2);opacity:1}100%{transform:scale(6);opacity:0}}
+#aclr .ac-flare{position:absolute;left:-10%;right:-10%;top:49%;height:3px;margin-top:-1px;background:linear-gradient(90deg,transparent,rgba(var(--acx),.15) 15%,rgba(255,255,255,.95) 50%,rgba(var(--acx),.15) 85%,transparent);box-shadow:0 0 18px 4px rgba(var(--acx),.55);transform:scaleX(0);opacity:0;animation:acflare 1.6s 1.25s cubic-bezier(.2,.8,.3,1) both}
+@keyframes acflare{0%{transform:scaleX(0);opacity:1}25%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.1);opacity:.25}}
+#aclr .ac-flare::after{content:'';position:absolute;left:50%;top:50%;width:46vmin;height:46vmin;margin:-23vmin 0 0 -23vmin;background:radial-gradient(ellipse 50% 6% at center,rgba(255,255,255,.7),transparent),radial-gradient(ellipse 6% 50% at center,rgba(var(--acx),.45),transparent)}
+
+/* ===== 보스 클리어: 더 웅장하게 ===== */
+#aclr.quake .ac-in{animation:acquake .42s cubic-bezier(.3,.7,.4,1)}
+@keyframes acquake{0%{transform:translate(0,0)}15%{transform:translate(calc(var(--qk) * -1),calc(var(--qk) * .6))}30%{transform:translate(var(--qk),calc(var(--qk) * -.5))}50%{transform:translate(calc(var(--qk) * -.5),calc(var(--qk) * .3))}75%{transform:translate(calc(var(--qk) * .25),0)}100%{transform:none}}
+#aclr .ac-lb{position:absolute;left:0;right:0;height:7vh;background:#000;z-index:3;transition:transform .55s cubic-bezier(.2,.8,.3,1)}
+#aclr .ac-lb.t{top:0;transform:translateY(-100%);animation:aclbt .55s .05s cubic-bezier(.2,.8,.3,1) forwards}
+#aclr .ac-lb.b{bottom:0;transform:translateY(100%);animation:aclbb .55s .05s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes aclbt{to{transform:none}}@keyframes aclbb{to{transform:none}}
+#aclr.out .ac-lb{animation:none}
+#aclr .ac-sil{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-300px 0 0 -280px;opacity:.75;filter:brightness(.65) saturate(.8) drop-shadow(0 0 40px rgba(var(--acx),.8))}
+@keyframes acsil{to{opacity:.75}}
+#aclr .ac-sil .h{position:absolute;inset:0;transition:transform 1.3s cubic-bezier(.3,.6,.3,1),opacity 1.3s,filter 1.3s}
+#aclr .ac-sil .h.l{clip-path:polygon(0 0,52% 0,46% 30%,54% 55%,47% 100%,0 100%)}
+#aclr .ac-sil .h.r{clip-path:polygon(52% 0,100% 0,100% 100%,47% 100%,54% 55%,46% 30%)}
+#aclr.shatter .ac-sil .h.l{transform:translate(-26vw,12vh) rotate(-18deg);opacity:0;filter:blur(2px)}
+#aclr.shatter .ac-sil .h.r{transform:translate(26vw,16vh) rotate(16deg);opacity:0;filter:blur(2px)}
+#aclr .ac-beam{position:absolute;left:50%;top:0;width:min(26vw,320px);height:56%;margin-left:min(-13vw,-160px);background:linear-gradient(180deg,rgba(255,255,255,0),rgba(var(--acx),.28) 30%,rgba(255,255,255,.55) 85%,rgba(255,255,255,.0));filter:blur(6px);transform:scaleY(0);transform-origin:top;opacity:0;mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);-webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}
+#aclr.s-beam .ac-beam{animation:acbeam .5s cubic-bezier(.2,.8,.3,1) forwards,acbeampulse 2.2s .5s ease-in-out infinite}
+@keyframes acbeam{to{transform:none;opacity:1}}
+@keyframes acbeampulse{50%{opacity:.6}}
+#aclr .ac-crown{font-size:clamp(60px,13vh,120px)}
+#aclr.crown .ac-crown{animation:accrown .7s cubic-bezier(.3,1.6,.5,1) forwards,accrownfloat 2.4s .8s ease-in-out infinite}
+@keyframes accrownfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#aclr .ac-crown::after{content:'✦';position:absolute;margin:-.2em 0 0 -.1em;font-size:.32em;color:#fff;text-shadow:0 0 10px #fff;opacity:0}
+#aclr.crown .ac-crown{position:relative}
+#aclr.crown .ac-crown::after{animation:acglint 1.6s 1s ease-in-out infinite}
+@keyframes acglint{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(90deg)}}
+#aclr .ac-btitle{position:relative;display:flex;opacity:1!important;transform:none!important;animation:none!important;background:none!important;filter:none!important;font-size:clamp(46px,10vh,104px)}
+#aclr .ac-btitle i{font-style:normal;display:inline-block;background:linear-gradient(180deg,#fffbe6 0%,#ffd75e 45%,#c97a12 60%,#ffe9a0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #4a2a04) drop-shadow(0 0 26px rgba(255,190,60,.7));transform:scale(3.2) translateY(-20px);opacity:0}
+#aclr.b-steel .ac-btitle i{background-image:linear-gradient(180deg,#ffffff 0%,#dfe6f5 40%,#7d8aa6 58%,#e8eefc 100%);filter:drop-shadow(0 5px 0 #2a3040) drop-shadow(0 0 22px rgba(190,210,255,.6))}
+#aclr.b-fire .ac-btitle i{background-image:linear-gradient(180deg,#fff6d0 0%,#ffb340 45%,#d1340f 62%,#ffd27a 100%);filter:drop-shadow(0 5px 0 #4a0f02) drop-shadow(0 0 26px rgba(255,100,30,.8))}
+#aclr.b-abyss .ac-btitle i{background-image:linear-gradient(180deg,#ffffff 0%,#d9c4ff 40%,#7b4fd6 60%,#efe4ff 100%);filter:drop-shadow(0 5px 0 #1d0b3d) drop-shadow(0 0 26px rgba(170,120,255,.8))}
+#aclr.b-storm .ac-btitle i{background-image:linear-gradient(180deg,#ffffff 0%,#bff9ff 40%,#1aa7c2 60%,#e6fdff 100%);filter:drop-shadow(0 5px 0 #062530) drop-shadow(0 0 26px rgba(125,243,255,.8))}
+#aclr.title .ac-btitle i{animation:acletter .32s calc(var(--k) * 55ms) cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes acletter{to{transform:none;opacity:1}}
+#aclr .ac-btitle .gl{position:absolute;inset:-10% -5%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);mix-blend-mode:overlay;transform:translateX(-120%);opacity:0;pointer-events:none}
+#aclr.gloss .ac-btitle .gl{animation:acgloss .9s ease-in-out forwards}
+@keyframes acgloss{0%{transform:translateX(-70%);opacity:0}25%{opacity:1}75%{opacity:1}100%{transform:translateX(70%);opacity:0}}
+#aclr.crown .ac-bsub{animation:none}
+#aclr.gloss .ac-bsub{animation:acupin .5s both}
+#aclr.boss .ac-road{opacity:0;animation:none}
+#aclr.road .ac-road{animation:acupin .5s both}
+#aclr.boss .ac-n .ac-ck{animation:none;transform:scale(0)}
+#aclr.road .ac-n .ac-ck{animation:acck .4s calc(.2s + var(--k) * 90ms) cubic-bezier(.2,1.8,.4,1) both}
+#aclr.boss .ac-next{animation:none;opacity:0}
+#aclr.road .ac-next{animation:acupin .5s .7s both}
+#aclr.boss .ac-rings i:nth-child(4){animation-delay:1.4s}
+#aclr.boss .ac-flare{animation-delay:1.45s}
+#aclr.boss .ac-parts i{animation-delay:calc(var(--dl) + .5s)}
+#aclr .ac-in{z-index:2}
+
+#aclr.boss .ac-in{margin-top:-4vh}
+
+/* 보스 클리어: 단계 진행 — 얇은 선 + 점 다섯 개 (세련되고 단순하게) */
+#aclr .ac-prog{position:relative;width:min(420px,70vw);height:18px;display:flex;justify-content:space-between;align-items:center;margin-top:clamp(8px,2vh,18px);opacity:0}
+#aclr.road .ac-prog{animation:acupin .45s both}
+#aclr .ac-prog .pl{position:absolute;left:4px;right:4px;top:50%;height:1px;background:rgba(255,255,255,.18)}
+#aclr .ac-prog .pl i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(var(--acx),1);box-shadow:0 0 8px rgba(var(--acx),.9)}
+#aclr.road .ac-prog .pl i{animation:acpl .9s .15s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes acpl{to{width:100%}}
+#aclr .ac-prog .pd{position:relative;width:8px;height:8px;border-radius:50%;background:#0c0c14;border:1px solid rgba(255,255,255,.35);transition:.3s}
+#aclr .ac-prog .pd.bs{width:12px;height:12px;transform:rotate(45deg);border-radius:2px}
+#aclr.road .ac-prog .pd{animation:acpd .3s calc(.15s + var(--k) * .2s) ease-out forwards}
+@keyframes acpd{to{background:rgba(var(--acx),1);border-color:#fff;box-shadow:0 0 10px rgba(var(--acx),.9)}}
+#aclr .ac-pcap{margin-top:10px;font:600 clamp(10px,1.7vh,12px) 'Noto Sans KR',sans-serif;letter-spacing:.32em;color:rgba(255,255,255,.55);opacity:0}
+#aclr .ac-pcap em{font-style:normal;color:rgba(var(--acx),1);margin:0 .4em}
+#aclr.road .ac-pcap{animation:acupin .5s 1.1s both}
+#aclr.boss .ac-next{background:none;border:none;padding:0;margin-top:6px;font:500 clamp(11px,1.8vh,13px) 'Noto Sans KR';color:rgba(255,255,255,.7);letter-spacing:.06em}
+#aclr.road .ac-next{animation-delay:1.3s}

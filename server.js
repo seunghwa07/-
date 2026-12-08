@@ -564,7 +564,8 @@ function newGame(r) {
   g.crate = null; g.crateSeq = 0; g.supN = 0;   // 보급 상자   // 튕김 링 (2~3개)
   g.turn = g.players.findIndex(p => p.on);
   g.fuel = fuelOf(g, g.turn);
-  if (r.wave && r.wave.n > 1 && r.wave.first != null) {   // 🌊 웨이브 서바이벌 2웨이브부터: 순서 정하기는 건너뛰고 첫 웨이브의 선공/후공을 그대로 유지해요
+  if (r.wave && r.wave.adv) r.wave.first = true;   // 🗺️ 어드벤처: 순서 정하기 없이 언제나 내가 선공
+  if (r.wave && (r.wave.adv || (r.wave.n > 1 && r.wave.first != null))) {   // 🌊 웨이브 서바이벌 2웨이브부터: 순서 정하기는 건너뛰고 첫 웨이브의 선공/후공을 그대로 유지해요
     const hi = g.players.findIndex((p, i) => p.on && !isBot(r, i)), bots = g.players.map((p, i) => (p.on && i !== hi ? i : -1)).filter(i => i >= 0);
     g.order = r.wave.first ? [hi, ...bots] : [...bots, hi];
     g.phase = 'intro'; g.busy = true; g.oshots = {}; g.target = null; g.om = null; g.wind = rndWind();
@@ -2571,7 +2572,7 @@ function advSpec(r, n) {   // n번째 스테이지: 챕터 c · 챕터 안 번�
   const W = r.wave, c = Math.ceil(n / 5), s = (n - 1) % 5 + 1;
   if (W.rw[c] == null) W.rw[c] = 2 + Math.floor(Math.random() * 3);   // 2~4 스테이지 중 한 곳이 보상
   const kind = s === 5 ? 'boss' : s === W.rw[c] ? 'reward' : 'mob', bi = (c - 1) % BOSSES.length;
-  return { n, c, s, kind, boss: kind === 'boss' ? BOSSES[bi].name : null, loop: Math.floor((c - 1) / BOSSES.length) };
+  return { n, c, s, kind, rws: W.rw[c], boss: kind === 'boss' ? BOSSES[bi].name : null, loop: Math.floor((c - 1) / BOSSES.length) };
 }
 function advBots(r) {
   const sp = advSpec(r, r.wave.n), lvi = Math.min(ADV_LV.length - 1, sp.c - 1 + (sp.s >= 3 ? 1 : 0));
@@ -2632,7 +2633,7 @@ function advPick(r, i, k) {
   const sl = r.slots[i]; if (sl && sl.ws) send(sl.ws, { type: 'advPicked', k });
   setTimeout(() => waveNext(r, g), 900);
 }
-const ADV_SWAP_N = 3;   // 🔁 보스 처치 후 탱크 교체: 후보 3대 + 그대로
+const ADV_SWAP_N = 3, ADV_BOSS_DIE_MS = 3000;   // 👑 보스 전용 최후 연출 시간만큼 더 기다려요   // 🔁 보스 처치 후 탱크 교체: 후보 3대 + 그대로
 function advTank(r, g) {
   if (rooms.get(r.code) !== r || r.game !== g || !r.wave) return;
   const W = r.wave, hi = g.players.findIndex((p, i) => p.on && !isBot(r, i)), p = g.players[hi]; if (!p) return;
@@ -2693,7 +2694,7 @@ function waveClear(r, g, animMs) {   // AI 를 모두 쓰러뜨렸어요 → 잠
   { const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp; p.lastHp = p.hp; }   // 마지막 한 방까지 깎인 양을 세고
   W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp, lost: p.lostFrac, taken: p.augTaken, advHp: p.advHp || 0, advDmg: p.advDmg || 1, fuse: (p.fuse || []).slice() };   // 피해 보상 증강 계산도 다음 웨이브로 이어가요
   if (r.slots[hi]) r.slots[hi].tank = p.tank;   // 랜덤 탱크도 이번 웨이브에 나온 탱크를 계속 써요
-  if (W.adv && advSpec(r, W.n).kind === 'boss') { const nx = advSpec(r, W.n + 1); g.wv.adv = { ...advSpec(r, W.n), next: nx.kind, swap: true }; setTimeout(() => advTank(r, g), WAVE_SHOW_MS + animMs); return true; }   // 🔁 보스를 잡으면 탱크를 바꿀 수 있어요
+  if (W.adv && advSpec(r, W.n).kind === 'boss') { const nx = advSpec(r, W.n + 1); g.wv.adv = { ...advSpec(r, W.n), next: nx.kind, swap: true }; setTimeout(() => advTank(r, g), WAVE_SHOW_MS + animMs + ADV_BOSS_DIE_MS); return true; }   // 🔁 보스를 잡으면 탱크를 바꿀 수 있어요
   if (W.adv) { const nx = advSpec(r, W.n + 1); g.wv.adv = { ...advSpec(r, W.n), next: nx.kind }; if (nx.kind === 'reward') { setTimeout(() => advReward(r, g), WAVE_SHOW_MS + animMs); return true; } }   // 🗺️ 다음이 보상 스테이지면 전투 대신 보상 고르기
   setTimeout(() => waveNext(r, g), WAVE_SHOW_MS + animMs);
   return true;
