@@ -190,6 +190,7 @@
     { id: 'shrapnel', tank: 'cluster', rarity: 'common', icon: '🔩', name: '파편 강화', desc: '집속탄 피해 ×1.2 · 폭발 범위 ×1.15', mods: { kindDmg: { cluster: 1.2 }, rad: 1.15 } },
     { id: 'clusterstorm', tank: 'cluster', rarity: 'legendary', icon: '🎆', name: '폭탄 폭풍', desc: '소탄 수 ×2 · 집속탄 피해 ×1.3', mods: { shells: 2, kindDmg: { cluster: 1.3 } } },
     { id: 'thruster', tank: 'homing', rarity: 'common', icon: '🚀', name: '보조 추진기', desc: '유도탄 피해 ×1.15 · 불발 확률 절반', mods: { kindDmg: { homing: 1.15 }, dud: .5 } },
+    { id: 'absolute', tank: 'homing', rarity: 'legendary', icon: '🔒', name: '절대 추적', desc: '유도탄이 산을 넘어 적 머리 위에서 내리꽂혀 반드시 명중 · 불발 없음(물 속에서도) · 유도탄 피해 ×1.15', mods: { homeLock: true, dud: 0, kindDmg: { homing: 1.15 } } },
     { id: 'hunterkiller', tank: 'homing', rarity: 'legendary', icon: '🦅', name: '사냥꾼', desc: '듀얼(2발 · 강화할 때마다 +1발) · 불발 없음 · 유도탄 피해 ×1.3', mods: { dual: true, dud: 0, kindDmg: { homing: 1.3 } } },
     { id: 'titanshell', tank: 'heavy', rarity: 'legendary', icon: '🌑', name: '거신의 포탄', desc: '광폭탄 피해 ×1.5 · 폭발 범위 ×1.3', mods: { kindDmg: { heavy: 1.5 }, rad: 1.3 } },
     { id: 'tunnelrat', tank: 'pierce', rarity: 'common', icon: '🐀', name: '땅굴 전문가', desc: '관통탄 피해 ×1.15 · 폭발 범위 ×1.2', mods: { kindDmg: { pierce: 1.15 }, rad: 1.2 } },
@@ -334,6 +335,13 @@
     { id: 'w_medic', tank: null, wave: true, rarity: 'rare', icon: '🩺', name: '전투 의무병', desc: '처치 시 체력 +8 회복 · 최대 체력 +6', mods: { killHeal: 8, hp: 6 } },
     { id: 'w_ironwall', tank: null, wave: true, rarity: 'epic', icon: '🧱', name: '철벽 진지', desc: '살아있는 적 1명당 받는 피해 -6% · 최대 체력 +9', mods: { crowdTaken: .06, hp: 9 } },
     { id: 'w_warcry', tank: null, wave: true, rarity: 'legendary', icon: '🎺', name: '전쟁의 함성', desc: '살아있는 적 1명당 주는 피해 +10% · 처치 시 체력 +25 · 주는 피해 ×1.1', mods: { crowdDmg: .1, killHeal: 25, dmg: 1.1 } },
+    // ----- ⏳ 장기전 (wave: true · 웨이브·어드벤처에서만 · 보스처럼 오래 버티는 싸움에 강해요) · long: true 는 '⏳ 장기전' 표시 -----
+    { id: 'l_nano',    tank: null, wave: true, long: true, rarity: 'rare',      icon: '🔧', name: '나노 수리',     desc: '내 차례가 시작될 때마다 체력 회복', lv: [{ regen: 4 }, { regen: 6 }, { regen: 9 }], mods: { regen: 4 } },
+    { id: 'l_giant',   tank: null, wave: true, long: true, rarity: 'epic',      icon: '🗡️', name: '거인 사냥꾼',   desc: '보스에게 주는 피해 증가', lv: [{ bossDmg: 1.25 }, { bossDmg: 1.35 }, { bossDmg: 1.5 }], mods: { bossDmg: 1.25 } },
+    { id: 'l_attr',    tank: null, wave: true, long: true, rarity: 'rare',      icon: '📈', name: '지구전 교리',   desc: '쏠 때마다 이번 스테이지 주는 피해가 쌓여요 (최대 10번)', lv: [{ attr: .03 }, { attr: .04 }, { attr: .05 }], mods: { attr: .03 } },
+    { id: 'l_last',    tank: null, wave: true, long: true, rarity: 'epic',      icon: '❤️‍🔥', name: '최후의 저항',  desc: '체력이 30% 아래로 떨어지면 스테이지마다 한 번 크게 회복', lv: [{ lastStand: 35 }, { lastStand: 45 }, { lastStand: 60 }], mods: { lastStand: 35 } },
+    { id: 'l_bulwark', tank: null, wave: true, long: true, rarity: 'rare',      icon: '🏰', name: '방벽 전개',     desc: '보스에게 받는 피해 감소 · 최대 체력 증가', lv: [{ bossTaken: .85, hp: 5 }, { bossTaken: .8, hp: 8 }, { bossTaken: .72, hp: 12 }], mods: { bossTaken: .85, hp: 5 } },
+    { id: 'l_fortress', tank: null, wave: true, long: true, rarity: 'legendary', icon: '🛡️', name: '불멸의 요새',  desc: '내 차례마다 체력 +6 · 보스에게 받는 피해 ×0.75 · 보스에게 주는 피해 ×1.2', mods: { regen: 6, bossTaken: .75, bossDmg: 1.2 } },
     // ----- 🌊 웨이브 서바이벌 전용 (wave: true · 여러 탱크를 한꺼번에 상대하는 증강 · 웨이브 모드에서만 선택지에 나와요) -----
     { id: 'w_sweep',   tank: null, wave: true, rarity: 'common',    icon: '🌪️', name: '광역 소탕',     desc: '모든 폭발 범위 ×1.35 · 이동력 ×1.1 (한 방에 여러 대를 노려요)', mods: { rad: 1.35, fuel: 1.1 } },
     { id: 'w_prey',    tank: null, wave: true, rarity: 'common',    icon: '🐺', name: '무리 사냥꾼',   desc: '살아있는 적 1명당 주는 피해 +6%', mods: { crowdDmg: .06 } },
@@ -372,7 +380,8 @@
 
   // ----- 강화 단계 -----
   const LV_MAX = 3;                     // 같은 증강을 최대 몇 번까지 고를 수 있는지
-  const LV_F = [0, .8, 1.4, 2.0];       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
+  const LV_F = [0, .8, 1.4, 2.0, 2.6, 3.2];   // 4·5단계는 🗺️ 어드벤처에서만 (초월 단계)
+  const LV_EXT = 5;                     // 어드벤처 최대 단계       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
   const DUAL_MUL = { 2: .7, 3: .55, 4: .45 };   // 유도탄 듀얼: 발수별 한 발의 피해 배율
   const NAT_SLOT = .65;                 // 자연재해 모드: 선택지 한 칸이 재해 전용 증강으로 채워질 확률
   const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
@@ -397,17 +406,29 @@
       else if (k === 'heal') o[k] = v >= 999 ? v : Math.round(v * f);                         // 999 = 완전 회복은 그대로
       else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken') o[k] = r2(v * f);
       else if (k === 'killHeal') o[k] = Math.round(v * f);
-      else if (k === 'dual') o[k] = v ? 1 + L : 0;                                             // 듀얼: 1단계 2발 · 2단계 3발 · 3단계 4발
+      else if (k === 'dual') o[k] = v ? 1 + Math.min(L, 3) : 0;                                             // 듀얼: 1단계 2발 · 2단계 3발 · 3단계 4발
       else if (DISC_KEYS.includes(k)) o[k] = discAt(v, L);
       else o[k] = v;                                                                          // 켜짐/꺼짐 · 고정값은 그대로
+    });
+    return o;
+  }
+  function extrap(x2, x3, k) {          // 2→3단계에서 늘어난 만큼 k번 더
+    const o = {};
+    Object.entries(x3).forEach(([key, v]) => {
+      const w = x2[key];
+      if (v && typeof v === 'object') o[key] = extrap(w || {}, v, k);
+      else if (typeof v === 'number' && typeof w === 'number') { const n = v + (v - w) * k; o[key] = Number.isInteger(v) && Number.isInteger(w) ? Math.round(n) : r2(v < 1 && w > v ? Math.max(.25, n) : Math.max(0, n)); }
+      else o[key] = v;
     });
     return o;
   }
   function baseModsAt(a, L) {           // 증강 하나(객체 또는 id)의 L단계 기본 효과 (3단계 보너스는 빼고)
     if (typeof a === 'string') a = byId[a]; if (!a) return {};
     if (a.curse) return a.mods || {};
-    L = Math.max(1, Math.min(LV_MAX, L | 0 || 1));
-    return a.lv && a.lv[L - 1] ? a.lv[L - 1] : scaleMods(a.mods || {}, L);
+    L = Math.max(1, Math.min(LV_EXT, L | 0 || 1));
+    if (a.lv && a.lv[L - 1]) return a.lv[L - 1];
+    if (a.lv && L > a.lv.length && a.lv.length >= 2) return extrap(a.lv[a.lv.length - 2], a.lv[a.lv.length - 1], L - a.lv.length);   // 단계표가 3칸뿐이면 4·5단계는 늘어나던 만큼 더
+    return scaleMods(a.mods || {}, L);
   }
 
   // ----- ✨ 3단계 보너스: 3단계(MAX)가 되면 기본 효과에 '다른 종류의 추가 효과'가 한 줄 더 붙어요 -----
@@ -482,19 +503,19 @@
   function modsAt(a, L) {               // 증강 하나(객체 또는 id)의 L단계 효과 (3단계면 보너스까지 합친 것)
     if (typeof a === 'string') a = byId[a]; if (!a) return {};
     if (a.curse) return a.mods || {};
-    L = Math.max(1, Math.min(LV_MAX, L | 0 || 1));
+    L = Math.max(1, Math.min(LV_EXT, L | 0 || 1));
     const x = baseModsAt(a, L);
     if (L < LV_MAX) return x;
     const b = bonusOf(a); return b ? mergeMods(x, b) : x;
   }
   const maxMemo = {};
-  function maxLv(a) {                   // 몇 단계까지 강화되는지 (저주 · 단계마다 효과가 같은 증강은 1)
+  function maxLv(a, cap = LV_MAX) {      // 몇 단계까지 강화되는지 (저주 · 단계마다 효과가 같은 증강은 1) · cap: 보통 3 · 어드벤처 5
     if (typeof a === 'string') a = byId[a]; if (!a) return 1;
     if (a.curse) return 1;
     if (maxMemo[a.id] === undefined) maxMemo[a.id] = JSON.stringify(modsAt(a, 1)) === JSON.stringify(modsAt(a, 2)) ? 1 : LV_MAX;
-    return maxMemo[a.id];
+    return maxMemo[a.id] === 1 ? 1 : cap;
   }
-  const levelOf = (have, id) => Math.min(maxLv(id), (have || []).reduce((c, x) => c + (x === id ? 1 : 0), 0));   // 지금 몇 단계인지 (0 = 없음)
+  const levelOf = (have, id) => Math.min(maxLv(id, LV_EXT), (have || []).reduce((c, x) => c + (x === id ? 1 : 0), 0));   // 지금 몇 단계인지 (0 = 없음)
 
   // ----- 단계별 설명 문구 (효과를 ' · ' 로 이어요 — 카드가 이걸 줄 단위로 나눠요) -----
   const KIND_KO = { swap: '스왑탄', basic: '기본탄', incendiary: '소이탄', cluster: '집속탄', homing: '유도탄', heavy: '광폭탄', pierce: '관통탄', laser: '레이저', carpet: '융단 폭격', bumper: '범퍼탄', sniper: '저격탄', rail: '레일건', gravity: '중력탄', electro: '일렉트로', grinder: '그라인더', frost: '냉각탄', vampire: '흡혈탄', water: '물폭탄', shadow: '섀도우', explosive: '고폭탄', intercept: '요격탄', plasma: '플라즈마', echo: '에코', mortar: '박격포', splitter: '분열탄', burster: '파열탄', efire: '화염구', efrag: '불꽃 파편', ewater: '해일탄', eearth: '대지탄', ewind: '돌풍탄', cactus: '캑터스' };
@@ -507,6 +528,12 @@
   const n2 = v => String(r2(v));
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
+    if (x.homeLock) out.push('산을 넘어 반드시 명중');
+    if (x.regen) out.push(`내 차례마다 체력 +${x.regen}`);
+    if (x.bossDmg) out.push(`보스에게 주는 피해 ×${n2(x.bossDmg)}`);
+    if (x.bossTaken) out.push(`보스에게 받는 피해 ×${n2(x.bossTaken)}`);
+    if (x.attr) out.push(`쏠 때마다 피해 +${Math.round(x.attr * 100)}% (최대 +${Math.round(x.attr * 1000)}%)`);
+    if (x.lastStand) out.push(`위기 때 한 번 체력 +${x.lastStand}`);
     if (x.hp) out.push(`최대 체력 ${x.hp > 0 ? '+' : ''}${x.hp}`);
     if (x.heal) out.push(x.heal >= 999 ? '체력 즉시 완전 회복' : `체력 즉시 +${x.heal} 회복`);
     if (x.dmg) out.push(`주는 피해 ×${n2(x.dmg)}`);
@@ -590,17 +617,17 @@
   function describe(id, L, A = 1) {
     const a = typeof id === 'string' ? byId[id] : id; if (!a) return '';
     if (a.curse) return a.desc || '';
-    L = Math.max(1, Math.min(LV_MAX, L | 0 || 1));
+    L = Math.max(1, Math.min(LV_EXT, L | 0 || 1));
     const out = parts(a, amp(baseModsAt(a, L), A)), b = L >= LV_MAX ? amp(bonusOf(a), A) : null;
-    if (b) parts(a, b).forEach((t, k) => out.push('✨ ' + (k ? '' : 'MAX 보너스: ') + t));   // 보너스 줄은 ✨ 로 시작해요 (카드가 금색으로 칠해요)
+    if (b) parts(a, b).forEach((t, k) => out.push('✨ ' + (k ? '' : (L > LV_MAX ? '3단계 보너스: ' : 'MAX 보너스: ')) + t));   // 보너스 줄은 ✨ 로 시작해요 (카드가 금색으로 칠해요)
     return out.join(' · ') || a.desc || '';
   }
 
   function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     const xs = [];
-    Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a))), A)); });
+    Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a, LV_EXT))), A)); });
     (extras || []).forEach(x => x && xs.push(x));   // 👾 버그 효과
     xs.forEach(x => {
       m.hp += x.hp || 0; m.dmg *= x.dmg || 1; m.taken *= x.taken || 1; m.fuel *= x.fuel || 1;
@@ -613,6 +640,8 @@
       m.swapDmg += x.swapDmg || 0; m.swapHeal += x.swapHeal || 0; m.swapStun = m.swapStun || !!x.swapStun;   // 스왑 전용
       m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
       m.natTaken *= x.natTaken || 1; m.poolDud *= x.poolDud === undefined ? 1 : x.poolDud; Object.entries(x.natKind || {}).forEach(([k, v]) => { m.natKind[k] = (m.natKind[k] || 1) * v; });   // 🌋 자연재해 전용
+      m.homeLock = m.homeLock || !!x.homeLock;   // 🔒 절대 추적
+      m.regen += x.regen || 0; m.bossDmg *= x.bossDmg || 1; m.bossTaken *= x.bossTaken || 1; m.attr += x.attr || 0; m.lastStand = Math.max(m.lastStand, x.lastStand || 0);   // ⏳ 장기전
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
@@ -638,8 +667,8 @@
     const list = cands.filter(a => rarOf(a) === pick.id);
     return list[Math.floor(Math.random() * list.length)];
   }
-  function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
-    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+  function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
+    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
@@ -676,7 +705,7 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

@@ -1547,3 +1547,88 @@
 .fzop[hidden],.fzslot[hidden]{display:none}
 .fzres .oc{white-space:nowrap;font-style:normal;font-size:.7em;padding:1px 6px;border-radius:8px;background:#ffd23f;color:#1a1020;vertical-align:middle}
 @media (max-width:640px){.fzslot{flex-basis:70px}}
+
+/* 🗺️ 어드벤처: 보스 체력바 · 보상 카드 */
+#bossbar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 98px);transform:translateX(-50%);z-index:12;width:min(520px,60vw);pointer-events:none;font-family:'Noto Sans KR',sans-serif}
+#bossbar[hidden],#advrw[hidden],#advtk[hidden]{display:none}
+#bossbar .bt{display:flex;align-items:baseline;gap:8px;margin-bottom:3px;text-shadow:0 0 8px var(--bc)}
+#bossbar .bn{font-weight:900;font-size:15px;color:#fff}
+#bossbar .bp{flex:1;font-size:12px;font-weight:800;color:#ffd23f}
+#bossbar .bh{font:700 12px 'Chakra Petch',monospace;color:#e8ecff}
+#bossbar .bb{height:12px;background:rgba(6,6,16,.8);border:1.5px solid var(--bc);border-radius:7px;overflow:hidden;box-shadow:0 0 14px color-mix(in srgb,var(--bc) 50%,transparent)}
+#bossbar .bb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3b5c,var(--bc));transition:width .5s ease}
+#advtk,#advrw{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,calc(1.8 * var(--vh,1vh)),16px);background:rgba(8,6,20,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);color:#fff;font-family:'Noto Sans KR',sans-serif}
+#advtk .art,#advrw .art{font:900 clamp(22px,calc(5 * var(--vh,1vh)),34px)/1 'Chakra Petch','Noto Sans KR',sans-serif;color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.7)}
+#advtk .ars,#advrw .ars{font-size:14px;color:#c9c2e0}
+#advtk .arcs,#advrw .arcs{display:flex;gap:clamp(8px,1.6vw,18px);width:min(820px,94vw);justify-content:center}
+.rwc{flex:1 1 0;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:clamp(10px,calc(2.2 * var(--vh,1vh)),20px) 10px;border-radius:16px;border:2px solid var(--rc);background:linear-gradient(160deg,rgba(40,36,80,.92),rgba(14,14,36,.95));box-shadow:0 0 8px var(--rc),0 0 22px color-mix(in srgb,var(--rc) 40%,transparent);color:#fff;font:inherit;cursor:pointer;word-break:keep-all;transition:transform .15s,opacity .2s;animation:cardin .45s both;animation-delay:calc(var(--i) * 90ms)}
+.rwc:hover{transform:translateY(-5px)}
+.rwc .rk{font-size:11px;font-weight:800;padding:3px 9px;border-radius:9px;background:color-mix(in srgb,var(--rc) 25%,transparent)}
+.rwc .ri{font-size:clamp(30px,calc(8 * var(--vh,1vh)),48px);line-height:1.1}
+.rwc b{font-size:clamp(14px,calc(3 * var(--vh,1vh)),19px)}
+.rwc small{white-space:normal;font-size:clamp(11px,calc(2.2 * var(--vh,1vh)),13px);color:#d5dbf2;line-height:1.4;text-align:center}
+.rwc.on{transform:translateY(-10px) scale(1.06);box-shadow:0 0 14px var(--rc),0 0 40px var(--rc)}
+.rwc.dim{opacity:.35}
+
+/* ===== 증강 화면 개선: 장기전/웨이브 배지 · 지금 단계 · 다시 뽑기 · 내 능력치 ===== */
+.acard .at.lg{background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff}
+.acard .at.wv{background:rgba(56,189,248,.28);color:#bae6fd}
+.acard .atr{flex-wrap:wrap;justify-content:center}
+.acard .acur{margin:6px 12px 0;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.28);font-size:clamp(9px,calc(1.7 * var(--vh,1vh)),11.5px);color:rgba(255,255,255,.55);line-height:1.35;text-align:left}
+#areroll{display:block;margin:10px auto 0;padding:8px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(20,28,60,.75);color:#fff;font:800 13px 'Noto Sans KR',sans-serif;cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .15s}
+#areroll[hidden]{display:none}
+#areroll:hover:not(:disabled){background:rgba(70,90,180,.85);transform:translateY(-1px)}
+#areroll:disabled{opacity:.4;cursor:default}
+#areroll b{color:#fde68a;margin-left:4px}
+#areroll kbd{margin-left:8px;font:700 10px monospace;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.15)}
+#astat{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px auto 0;max-width:min(860px,92vw)}
+#astat:empty{display:none}
+#astat span{font:600 11.5px 'Noto Sans KR',sans-serif;color:rgba(255,255,255,.7);padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+#astat span.sh{background:none;border:none;color:rgba(255,255,255,.45);font-weight:800}
+#astat em{font-style:normal;margin-right:4px}
+#astat b{color:#fff;margin-left:2px}
+#acards.rrl .acard{animation:rrl .45s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes rrl{from{transform:rotateY(90deg) scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+#advtk .art{color:#5eead4;text-shadow:0 0 18px rgba(94,234,212,.6)}
+#advtk .ars b{color:#fde68a}
+.rwc.tkw canvas{margin:2px 0}
+.rwc.tkw.keep{border-style:dashed}
+
+/* 🗺️ 어드벤처 초월 단계 (Lv.4~5) */
+.st5{font-style:normal;color:#ff7a3d;text-shadow:0 0 6px #ff4d1a}
+.acard.tr{box-shadow:0 0 22px #ff6a2a,0 0 50px rgba(255,90,30,.45)}
+.acard.tr .lvt.up{background:linear-gradient(90deg,#ff4d1a,#ffb62e);color:#fff;border-color:#ffd27a}
+.acard.tr .nr{background:conic-gradient(from var(--na),#ff4d1a,#fff,#ffb62e,#ff2a6a,#ff4d1a)!important}
+#aown i.tr{box-shadow:0 0 8px #ff6a2a}
+
+/* 🧬 탱크 융합 */
+#advtk .arcs{flex-direction:column;align-items:center;gap:10px;width:min(980px,96vw)}
+#advtk .tkrow{width:100%}
+#advtk .tkrow h4{margin:0 0 6px;font:900 14px 'Noto Sans KR',sans-serif;color:#cfe7ff;text-align:left}
+#advtk .tkrow h4 small{font-weight:600;color:#a5b4d4;margin-left:8px}
+#advtk .tkr{display:flex;gap:clamp(6px,1.2vw,14px);justify-content:center}
+#advtk .rwc{padding:8px 10px;gap:4px;max-width:220px}
+#advtk .rwc small{font-size:11px;line-height:1.35}
+#advtk .rwc b{font-size:15px}
+#advtk .rwc b u{text-decoration:none;color:#f9a8d4}
+#advtk .rwc .wn{color:#fca5a5}
+#advtk .rwc.fuse{background:linear-gradient(160deg,rgba(244,114,182,.18),rgba(20,16,40,.9))}
+#advtk .fzpair{display:flex;align-items:center;gap:2px}
+#advtk .fzpair i{font-style:normal;font-size:18px;animation:fzpulse 1.2s ease-in-out infinite}
+@keyframes fzpulse{50%{transform:scale(1.3);filter:drop-shadow(0 0 6px #f472b6)}}
+#advtk .fzno{color:#a5b4d4;font-size:13px;margin:6px 0}
+#fusechip{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:99px;background:rgba(40,12,40,.75);border:1px solid rgba(244,114,182,.6);color:#fde2f3;font:700 12px 'Noto Sans KR',sans-serif;box-shadow:0 0 12px rgba(244,114,182,.35);pointer-events:none;white-space:nowrap}
+#fusechip[hidden]{display:none}
+#fusechip i{font-style:normal;color:#f472b6;margin:0 4px}
+#fusechip em{font-style:normal;color:#fbbf24;margin-left:4px}
+@media (max-height:520px){#advtk .tkrow h4{font-size:12px}#advtk .rwc small{display:none}}
+.acard.tr .lvt .st5{color:#fff3b0;text-shadow:0 0 4px #fff}
+
+#advtk.fz .art{color:#f9a8d4;text-shadow:0 0 18px rgba(244,114,182,.7)}
+#advtk .rwc{max-width:230px}
+#advtk .rwc small{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+
+#advtk .rwc .hmn{display:block;color:#f9a8d4;font-weight:800;font-size:12.5px;margin-bottom:3px}
+#advtk .rwc .hmr{display:block;color:#fbbf24;font-weight:700;margin-bottom:3px}
+#advtk .rwc.fuse small{-webkit-line-clamp:7;text-align:left}
