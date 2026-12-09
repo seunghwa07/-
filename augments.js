@@ -190,7 +190,7 @@
     { id: 'shrapnel', tank: 'cluster', rarity: 'common', icon: '🔩', name: '파편 강화', desc: '집속탄 피해 ×1.2 · 폭발 범위 ×1.15', mods: { kindDmg: { cluster: 1.2 }, rad: 1.15 } },
     { id: 'clusterstorm', tank: 'cluster', rarity: 'legendary', icon: '🎆', name: '폭탄 폭풍', desc: '소탄 수 ×2 · 집속탄 피해 ×1.3', mods: { shells: 2, kindDmg: { cluster: 1.3 } } },
     { id: 'thruster', tank: 'homing', rarity: 'common', icon: '🚀', name: '보조 추진기', desc: '유도탄 피해 ×1.15 · 불발 확률 절반', mods: { kindDmg: { homing: 1.15 }, dud: .5 } },
-    { id: 'absolute', tank: 'homing', rarity: 'legendary', icon: '🔒', name: '절대 추적', desc: '유도탄이 산을 넘어 적 머리 위에서 내리꽂혀 반드시 명중 · 불발 없음(물 속에서도) · 유도탄 피해 ×1.15', mods: { homeLock: true, dud: 0, kindDmg: { homing: 1.15 } } },
+    { id: 'absolute', tank: 'homing', rarity: 'legendary', icon: '🔒', name: '절대 추적', desc: '보통 유도탄처럼 쏜 방향으로 날아가다가 지형에 막히면 지형을 따라 날아가 반드시 명중 · 불발 없음(물 속에서도) · 유도탄 피해 ×1.15', mods: { homeLock: true, dud: 0, kindDmg: { homing: 1.15 } } },
     { id: 'hunterkiller', tank: 'homing', rarity: 'legendary', icon: '🦅', name: '사냥꾼', desc: '듀얼(2발 · 강화할 때마다 +1발) · 불발 없음 · 유도탄 피해 ×1.3', mods: { dual: true, dud: 0, kindDmg: { homing: 1.3 } } },
     { id: 'titanshell', tank: 'heavy', rarity: 'legendary', icon: '🌑', name: '거신의 포탄', desc: '광폭탄 피해 ×1.5 · 폭발 범위 ×1.3', mods: { kindDmg: { heavy: 1.5 }, rad: 1.3 } },
     { id: 'tunnelrat', tank: 'pierce', rarity: 'common', icon: '🐀', name: '땅굴 전문가', desc: '관통탄 피해 ×1.15 · 폭발 범위 ×1.2', mods: { kindDmg: { pierce: 1.15 }, rad: 1.2 } },
@@ -335,6 +335,19 @@
     { id: 'w_medic', tank: null, wave: true, rarity: 'rare', icon: '🩺', name: '전투 의무병', desc: '처치 시 체력 +8 회복 · 최대 체력 +6', mods: { killHeal: 8, hp: 6 } },
     { id: 'w_ironwall', tank: null, wave: true, rarity: 'epic', icon: '🧱', name: '철벽 진지', desc: '살아있는 적 1명당 받는 피해 -6% · 최대 체력 +9', mods: { crowdTaken: .06, hp: 9 } },
     { id: 'w_warcry', tank: null, wave: true, rarity: 'legendary', icon: '🎺', name: '전쟁의 함성', desc: '살아있는 적 1명당 주는 피해 +10% · 처치 시 체력 +25 · 주는 피해 ×1.1', mods: { crowdDmg: .1, killHeal: 25, dmg: 1.1 } },
+    // ----- 👑 보스 유물 (relic: true · 어드벤처에서 그 보스를 쓰러뜨리면 얻어요 · 선택지에는 안 나와요) · relicFuse: 내 포탄에 보스의 탄 특성이 녹아들어요 (조화 융합) -----
+    { id: 'r_grove',   tank: null, relic: true, rarity: 'legendary', icon: '🌳', name: '수호자의 뿌리',  desc: '숲의 수호자의 힘 · 포탄에 가시가 깃들어요 · 내 차례마다 체력 +4', mods: { relicFuse: 'cactus', regen: 4 } },
+    { id: 'r_sand',    tank: null, relic: true, rarity: 'legendary', icon: '🦂', name: '폭군의 독침',    desc: '모래 폭군의 힘 · 포탄이 곡사포처럼 멀리 갈수록 강해져요 · 주는 피해 ×1.1', mods: { relicFuse: 'mortar', dmg: 1.1 } },
+    { id: 'r_glacier', tank: null, relic: true, rarity: 'legendary', icon: '🧊', name: '빙하의 심장',    desc: '빙하 거인의 힘 · 포탄이 맞힌 자리를 얼려요 · 받는 피해 ×0.9', mods: { relicFuse: 'frost', taken: .9 } },
+    { id: 'r_flame',   tank: null, relic: true, rarity: 'legendary', icon: '🔥', name: '군주의 불씨',    desc: '화염 군주의 힘 · 포탄이 불길을 남겨요 · 폭발 범위 ×1.1', mods: { relicFuse: 'incendiary', rad: 1.1 } },
+    { id: 'r_storm',   tank: null, relic: true, rarity: 'legendary', icon: '⚡', name: '폭풍의 나침반',  desc: '폭풍 전함의 힘 · 포탄이 전기장을 깔아요 · 바람 영향 ×0.5', mods: { relicFuse: 'electro', windx: .5 } },
+    { id: 'r_steel',   tank: null, relic: true, rarity: 'legendary', icon: '🗿', name: '거신의 장갑',    desc: '강철 거신의 힘 · 포탄이 묵직해져요 · 최대 체력 +20', mods: { relicFuse: 'heavy', hp: 20 } },
+    { id: 'r_abyss',   tank: null, relic: true, rarity: 'legendary', icon: '🌀', name: '심연의 눈',      desc: '심연의 포대의 힘 · 포탄이 블랙홀을 만들어요 · 보스에게 주는 피해 ×1.15', mods: { relicFuse: 'gravity', bossDmg: 1.15 } },
+    { id: 'r_serpent', tank: null, relic: true, rarity: 'legendary', icon: '🐍', name: '뱀신의 눈',      desc: '유적의 뱀신의 힘 · 포탄이 적을 쫓아가요 · 주는 피해 ×1.08 · 이동력 ×1.3', mods: { relicFuse: 'homing', dmg: 1.08, fuel: 1.3 } },
+    { id: 'r_witch',   tank: null, relic: true, rarity: 'legendary', icon: '🧙', name: '마녀의 솥',      desc: '늪지 마녀의 힘 · 포탄이 생명을 흡수해요 · 받는 피해 ×0.92', mods: { relicFuse: 'vampire', taken: .92 } },
+    { id: 'r_neon',    tank: null, relic: true, rarity: 'legendary', icon: '🤖', name: '군단장의 회로',  desc: '네온 군단장의 힘 · 터진 자리에서 가까운 적에게 레이저가 꽂혀요 · 주는 피해 ×1.12', mods: { relicFuse: 'laser', dmg: 1.12 } },
+    { id: 'r_kraken',  tank: null, relic: true, rarity: 'legendary', icon: '🐙', name: '크라켄의 먹물',  desc: '심해의 크라켄의 힘 · 포탄이 물웅덩이를 남겨요 · 최대 체력 +12 · 내 차례마다 체력 +2', mods: { relicFuse: 'water', hp: 12, regen: 2 } },
+    { id: 'r_reaper',  tank: null, relic: true, rarity: 'legendary', icon: '🌙', name: '사신의 낫',      desc: '별의 사신의 힘 · 포탄에 어둠이 깃들어요 · 적을 쓰러뜨리면 체력 +12', mods: { relicFuse: 'shadow', killHeal: 12 } },
     // ----- ⏳ 장기전 (wave: true · 웨이브·어드벤처에서만 · 보스처럼 오래 버티는 싸움에 강해요) · long: true 는 '⏳ 장기전' 표시 -----
     { id: 'l_nano',    tank: null, wave: true, long: true, rarity: 'rare',      icon: '🔧', name: '나노 수리',     desc: '내 차례가 시작될 때마다 체력 회복', lv: [{ regen: 4 }, { regen: 6 }, { regen: 9 }], mods: { regen: 4 } },
     { id: 'l_giant',   tank: null, wave: true, long: true, rarity: 'epic',      icon: '🗡️', name: '거인 사냥꾼',   desc: '보스에게 주는 피해 증가', lv: [{ bossDmg: 1.25 }, { bossDmg: 1.35 }, { bossDmg: 1.5 }], mods: { bossDmg: 1.25 } },
@@ -426,6 +439,7 @@
     if (typeof a === 'string') a = byId[a]; if (!a) return {};
     if (a.curse) return a.mods || {};
     L = Math.max(1, Math.min(LV_EXT, L | 0 || 1));
+    if (a.relic) return a.mods;   // 👑 보스 유물은 적힌 그대로
     if (a.lv && a.lv[L - 1]) return a.lv[L - 1];
     if (a.lv && L > a.lv.length && a.lv.length >= 2) return extrap(a.lv[a.lv.length - 2], a.lv[a.lv.length - 1], L - a.lv.length);   // 단계표가 3칸뿐이면 4·5단계는 늘어나던 만큼 더
     return scaleMods(a.mods || {}, L);
@@ -528,7 +542,8 @@
   const n2 = v => String(r2(v));
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
-    if (x.homeLock) out.push('산을 넘어 반드시 명중');
+    if (x.homeLock) out.push('막히면 지형을 따라 반드시 명중');
+    if (x.relicFuse) out.push('포탄에 보스의 탄 특성');
     if (x.regen) out.push(`내 차례마다 체력 +${x.regen}`);
     if (x.bossDmg) out.push(`보스에게 주는 피해 ×${n2(x.bossDmg)}`);
     if (x.bossTaken) out.push(`보스에게 받는 피해 ×${n2(x.bossTaken)}`);
@@ -624,7 +639,7 @@
   }
 
   function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { relic: [], regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     const xs = [];
     Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a, LV_EXT))), A)); });
@@ -641,6 +656,7 @@
       m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
       m.natTaken *= x.natTaken || 1; m.poolDud *= x.poolDud === undefined ? 1 : x.poolDud; Object.entries(x.natKind || {}).forEach(([k, v]) => { m.natKind[k] = (m.natKind[k] || 1) * v; });   // 🌋 자연재해 전용
       m.homeLock = m.homeLock || !!x.homeLock;   // 🔒 절대 추적
+      if (x.relicFuse) m.relic.push(x.relicFuse);
       m.regen += x.regen || 0; m.bossDmg *= x.bossDmg || 1; m.bossTaken *= x.bossTaken || 1; m.attr += x.attr || 0; m.lastStand = Math.max(m.lastStand, x.lastStand || 0);   // ⏳ 장기전
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
@@ -668,7 +684,7 @@
     return list[Math.floor(Math.random() * list.length)];
   }
   function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
-    let ok = POOL.filter(a => !a.curse && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+    let ok = POOL.filter(a => !a.curse && !a.relic && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
@@ -682,7 +698,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;

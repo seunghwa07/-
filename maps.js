@@ -114,7 +114,29 @@
     return { x: cx + nx * .5 + rvx / vl * rest, y: cy + ny * .5 + rvy / vl * rest, vx: rvx, vy: rvy, cx, cy };
   }
 
-  const api = { MAPS, PUBLIC, DUEL, terrain, K, W, H, TS, FUEL, STEP, SHOT_SPEED, makeRings, ringBounce };
+  // 🗺️ 어드벤처 스테이지 테마: 지형(맵) · 하늘·네온 색 · 날씨 효과(fx). 일반 스테이지는 ADV_ORDER 를 챕터마다 밀어 가며 돌고, 보스 스테이지는 보스의 소굴
+  const ADV_TH = {
+    meadow:  { name: '초록 언덕',   icon: '🌿', neon: '#5dff8a', sky: ['#04140f', '#164234'], maps: [0, 1],  fx: 'firefly' },
+    desert:  { name: '황금 사막',   icon: '🏜️', neon: '#ffc94d', sky: ['#160c04', '#4e2e0e'], maps: [6, 7],  fx: 'sand' },
+    snow:    { name: '은빛 설원',   icon: '❄️', neon: '#bfe9ff', sky: ['#081222', '#26405e'], maps: [1, 4],  fx: 'snow' },
+    volcano: { name: '불의 산',     icon: '🌋', neon: '#ff6a2a', sky: ['#120404', '#430d07'], maps: [5, 3],  fx: 'ember' },
+    coast:   { name: '푸른 해안',   icon: '🏝️', neon: '#3ad6ff', sky: ['#03111d', '#0a3656'], maps: [9, 7],  fx: 'mist' },
+    canyon:  { name: '붉은 협곡',   icon: '🪨', neon: '#ff8a4d', sky: ['#110705', '#3a180e'], maps: [2, 8],  fx: 'dust' },
+    crystal: { name: '수정 동굴',   icon: '💎', neon: '#c58bff', sky: ['#080412', '#22103c'], maps: [10, 4], fx: 'sparkle' },
+    night:   { name: '별빛 고원',   icon: '🌌', neon: '#ff5ac8', sky: ['#080312', '#280a38'], maps: [11, 0], fx: 'star' },
+    jungle:  { name: '밀림 유적',   icon: '🌴', neon: '#3dffb0', sky: ['#03120e', '#0e3a2c'], maps: [0, 10], fx: 'firefly' },
+    swamp:   { name: '독안개 늪',   icon: '🐸', neon: '#a6ff3d', sky: ['#0a0c06', '#26300e'], maps: [1, 9],  fx: 'bubble' },
+    neon:    { name: '네온 도시',   icon: '🌃', neon: '#ff3dd8', sky: ['#0a0214', '#2a0840'], maps: [11, 4], fx: 'rain' },
+    deep:    { name: '깊은 바다',   icon: '🐙', neon: '#2e8bff', sky: ['#010614', '#06204a'], maps: [7, 2],  fx: 'bubble' },
+    steel:   { name: '강철 요새',   icon: '⚙️', neon: '#c9d3f2', sky: ['#06080e', '#1c2230'], maps: [3],     fx: 'spark', lair: true },
+    lava:    { name: '용암 왕좌',   icon: '🔥', neon: '#ff5a2a', sky: ['#110201', '#3a0903'], maps: [5],     fx: 'ember', lair: true },
+    abyss:   { name: '심연의 틈',   icon: '🌀', neon: '#b98cff', sky: ['#02010a', '#150930'], maps: [2],     fx: 'void', lair: true },
+    storm:   { name: '폭풍의 바다', icon: '⚡', neon: '#7df3ff', sky: ['#020a10', '#0a2838'], maps: [7],     fx: 'rain', lair: true },
+  };
+  const ADV_ORDER = ['meadow', 'desert', 'jungle', 'snow', 'volcano', 'swamp', 'coast', 'canyon', 'neon', 'crystal', 'deep', 'night'];
+  const ADV_LAIR = { '강철 거신': 'steel', '화염 군주': 'lava', '심연의 포대': 'abyss', '폭풍 전함': 'storm', '숲의 수호자': 'meadow', '모래 폭군': 'desert', '빙하 거인': 'snow', '별의 사신': 'night', '유적의 뱀신': 'jungle', '늪지 마녀': 'swamp', '네온 군단장': 'neon', '심해의 크라켄': 'deep' };
+  const advTheme = (c, s, boss) => (boss ? ADV_LAIR[boss] || 'steel' : ADV_ORDER[((c - 1) * 4 + s - 1) % ADV_ORDER.length]);
+  const api = { ADV_TH, ADV_ORDER, advTheme, MAPS, PUBLIC, DUEL, terrain, K, W, H, TS, FUEL, STEP, SHOT_SPEED, makeRings, ringBounce };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FMAP = api;
 })(this);
