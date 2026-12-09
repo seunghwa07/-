@@ -2745,11 +2745,14 @@ function advTank(r, g) {
   const lost = W.carry.aug.filter(id => { const a = FAUG.byId[id]; return a && a.tank && a.tank !== 'all'; }).length;
   const fu = p.fuse || [], canFuse = FUSE_OK.has(p.tank) && fu.length < ADV_FUSE_MAX, c0 = advSpec(r, W.n).c;
   const fuseTurn = c0 % 2 === 1, turnKind = fuseTurn && canFuse ? 'fuse' : 'swap';   // 🧬 홀수 챕터 보스 뒤 = 융합 턴 · 짝수 = 교체 턴 (융합할 수 없으면 교체 턴으로)
-  const fpool = turnKind === 'fuse' ? [...FUSE_OK].filter(k => k !== p.tank && !fu.includes(k) && k !== 'burster').sort(() => Math.random() - .5).slice(0, ADV_SWAP_N) : [];
+  const BB = BOSS_BY[advSpec(r, W.n).boss], okF = k => FUSE_OK.has(k) && k !== p.tank && !fu.includes(k) && k !== 'burster';
+  const bpn = {}; if (BB) { BB.pats.forEach(([k, n]) => { if (!bpn[k]) bpn[k] = n; }); const SG = BOSS_SIG[BB.ab]; if (SG && !bpn[SG[0]]) bpn[SG[0]] = '💥 ' + SG[1]; else if (SG) bpn[SG[0]] += ' · 💥 ' + SG[1]; }   // 🧬 융합 후보 = 방금 쓰러뜨린 보스가 쏜 탄 (패턴 + 필살탄)
+  let fpool = turnKind === 'fuse' ? Object.keys(bpn).filter(okF).slice(0, 4) : [];
+  if (turnKind === 'fuse' && !fpool.length) fpool = [...FUSE_OK].filter(okF).sort(() => Math.random() - .5).slice(0, ADV_SWAP_N);   // 보스 탄을 모두 이미 갖고 있으면 무작위로
   if (turnKind === 'fuse') pool.length = 0;
   W.swap = { hi, g, pool, fpool };
   const sp = advSpec(r, W.n), sl = r.slots[hi];
-  if (sl && sl.ws) send(sl.ws, { type: 'advTank', turn: turnKind, fell: fuseTurn && !canFuse ? (fu.length >= ADV_FUSE_MAX ? 'max' : 'no') : null, cur: p.tank, pool, fpool, fuse: fu, fuseWhy: canFuse ? null : fu.length >= ADV_FUSE_MAX ? 'max' : 'no', lost, c: sp.c });
+  if (sl && sl.ws) send(sl.ws, { type: 'advTank', turn: turnKind, fell: fuseTurn && !canFuse ? (fu.length >= ADV_FUSE_MAX ? 'max' : 'no') : null, cur: p.tank, pool, fpool, fuse: fu, fuseWhy: canFuse ? null : fu.length >= ADV_FUSE_MAX ? 'max' : 'no', lost, c: sp.c, fboss: BB ? { name: BB.name, icon: BB.icon, col: BB.col, pn: bpn } : null });
   clearTimeout(W.swTimer); W.swTimer = setTimeout(() => advSwap(r, hi, null), 45000);   // 45초 안에 안 고르면 그대로
 }
 function advSwap(r, i, k, fz) {
