@@ -2149,6 +2149,14 @@ function fireFuse(r, shooter, angle, power) {
   else if (car === 'splitter') shells = splitFlight(g, shooter, angle, power);
   else if (car === 'burster') shells = splitFlight(g, shooter, angle, power, BURST_CFG);
   else if (car === 'cluster') shells = Array.from({ length: Math.round(CLUSTER_N * P.mods.shells) }, (_, k) => flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), path || 'cluster', false, home ? k % 2 : 0, home));
+  else if (car === 'homing' && (P.mods.dual | 0) > 1) {   // ✌️ 듀얼 증강: 융합해도 여러 발 (발수별 피해 배율 그대로 · 두 번째 탄은 두 번째로 가까운 적)
+    const n = Math.min(4, P.mods.dual | 0), dm = FAUG.DUAL_MUL[n] || 1;
+    shells = Array.from({ length: n }, (_, k) => { const s = flight(g, shooter, Math.min(180, Math.max(0, angle + ((n - 1) / 2 - k) * 6)), power, car, false, k, home); s.mul = dm; return s; });
+  }
+  else if (car === 'pierce' && P.mods.drills) {   // 🔩 다중 드릴 증강: 융합해도 양옆 작은 드릴 2발 (각 피해 50%)
+    shells = [flight(g, shooter, angle, power, car, false, 0, home)];
+    [4, -4].forEach(d => { const s = flight(g, shooter, Math.min(180, Math.max(0, angle + d)), power, car, false, 0, home); s.small = true; s.mul = .5; shells.push(s); });
+  }
   else shells = [flight(g, shooter, angle, power, car, false, 0, home)];
   } finally { g._fm = null; }
   if (path) shells.forEach(s => { s.small = true; });

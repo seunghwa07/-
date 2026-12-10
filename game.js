@@ -7420,7 +7420,7 @@ function showBossIntro(a, done) {
     <div class="bi-line"></div><div class="bi-pre">CHAPTER ${a.c}<span>최후의 관문</span></div>
     <div class="bi-bar t"></div><div class="bi-bar b"></div>
     <div class="bi-plate"><div class="bi-ep"><i></i><span>${esc(T.name || '')}${(() => { const n = (T.name || '').trim(), k = n.charCodeAt(n.length - 1) - 0xac00; return k >= 0 && k < 11172 && k % 28 ? '을' : '를'; })()} 다스리는 자</span><i></i></div>
-      <div class="bi-nmw"><div class="bi-echo">${esc(a.boss)}</div><div class="bi-nm">${esc(a.boss)}</div><i class="bi-blade"></i></div>
+      <div class="bi-nmo"><div class="bi-echo">${esc(a.boss)}</div><div class="bi-nmw"><div class="bi-nm">${esc(a.boss)}</div></div><i class="bi-blade"></i></div>
       <div class="bi-orn"><i></i><b></b><i></i></div>
       <div class="bi-chips">${ab ? `<span><em>특수 능력</em>${esc(ab[0])}</span>` : ''}${sg ? `<span><em>필살탄</em>${esc(sg[0])}</span>` : ''}</div></div>`;
   v.hidden = true; void v.offsetWidth; v.hidden = false; v.className = 'on'; drawTanks(v);
