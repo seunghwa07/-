@@ -418,12 +418,12 @@ const tkFade = () => { const t = $('tanks'); $('tkfade').classList.toggle('off',
 $('tanks').addEventListener('scroll', tkFade, { passive: true });
 addEventListener('resize', () => setTimeout(tkFade, 50));
 const mapCards = [];
-for (let id = 0; id <= RANDOM; id++) {
-  const d = el('button', null, $('maps')); d.className = 'mp';
+for (const id of [...Array(RANDOM + 1).keys()].filter(k => k !== FMAP.MORPH).concat([FMAP.MORPH])) {   // 🌀 랜덤 지형은 '랜덤' 바로 옆(맨 끝)에
+  const d = el('button', null, $('maps')); d.className = 'mp' + (id === FMAP.MORPH ? ' morph' : '');
   const c = el('canvas', null, d); c.width = 160; c.height = 88; preview(c, id);
   el('span', id === RANDOM ? '랜덤' : MAPS[id].name, d);
   d.onclick = () => { if (st && st.type === 'room' && me === st.host) sendMsg({ type: 'map', id }); };
-  mapCards.push(d);
+  mapCards[id] = d;   // 번호(맵 id) 자리에 (순서는 화면 배치와 달라요)
 }
 $('copy').onclick = () => {
   const code = st ? st.code : '', done = () => { $('copyt').textContent = '복사됨'; setTimeout(() => { $('copyt').textContent = '복사'; }, 1500); };
@@ -4657,7 +4657,14 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     const sparks = ri >= 2 && ri <= 3 ? Array.from({ length: ri === 3 ? 8 : 4 }, () => `<u class="sp" style="--x:${(8 + Math.random() * 84).toFixed(0)}%;--s:${(2 + Math.random() * 3).toFixed(1)}px;--d:${(1.8 + Math.random() * 1.8).toFixed(1)}s;--dl:${(Math.random() * 2).toFixed(1)}s;--h:${(50 + Math.random() * 70).toFixed(0)}px"></u>`).join('') : '';
     return `<button class="acard r${ri}${sp ? ' sp' : ''}${lv >= 2 ? ' lv' + Math.min(3, lv) : ''}${lv >= 4 ? ' tr' : ''}" data-id="${id}" style="--i:${n}">${sparks}${lv >= 2 ? '<span class="nr"></span>' : ''}<span class="ak">${n + 1}</span><span class="rk">${R[ri].name}</span><span class="ic"><span>${a.icon}</span></span><span class="an">${esc(a.name)}</span><span class="atr"><span class="at">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="at lg">⏳ 장기전</span>' : a.wave ? '<span class="at wv">🌊 웨이브</span>' : ''}${lv ? `<span class="lvt${lv > 1 ? ' up' : ''}">${lv > 1 ? '⬆ 강화 ' : ''}${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : lv >= 4 ? ' 초월' : ''}</span>` : ''}</span><ul class="ad">${String(lv ? FAUG.describe(id, lv, augAmp()) : a.desc).split(' · ').map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + augHl(t) + '</li>').join('')}</ul>${lv >= 2 && !augState.glx ? `<div class="acur">지금 Lv.${lv - 1} · ${esc(FAUG.describe(id, lv - 1, augAmp()))}</div>` : ''}${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}<em class="pk">✔ 선택!</em></button>`;
   }).join('');
-  $('acards').querySelectorAll('.acard').forEach(b => { b.onclick = () => pickAug(b.dataset.id); });
+  $('acards').querySelectorAll('.acard').forEach(b => {
+    const subs = FAUG.SUBS[b.dataset.id];
+    if (subs) {   // 🔮 원소 각인: 카드 안의 원소 칩을 눌러 골라요 (카드만 두 번 누르면 무작위)
+      const ul = b.querySelector('.ad'); if (ul) ul.outerHTML = `<div class="elp"><div class="elh">원소를 골라요</div><div class="elc">${subs.map(k => { const s2 = FAUG.byId[k]; return `<span class="elb" role="button" data-sub="${k}" title="${esc(s2.desc)}"><i>${s2.icon}</i><b>${esc(s2.name.split('· ')[1] || s2.name)}</b></span>`; }).join('')}</div><div class="eld"></div></div>`;
+      b.querySelectorAll('.elb').forEach(c => { c.onclick = e => { e.stopPropagation(); pickAug(b.dataset.id, c.dataset.sub); }; c.onmouseenter = () => { const d = b.querySelector('.eld'); if (d) d.textContent = FAUG.byId[c.dataset.sub].desc; }; });
+      b.onclick = () => { if (b.dataset.ask) return pickAug(b.dataset.id); b.dataset.ask = '1'; b.classList.add('elask'); const d = b.querySelector('.eld'); if (d) d.textContent = '원소를 눌러 골라요 (카드를 한 번 더 누르면 무작위)'; };
+    } else b.onclick = () => pickAug(b.dataset.id);
+  });
   const g = $('aglow'); g.dataset.r = Math.max(0, top); g.style.setProperty('--gc', top >= 0 ? R[top].color : '#7c9bff'); g.style.opacity = top >= 0 ? '' : '.5';
   markAug(); updAug(); augExtra();
 }
@@ -4716,7 +4723,7 @@ function tickAug() {
   $('aring').style.strokeDashoffset = 100 * (1 - f); $('aleft').textContent = sec;
   tm.dataset.lv = f > .5 ? 0 : f > .25 ? 1 : 2; tm.classList.toggle('urg', left > 0 && sec <= 3 && !augState.picked);   // 3초 남으면 두근두근
 }
-function pickAug(id) {
+function pickAug(id, sub) {
   if (!augState || augState.picked || !augState.offers.includes(id)) return;
   const d = augState.draft;
   if (d) {   // 드래프트: 내 차례에 아직 안 가져간 카드만 고를 수 있어요
@@ -4725,7 +4732,7 @@ function pickAug(id) {
     try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
     return;
   }
-  augState.picked = id; if (me >= 0) augGot.add(me); sendMsg({ type: 'aug', id }); SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
+  augState.picked = id; if (me >= 0) augGot.add(me); sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id }); if (sub) { const cb = document.querySelector(`#acards .acard[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
   const a = FAUG.byId[id]; try { navigator.vibrate && navigator.vibrate(a && a.rarity === 'legendary' ? [30, 40, 70] : 20); } catch (e) {}
 }
 addEventListener('keydown', e => {   // 숫자 키로 증강 선택
@@ -7967,15 +7974,16 @@ const NAT_TXT = {
   meteor: ['☄️ 유성우!', '하늘에서 운석이 떨어져요'],
   tsunami: ['🌊 해일!', '물이 휩쓸고 지나가요 · 휩쓸린 탱크는 옆으로 미끄러져요 · 고인 물속에서는 포탄 50% 불발'],
 };
-const NAT_LEN = { glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
+const NAT_LEN = { morph: 1500, glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
 function natureFx(m) {
   if (anim) { setTimeout(() => natureFx(m), 120); return; }   // 다른 화면에서 아직 포탄이 날아가는 중이면 끝난 뒤에
   if (!st || st.type !== 'state' || (m.gid && m.gid !== curGid)) return;
   const ev = m.ev, now = performance.now();
   natFx = { ev, t0: now, done: new Set(), T0: st.terrain.slice(), parts: [], step: -1 };
   if (ev.k === 'cosmic') { showBanner(ev.title, ev.sub || ''); SFX.nature(ev.list && ev.list.length ? 'meteor' : 'tornado'); if (ev.cos) st.cos = ev.cos; if (ev.spawn) (FX.cosSpawn = FX.cosSpawn || []).push({ ...ev.spawn, t0: now + (ev.spawn.t || 0) }); }
+  else if (ev.k === 'morph') { bossCall('🌀', '지형 변화', '땅이 꿈틀거려요', '#c78bff', false); SFX.nature('quake'); }   // 매 차례라서 큰 배너 대신 작은 리본
   else { showBanner(...NAT_TXT[ev.k]); SFX.nature(ev.k === 'glitchmap' ? 'glitch' : ev.k); }
-  FX.flash = Math.max(FX.flash, .25);
+  if (ev.k !== 'morph') FX.flash = Math.max(FX.flash, .25);
   if (ev.k === 'tornado') {   // 바로 생겨나요 (생겨나는 연출은 drawTornado 가 해요)
     st.tor = (st.tor || []).filter(z => z.by >= 0).concat([{ id: 'nat' + ev.n, x: ev.x, y: st.terrain[ev.x], r: ev.r, left: ev.turns, by: -1 }]);
     (ev.lift || []).forEach(i => { const q = st.players[i]; if (q && q.on) { const h = ev.liftH || 70; q.lift = h; q.y = st.terrain[q.x] - h; } });
@@ -8038,6 +8046,18 @@ function natStep(now) {   // 시간에 맞춰 착탄 · 지형 변화
       st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
       ['fires', 'ice', 'water', 'tor'].forEach(k => (st[k] || []).forEach(z => { z.y = yAt(z.x); }));
       FX.flash = Math.max(FX.flash, .55);
+    }
+  }
+  if (ev.k === 'morph') {   // 🌀 땅이 몇 번에 나눠 꿈틀거리며 새 모양으로 (배경을 매 프레임 다시 그리지 않게 8단계로)
+    const S = 8, k = Math.min(S, Math.floor(el / 130) + 1);
+    if (el < 1200) FX.shake = Math.max(FX.shake, 2.2);
+    if (k > f.step) {
+      f.step = k; const u = k / S, e = u * u * (3 - 2 * u), A = f.T0, B = ev.terr, T = new Array(W);
+      for (let x = 0; x < W; x++) T[x] = Math.round(A[x] + (B[x] - A[x]) * e + (k < S ? Math.sin(x / 90 + k * 1.3) * 14 * Math.sin(u * Math.PI) : 0));
+      st.terrain = T; st.pools = []; const yAt = x => T[clamp(Math.round(x), 0, W - 1)];
+      st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
+      ['fires', 'ice', 'water', 'tor'].forEach(kk => (st[kk] || []).forEach(z => { z.y = yAt(z.x); }));
+      for (let j = 0; j < 10; j++) { const x = Math.random() * W; f.parts.push({ x, y: T[Math.round(x)] - 2, vx: (Math.random() - .5) * 1.6, vy: -1 - Math.random() * 2, t: 0, life: 40 + Math.random() * 30, r: 6 + Math.random() * 9, dust: true }); }
     }
   }
   if (ev.k === 'quake') {
@@ -8644,6 +8664,36 @@ function harmOrb(an, col, u) {   // 🧬 조화 융합 몸체: 단색 빛 구슬
   ctx.globalCompositeOperation = 'source-over'; const b = ctx.createRadialGradient(pt[0] - 1.5 * u, pt[1] - 1.5 * u, .5 * u, pt[0], pt[1], 5.5 * u); b.addColorStop(0, '#ffffff'); b.addColorStop(.45, col); b.addColorStop(1, shade(col, -.45));
   ctx.fillStyle = b; ctx.beginPath(); ctx.arc(pt[0], pt[1], 5.5 * u, 0, 7); ctx.fill(); ctx.restore();
 }
+// 🔮 원소가 깃든 기본탄 몸체: 원소마다 색과 모양 (불 = 일렁이는 불꽃 방울 · 물 = 물방울 · 얼음 = 수정 · 전기 = 번쩍이는 구슬 · 흡혈 = 두근대는 핏빛 구슬 · 그 밖 = 그 탄 색 구슬)
+const EL_BODY = {
+  incendiary: { c0: '#fff2a0', c1: '#ff7a1f', c2: '#a81800', tail: '#ff5a1f', shape: 'flame' },
+  water: { c0: '#e8f8ff', c1: '#3fa9ff', c2: '#0b3d8a', tail: '#4ab8ff', shape: 'drop' },
+  frost: { c0: '#ffffff', c1: '#a8ecff', c2: '#2b7fb8', tail: '#bff2ff', shape: 'crystal' },
+  electro: { c0: '#ffffff', c1: '#fff36a', c2: '#2bb8ff', tail: '#9ff6ff', shape: 'spark' },
+  vampire: { c0: '#ffd0dc', c1: '#ff2d6f', c2: '#5a0018', tail: '#ff2d6f', shape: 'heart' },
+};
+function elemBody(an, k, u, now, seed) {
+  u *= 1.35;   // 기본탄과 비슷한 크기로
+  const B = EL_BODY[k] || { c0: '#ffffff', c1: FZ_COL[k] || '#ffd36b', c2: shade(FZ_COL[k] || '#ffd36b', -.5), tail: FZ_COL[k] || '#ffd36b', shape: 'orb' };
+  const idx = Math.min(an.i, an.path.length - 1), pt = ptAt(an.path, idx), pp = ptAt(an.path, idx - 2), ang = Math.atan2(pt[1] - pp[1], pt[0] - pp[0]), L = an.small ? 16 : 32, x = pt[0], y = pt[1];
+  ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+  for (let j = L - 1; j >= 0; j--) { const p0 = ptAt(an.path, idx - j - 1), p1 = ptAt(an.path, idx - j), f = 1 - j / L, w = B.shape === 'flame' ? Math.sin(now / 60 + j) * 1.5 * u : 0;   // 원소 색 꼬리
+    ctx.strokeStyle = fzRgba(B.tail, .5 * f); ctx.lineWidth = (2 + (B.shape === 'flame' ? 10 : 7) * f) * u; ctx.beginPath(); ctx.moveTo(p0[0], p0[1] + w); ctx.lineTo(p1[0], p1[1] + w); ctx.stroke(); }
+  const gl = ctx.createRadialGradient(x, y, 0, x, y, 15 * u); gl.addColorStop(0, fzRgba(B.c1, .65)); gl.addColorStop(1, fzRgba(B.c1, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 15 * u, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over'; ctx.translate(x, y); ctx.rotate(ang);
+  const body = ctx.createRadialGradient(-1.5 * u, -1.5 * u, .4 * u, 0, 0, 6.5 * u); body.addColorStop(0, B.c0); body.addColorStop(.5, B.c1); body.addColorStop(1, B.c2); ctx.fillStyle = body;
+  ctx.beginPath();
+  if (B.shape === 'flame') { const fl = 1 + .15 * Math.sin(now / 50 + seed); ctx.moveTo(6 * u, 0); ctx.quadraticCurveTo(4 * u, -5.5 * u, -3 * u, -4.5 * u); ctx.quadraticCurveTo(-11 * u * fl, -1.5 * u, -14 * u * fl, Math.sin(now / 70) * 2 * u); ctx.quadraticCurveTo(-11 * u * fl, 1.5 * u, -3 * u, 4.5 * u); ctx.quadraticCurveTo(4 * u, 5.5 * u, 6 * u, 0); }
+  else if (B.shape === 'drop') { ctx.moveTo(-12 * u, 0); ctx.quadraticCurveTo(-3 * u, -6 * u, 2 * u, -5.5 * u); ctx.arc(2 * u, 0, 5.5 * u, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-3 * u, 6 * u, -12 * u, 0); }
+  else if (B.shape === 'crystal') { ctx.moveTo(8 * u, 0); ctx.lineTo(0, -5 * u); ctx.lineTo(-9 * u, 0); ctx.lineTo(0, 5 * u); ctx.closePath(); }
+  else if (B.shape === 'heart') { const bt = 1 + .22 * Math.pow(Math.max(0, Math.sin(now / 160 + seed)), 6); ctx.arc(0, 0, 5.5 * u * bt, 0, 7); }
+  else ctx.arc(0, 0, 5.5 * u, 0, 7);
+  ctx.fill(); ctx.lineWidth = .8 * u; ctx.strokeStyle = fzRgba(B.c0, .8); ctx.stroke();
+  if (B.shape === 'crystal') { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = .7 * u; ctx.beginPath(); ctx.moveTo(8 * u, 0); ctx.lineTo(-9 * u, 0); ctx.moveTo(0, -5 * u); ctx.lineTo(0, 5 * u); ctx.stroke(); }
+  if (B.shape === 'spark') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,200,.95)'; ctx.lineWidth = 1 * u; for (let q = 0; q < 2; q++) { let a = seed + q * 3 + ((now / 70) | 0), px = 0, py = 0; ctx.beginPath(); ctx.moveTo(px, py); for (let j = 0; j < 4; j++) { a += Math.sin(j * 5 + now / 40) * 1.1; px += Math.cos(a) * 3.2 * u; py += Math.sin(a) * 3.2 * u; ctx.lineTo(px, py); } ctx.stroke(); } }
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(1.4 * u, -1.8 * u, 1.2 * u, 0, 7); ctx.fill();   // 반짝임
+  ctx.restore();
+}
 function harmShell(s, A, now, an) {
   const P = s.path, i = Math.min(P.length - 1, Math.floor(A.i));
   const PS = A.pays && A.pays.length ? A.pays : [A.pay], st = s._hs || (s._hs = { seed: Math.random() * 6.28 });
@@ -8651,9 +8701,9 @@ function harmShell(s, A, now, an) {
   const [x, y] = ptAt(P, A.i), [px, py] = P[Math.max(0, i - 3)], ang = Math.atan2(y - py, x - px), bx = -Math.cos(ang), by = -Math.sin(ang), u = Z * (s.small ? .65 : 1) * (PS.includes('heavy') ? 1.15 : 1);
   const c = { x, y, bx, by, u, now, seed: st.seed };
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; PS.forEach(k => { const f = HS_FX[k]; if (f) { ctx.save(); try { f(c); } catch (e) {} ctx.restore(); } }); ctx.restore();   // 꼬리·결정처럼 몸체 뒤에 붙는 것
-  if (an) { if (an.kind === 'splitter' || an.kind === 'burster') harmOrb(an, FZ_COL[an.kind], u); else drawShell(an); }   // 분열·파열: 시한폭탄 모양 대신 깔끔한 빛 구슬
+  if (an) { if (an.kind === 'splitter' || an.kind === 'burster') harmOrb(an, FZ_COL[an.kind], u); else if (an.kind === 'basic' && PS[0] && FZ_COL[PS[0]]) elemBody(an, PS.find(k => EL_BODY[k]) || PS[0], u, now, st.seed); else drawShell(an); }   // 🔮 기본탄 + 원소(각인 · 유물 · 융합): 원소 색과 모양의 몸체   // 분열·파열: 시한폭탄 모양 대신 깔끔한 빛 구슬
   ctx.save(); ctx.globalCompositeOperation = 'lighter';   // 몸체 위: 두 탄 색이 섞인 얇은 테 (하나의 탄이라는 표시)
-  const cc = mixHex(FZ_COL[A.kind] || '#ffffff', FZ_COL[PS[0]] || '#ffffff', .6); ctx.strokeStyle = fzRgba(cc, .55); ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.arc(x, y, 6.5 * u, 0, 7); ctx.stroke(); ctx.restore();
+  const cc = A.kind === 'basic' && FZ_COL[PS[0]] ? FZ_COL[PS.find(k => EL_BODY[k]) || PS[0]] : mixHex(FZ_COL[A.kind] || '#ffffff', FZ_COL[PS[0]] || '#ffffff', .6); ctx.strokeStyle = fzRgba(cc, .55); ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.arc(x, y, 6.5 * u, 0, 7); ctx.stroke(); ctx.restore();
 }
 function fzShell(s, A, now, an) {
   if (an) drawShell(an);   // 1) 몸체: 궤도를 맡은 탄의 모양 그대로 (레이저는 빔이 이미 그려져 있어 생략)
@@ -9083,7 +9133,7 @@ function draw() {
       if (lo < 0) { full = false; x0 = -1; }
     }
     if (x0 !== -1) {
-      try { buildScene(th, st.terrain, th.cosmic ? st.map + 500 : aT ? 900 + st.map + 20 * Object.keys(FMAP.ADV_TH).indexOf(st.adv.th) : st.map, full ? undefined : x0, full ? undefined : x1); }
+      try { buildScene(th, st.terrain, th.cosmic ? st.map + 500 : aT ? 900 + st.map + 40 * Object.keys(FMAP.ADV_TH).indexOf(st.adv.th) : st.map, full ? undefined : x0, full ? undefined : x1); }
       catch (e) {   // 배경 생성이 실패해도 게임은 보이게: 단순 배경 + 지형만 그려요
         console.error('buildScene', e);
         const c = sceneCv.getContext('2d'); c.setTransform(S, 0, 0, S, 0, 0); c.fillStyle = '#0a1030'; c.fillRect(0, 0, W, H);

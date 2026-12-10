@@ -335,6 +335,13 @@
     { id: 'w_medic', tank: null, wave: true, rarity: 'rare', icon: '🩺', name: '전투 의무병', desc: '처치 시 체력 +8 회복 · 최대 체력 +6', mods: { killHeal: 8, hp: 6 } },
     { id: 'w_ironwall', tank: null, wave: true, rarity: 'epic', icon: '🧱', name: '철벽 진지', desc: '살아있는 적 1명당 받는 피해 -6% · 최대 체력 +9', mods: { crowdTaken: .06, hp: 9 } },
     { id: 'w_warcry', tank: null, wave: true, rarity: 'legendary', icon: '🎺', name: '전쟁의 함성', desc: '살아있는 적 1명당 주는 피해 +10% · 처치 시 체력 +25 · 주는 피해 ×1.1', mods: { crowdDmg: .1, killHeal: 25, dmg: 1.1 } },
+    // ----- 🔮 원소 각인 (기본탄 · 모든 모드): 카드를 고를 때 원소 하나를 골라요 → 기본탄에 그 탄의 특성이 녹아들어요 (조화 융합) -----
+    { id: 'el_pick',  tank: 'basic', rarity: 'epic', icon: '🔮', name: '원소 각인', desc: '불 · 물 · 얼음 · 전기 · 흡혈 중 하나를 골라 기본탄에 그 원소의 힘을 담아요', mods: {} },
+    { id: 'el_fire',  lv: [{ relicFuse: 'incendiary', rad: 1.08 }, { relicFuse: 'incendiary', rad: 1.12, fireMs: 1.3 }, { relicFuse: 'incendiary', rad: 1.18, fireMs: 1.6, dmg: 1.08 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '🔥', name: '원소 각인 · 불',   desc: '기본탄이 불길을 남겨요 · 폭발 범위 ×1.08', mods: { relicFuse: 'incendiary', rad: 1.08 } },
+    { id: 'el_water', lv: [{ relicFuse: 'water', regen: 2 }, { relicFuse: 'water', regen: 3, hp: 10 }, { relicFuse: 'water', regen: 5, hp: 20 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '💧', name: '원소 각인 · 물',   desc: '기본탄이 물웅덩이를 남겨 적을 미끄러지게 해요 · 내 차례마다 체력 +2', mods: { relicFuse: 'water', regen: 2 } },
+    { id: 'el_frost', lv: [{ relicFuse: 'frost', taken: .94 }, { relicFuse: 'frost', taken: .9, area: 1.25 }, { relicFuse: 'frost', taken: .85, area: 1.5 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '❄️', name: '원소 각인 · 얼음', desc: '기본탄이 맞힌 자리를 얼려요 · 받는 피해 ×0.94', mods: { relicFuse: 'frost', taken: .94 } },
+    { id: 'el_volt',  lv: [{ relicFuse: 'electro', windx: .8 }, { relicFuse: 'electro', windx: .65, fireMs: 1.3 }, { relicFuse: 'electro', windx: .5, fireMs: 1.6, dmg: 1.08 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '⚡', name: '원소 각인 · 전기', desc: '기본탄이 전기장을 깔아요 · 바람 영향 ×0.8', mods: { relicFuse: 'electro', windx: .8 } },
+    { id: 'el_blood', lv: [{ relicFuse: 'vampire' }, { relicFuse: 'vampire', drain: .15, hp: 8 }, { relicFuse: 'vampire', drain: .3, hp: 16 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '🩸', name: '원소 각인 · 흡혈', desc: '기본탄이 준 피해 일부를 체력으로 흡수해요', mods: { relicFuse: 'vampire' } },
     // ----- 👑 보스 유물 (relic: true · 어드벤처에서 그 보스를 쓰러뜨리면 얻어요 · 선택지에는 안 나와요) · relicFuse: 내 포탄에 보스의 탄 특성이 녹아들어요 (조화 융합) -----
     { id: 'r_grove',   tank: null, relic: true, rarity: 'legendary', icon: '🌳', name: '수호자의 뿌리',  desc: '숲의 수호자의 힘 · 포탄에 가시가 깃들어요 · 내 차례마다 체력 +4', mods: { relicFuse: 'cactus', regen: 4 } },
     { id: 'r_sand',    tank: null, relic: true, rarity: 'legendary', icon: '🦂', name: '폭군의 독침',    desc: '모래 폭군의 힘 · 포탄이 곡사포처럼 멀리 갈수록 강해져요 · 주는 피해 ×1.1', mods: { relicFuse: 'mortar', dmg: 1.1 } },
@@ -388,6 +395,7 @@
     { id: 'c_frail',     tank: null, rarity: 'curse', curse: true, icon: '🩹', name: '허약 체질',     desc: '최대 체력 -20',                            mods: { hp: -20 } },
   ];
   const byId = Object.fromEntries(POOL.map(a => [a.id, a]));
+  const SUBS = {}; POOL.forEach(a => { if (a.sub) (SUBS[a.sub] = SUBS[a.sub] || []).push(a.id); });   // 🔮 카드 안에서 고르는 하위 증강 (el_pick → el_fire …)
   const SPECIFIC_SLOTS = 1;   // 선택지 3개 중 탱크 전용을 최소 몇 개 넣을지 (전용 증강이 있는 탱크만)
   const PICK_MS = 20000;      // 선택 제한 시간 (넘기면 랜덤으로 골라져요)
 
@@ -414,7 +422,7 @@
       if (k === 'kindDmg') { o.kindDmg = {}; Object.entries(v).forEach(([kk, vv]) => { o.kindDmg[kk] = r2(Math.max(.25, 1 + (vv - 1) * f)); }); }
       else if (k === 'natKind') { o.natKind = {}; Object.entries(v).forEach(([kk, vv]) => { o.natKind[kk] = r2(Math.max(.2, 1 + (vv - 1) * f)); }); }   // 🌋 재해 종류별 피해 (최대 -80%)
       else if (MUL_KEYS.includes(k)) o[k] = r2(Math.max(MUL_MIN[k] || .25, 1 + (v - 1) * f));
-      else if (k === 'dud' || k === 'fall' || k === 'poolDud') o[k] = r2(Math.max(0, 1 + (v - 1) * f));        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
+      else if (k === 'dud' || k === 'fall' || k === 'poolDud') o[k] = v === 0 && k !== 'fall' ? 0 : r2(Math.max(0, 1 + (v - 1) * f));   // '불발 없음(0)'은 1단계부터 그대로 0        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
       else if (k === 'hp') o[k] = Math.round(v * f);
       else if (k === 'heal') o[k] = v >= 999 ? v : Math.round(v * f);                         // 999 = 완전 회복은 그대로
       else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken') o[k] = r2(v * f);
@@ -543,7 +551,7 @@
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
     if (x.homeLock) out.push('막히면 지형을 따라 반드시 명중');
-    if (x.relicFuse) out.push('포탄에 보스의 탄 특성');
+    if (x.relicFuse) out.push('포탄에 다른 탄의 특성이 깃들어요');
     if (x.regen) out.push(`내 차례마다 체력 +${x.regen}`);
     if (x.bossDmg) out.push(`보스에게 주는 피해 ×${n2(x.bossDmg)}`);
     if (x.bossTaken) out.push(`보스에게 받는 피해 ×${n2(x.bossTaken)}`);
@@ -684,10 +692,14 @@
     return list[Math.floor(Math.random() * list.length)];
   }
   function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
-    let ok = POOL.filter(a => !a.curse && !a.relic && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+    const m0 = have.length ? calc(have) : null, noDud = m0 && m0.dud === 0;   // 이미 불발 없음이면 불발을 줄이는 증강은 빼요 (다른 큰 효과가 있는 에픽·전설은 남겨요)
+    const dudAug = a => (a.mods && a.mods.dud !== undefined) || (a.lv && a.lv[0] && a.lv[0].dud !== undefined);
+    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
-    if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
+    const ownSub = own.filter(a => a.sub);   // 🔮 고른 원소 각인은 강화 카드로 자주 나와요
+    if (ownSub.length && n > 0 && Math.random() < .7) takeOne(ownSub);
+    else if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
     if (wave && n > 1 && Math.random() < WAVE_SLOT) { const wv = ok.filter(a => a.wave); if (wv.length) takeOne(wv); }   // 웨이브: 선택지 한 칸은 웨이브 전용 증강으로 (확률)
     if (nat && n > 1 && Math.random() < NAT_SLOT) { const nv = ok.filter(a => a.disaster); if (nv.length) takeOne(nv); }   // 🌋 자연재해 모드: 선택지 한 칸은 재해 전용 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
@@ -698,7 +710,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.sub && !SUBS[a.id] && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;
@@ -721,7 +733,7 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+  const api = { SUBS, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

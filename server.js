@@ -527,7 +527,7 @@ function buildOrderMaps(r, g) {
   const shuf = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
   const sd = Math.round(ORDER_DIST[0] + Math.random() * (ORDER_DIST[1] - ORDER_DIST[0]));   // 모두 똑같은 거리 (한 명만 가깝고 한 명만 멀면 불공평해서 거리는 하나로 맞춰요)
   const dists = ids.map(() => sd);
-  const maps = shuf(Array.from({ length: FMAP.PUBLIC }, (_, k) => k));   // 사람마다 다른 맵 (6명 ≤ 12개라서 겹치지 않아요)
+  const maps = shuf(Array.from({ length: FMAP.PUBLIC }, (_, k) => k).filter(k => k !== FMAP.MORPH));   // 사람마다 다른 맵 (6명 ≤ 12개라서 겹치지 않아요)
   g.om = [];
   const same = g.mode === 'bull' ? { d: Math.round(ORDER_DIST[0] + Math.random() * (ORDER_DIST[1] - ORDER_DIST[0])), dir: Math.random() < .5 ? 1 : -1, map: maps[0], p: Math.random() * 6, q: Math.random() * 6, wind: Math.round((Math.random() * 2 - 1) * ORDER_WIND), u: Math.random() } : null;   // 불스아이: 모두 똑같은 맵 · 거리 · 바람에서 겨뤄요
   ids.forEach((i, k) => {
@@ -550,7 +550,7 @@ function newGame(r) {
   const xs = spawnXs(r);
   // 레이저·스나이퍼 모드는 전용 맵 고정: 탱크 사이에 벽이 있어서 시작하자마자 수평으로 쏴서 한 방에 끝나지 않아요
   const advTh = r.wave && r.wave.adv ? FMAP.ADV_TH[advSpec(r, r.wave.n).th] : null;   // 🗺️ 어드벤처: 스테이지 테마에 어울리는 지형
-  const map = advTh ? advTh.maps[Math.floor(Math.random() * advTh.maps.length)] : FMAP.DUEL[r.mode] !== undefined ? FMAP.DUEL[r.mode] : (r.mapId === RANDOM_MAP || (r.wave && r.wave.n > 1)) ? Math.floor(Math.random() * FMAP.PUBLIC) : r.mapId;   // 웨이브 서바이벌: 2웨이브부터는 맵이 매번 바뀌어요
+  const map = advTh ? advTh.maps[Math.floor(Math.random() * advTh.maps.length)] : FMAP.DUEL[r.mode] !== undefined ? FMAP.DUEL[r.mode] : (r.mapId === RANDOM_MAP || (r.wave && r.wave.n > 1)) ? randMap() : r.mapId;   // 웨이브 서바이벌: 2웨이브부터는 맵이 매번 바뀌어요
   const terr = FMAP.terrain(map, r.slots.map((sl, i) => (sl ? xs[i] : null)).filter(v => v != null));
   r.game = {
     map, terrain: terr, walls: terr.walls || null, wind: rndWind(), winner: -1, mode: r.mode, team: teamRoom(r), winTeam: -1, fires: [], ice: [], water: [], tornado: [], dark: [], frozen: false, iceSeq: 0, waterSeq: 0, tornadoSeq: 0, darkSeq: 0,
@@ -1518,6 +1518,7 @@ function applyAug(p, id, g, bug) {   // 증강 하나를 붙이고 능력치·�
 // 카오스 서든데스: 턴이 넘어갈 때마다 세다가 CHAOS_EVERY 번째마다 살아 있는 모두가 증강을 골라요 (저주 섞인 선택지)
 // ===== 🌋 자연재해 모드 =====
 function natureTick(r, g) {
+  if (g.winner === -1 && g.mode !== 'glitch' && FMAP.MAPS[g.map] && FMAP.MAPS[g.map].morph) return morphTick(r, g);   // 🌀 꿈틀대는 대지: 매 차례 땅 모양이 바뀌어요
   if (g.mode === 'glitch' && g.winner === -1) return glitchMapTick(r, g);   // ⚠ 시스템:오류: 몇 차례마다 맵이 지지직 바뀌어요
   if (g.mode === 'cosmic' && g.winner === -1) return cosmicTick(r, g);   // 🌌 코스믹 모드 이벤트
   if (g.mode !== 'disaster' || g.winner !== -1) return false;
@@ -1528,10 +1529,11 @@ function natureTick(r, g) {
 }
 // ⚠ 시스템:오류: GL_MAP_EVERY 차례마다 맵이 다른 맵으로 바뀌어요 (탱크는 같은 x 에서 새 땅 위로 · 장판들은 새 땅 높이로 옮겨요 · 웅덩이는 사라져요)
 const GL_MAP_EVERY = 4, GL_MAP_MS = 2600;
+const randMap = () => { let k; do k = Math.floor(Math.random() * FMAP.PUBLIC); while (k === FMAP.MORPH); return k; };   // 랜덤 맵: 🌀 랜덤 지형은 빼고 (따로 고르는 맵)
 function glitchMapTick(r, g) {
   g.glN = (g.glN || 0) + 1;
   if (g.glN % GL_MAP_EVERY) return false;
-  const pool = Array.from({ length: FMAP.PUBLIC }, (_, k) => k).filter(k => k !== g.map), map = pool[Math.floor(Math.random() * pool.length)];
+  const pool = Array.from({ length: FMAP.PUBLIC }, (_, k) => k).filter(k => k !== g.map && k !== FMAP.MORPH), map = pool[Math.floor(Math.random() * pool.length)];
   const live = g.players.filter(q => q.on && q.hp > 0), terr = FMAP.terrain(map, live.map(q => q.x));
   g.map = map; g.terrain = terr; g.walls = terr.walls || null;
   const yAt = x => terr[Math.max(0, Math.min(W - 1, Math.round(x)))];
@@ -1540,6 +1542,22 @@ function glitchMapTick(r, g) {
   g.players.forEach(q => { if (q.turret) q.turret = { x: q.turret.x, y: yAt(q.turret.x) }; });
   g.pools = [];
   const ev = { k: 'glitchmap', n: ++g.natRound || (g.natRound = 1), map, terr: terr.slice(), ms: GL_MAP_MS };
+  g.busy = true; clearTimeout(g.natTimer);
+  toRoom(r, { type: 'nature', ev, gid: g.gid });
+  g.natTimer = setTimeout(() => natureDone(r, g), ev.ms);
+  return true;
+}
+// 🌀 꿈틀대는 대지: 차례가 넘어갈 때마다 같은 맵을 새 위상으로 다시 만들어요 (탱크는 같은 x 에서 새 땅 위로 · 장판은 새 높이로 · 묻히는 링은 사라져요)
+const MORPH_MS = 1500;
+function morphTick(r, g) {
+  const live = g.players.filter(q => q.on && q.hp > 0), terr = FMAP.terrain(g.map, live.map(q => q.x), Math.random() * 6, Math.random() * 6);
+  g.terrain = terr;
+  const yAt = x => terr[Math.max(0, Math.min(W - 1, Math.round(x)))];
+  (g.fires || []).forEach(f => { f.y = yAt(f.x); }); (g.ice || []).forEach(f => { f.y = yAt(f.x); }); (g.water || []).forEach(f => { f.y = yAt(f.x); });
+  (g.dark || []).forEach(f => { f.y = yAt(f.x) - Math.round(f.r * SHADOW_LIFT); }); (g.tornado || []).forEach(f => { f.y = yAt(f.x); });
+  g.players.forEach(q => { if (q.turret) q.turret = { x: q.turret.x, y: yAt(q.turret.x) }; });
+  g.pools = []; if (g.rings) g.rings = g.rings.filter(o => o.y + o.r * .1 < yAt(o.x));
+  const ev = { k: 'morph', n: ++g.natRound || (g.natRound = 1), terr: terr.slice(), ms: MORPH_MS };
   g.busy = true; clearTimeout(g.natTimer);
   toRoom(r, { type: 'nature', ev, gid: g.gid });
   g.natTimer = setTimeout(() => natureDone(r, g), ev.ms);
@@ -2562,6 +2580,9 @@ function rerollAug(r, i) {
 }
 function pickAug(r, i, id) {   // 증강 선택
   const g = r.game;
+  const sub = FAUG.byId[id] && FAUG.byId[id].sub;   // 🔮 원소 각인: 카드 안에서 고른 원소(el_*)로 받아요
+  if (sub && g && g.offers && (g.offers[i] || []).includes(sub)) { if (g.phase !== 'augment' || g.picks[i]) return false; g.picks[i] = id; toRoom(r, { type: 'augpicked', i }); if (allPicked(g)) finishAugment(r, g); return true; }
+  if (FAUG.SUBS[id]) { const vs = FAUG.SUBS[id]; if (g && g.offers && (g.offers[i] || []).includes(id) && g.phase === 'augment' && !g.picks[i]) { g.picks[i] = vs[Math.floor(Math.random() * vs.length)]; toRoom(r, { type: 'augpicked', i }); if (allPicked(g)) finishAugment(r, g); return true; } return false; }   // 원소를 안 고르고 카드만 고르면(AI 등) 무작위 원소
   if (!g || g.phase !== 'augment' || !g.offers || g.picks[i] || !(g.offers[i] || []).includes(id)) return false;
   g.picks[i] = id; toRoom(r, { type: 'augpicked', i });
   if (allPicked(g)) finishAugment(r, g);
@@ -2602,7 +2623,7 @@ function waveBots(r) {   // 이번 웨이브의 AI 로 자리를 새로 채워�
 // 웨이브 서바이벌의 구조(증강·체력 이어받기, 클리어 연출)를 그대로 쓰고, 스테이지 종류·보상·보스만 얹었어요
 const ADV_LV = ['easy', 'normal', 'hard', 'expert', 'insane', 'impossible'];
 const ADV_MOB_HP = c => 30 + 12 * (c - 1);   // 몹 체력: 챕터마다 +12
-const ADV_BOSS_HP = c => 280 + 170 * (c - 1);   // 보스 체력 (여기에 내 증강·유물 수만큼 더 단단해져요 → advSetup)
+const ADV_BOSS_HP = c => c === 1 ? 210 : 280 + 170 * (c - 1);   // 첫 보스는 특히 가볍게   // 보스 체력 (여기에 내 증강·유물 수만큼 더 단단해져요 → advSetup)
 const ADV_BOSS_SIZE = 2;   // 보스는 두 배 크기 (맞는 판정도 두 배)
 const BOSSES = [   // 🗺️ 테마별 보스 (챕터 순서 · 12챕터마다 한 바퀴 · 돌 때마다 더 강해져요) · pats: 차례마다 바뀌는 공격 패턴 [탄 종류, 이름] · relic: 쓰러뜨리면 얻는 유물
   { name: '숲의 수호자',   icon: '🌳', col: '#6dff9a', th: 'meadow', ab: 'grove', relic: 'r_grove',   pats: [['cactus', '가시 덩굴'], ['homing', '벌떼 추적'], ['water', '이슬 폭우']] },
@@ -2639,7 +2660,7 @@ function advBots(r) {
   for (let k = 0; k < cnt; k++) addBot(r, ADV_LV[lvi]);
 }
 function bossMods(p) {   // 보스 능력치: 크기 2배 · 이동 안 함 · 피해는 챕터마다 강해져요
-  p.mods.size = ADV_BOSS_SIZE; p.mods.fuel = 0; p.mods.dmg *= 1 + .12 * (p.boss.c - 1); p.mods.dud = 0;
+  p.mods.size = ADV_BOSS_SIZE; p.mods.fuel = 0; p.mods.dmg *= p.boss.c === 1 ? .8 : 1 + .12 * (p.boss.c - 1); p.mods.dud = 0;   // 첫 보스는 피해 ×0.8
 }
 function advSetup(r, g) {
   const sp = advSpec(r, r.wave.n); g.adv = sp; g.bossPat = null; g.bossKey = null;
@@ -2668,36 +2689,37 @@ function bossTurn(g) {   // 보스 차례가 시작되면 한 번: 이번 공격
 const BOSS_SIG = { grove: ['cactus', '세계수의 가시', '🌿', 1.2], sand: ['splitter', '사막 폭풍탄', '🌪️', 1.2], serpent: ['homing', '뱀신의 독니', '🐍', 1.2], glacier: ['heavy', '만년빙 핵', '❄️', 1.2], flame: ['incendiary', '태양의 불씨', '☀️', 1.35], witch: ['vampire', '저주의 독약', '🧪', 1.2], storm: ['electro', '천둥 어뢰', '⚡', 1.2], steel: ['heavy', '거신의 철퇴', '🔨', 1.4], neon: ['laser', '오버로드 레이저', '💠', 1.2], abyss: ['gravity', '사건의 지평선', '🕳️', 1.2], kraken: ['water', '크라켄의 먹물', '🦑', 1.2], reaper: ['shadow', '사신의 낫', '🌙', 1.2] };
 function bossSigHit(g, bi, hits) {   // 필살탄이 맞힌 적에게 효과 · 보스 회복 (hits: [[i, 피해]])
   const q = g.players[bi], ab = q.boss.ab, out = [], tot = hits.reduce((a, h) => a + h[1], 0);
-  const heal = (f, why) => { const d = Math.min(q.maxHp - q.hp, Math.round(tot * f)); if (d > 0) { q.hp += d; out.push({ i: bi, txt: `${why} +${d}`, heal: 1 }); } };
+  const heal = (f, why) => { const d = Math.min(q.maxHp - q.hp, Math.round(tot * f * bossHealF(q.boss.c))); if (d > 0) { q.hp += d; out.push({ i: bi, txt: `${why} +${d}`, heal: 1 }); } };
   hits.forEach(([i, d]) => { const p = g.players[i]; if (!p || p.hp <= 0) return;
     if (ab === 'sand' || ab === 'witch' || ab === 'abyss' || ab === 'kraken') { p.bind = 1; out.push({ i, txt: { sand: '🌪️ 모래에 파묻힘', witch: '🧪 저주 · 몸이 무거워요', abyss: '🕳️ 중력에 붙잡힘', kraken: '🦑 먹물 · 속박' }[ab] }); }
     if (ab === 'serpent') { p.thorn = { by: bi, left: 3 }; out.push({ i, txt: '🐍 맹독 · 3차례' }); }
     if (ab === 'glacier') { p.frz = Math.max(p.frz || 0, 1); out.push({ i, txt: '❄️ 완전 빙결' }); }
     if (ab === 'storm') { const e = Math.min(p.hp - 1, Math.round(p.maxHp * .08)); if (e > 0) { p.hp -= e; out.push({ i, txt: `⚡ 감전 -${e}` }); } }
   });
-  if (ab === 'grove') heal(.5, '🌿 세계수의 숨결');
-  if (ab === 'witch') heal(.4, '🧪 흡수');
-  if (ab === 'abyss') heal(.5, '🕳️ 흡수');
-  if (ab === 'reaper') heal(.6, '🌙 영혼 수확');
+  if (ab === 'grove') heal(.25, '🌿 세계수의 숨결');
+  if (ab === 'witch') heal(.2, '🧪 흡수');
+  if (ab === 'abyss') heal(.25, '🕳️ 흡수');
+  if (ab === 'reaper') heal(.3, '🌙 영혼 수확');
   if (ab === 'neon') { q.shield = Math.round(q.maxHp * .12); out.push({ i: bi, txt: `💠 보호막 ${q.shield}` }); }
   return out;
 }
+const bossHealF = c => Math.min(1, .5 + .1 * ((c | 0) - 1));   // 보스 회복량 배율: 챕터 1은 절반 → 챕터 6부터 그대로
 const BOSS_AB_NAME = { grove: '생명의 뿌리', sand: '모래 폭풍', serpent: '탈피', glacier: '빙결 오라', flame: '업화', witch: '저주의 흡수', storm: '낙뢰', steel: '강철 장갑', neon: '드론 보호막', abyss: '공허 흡수', kraken: '촉수 속박', reaper: '그림자 이동' };
 function bossAbility(r, g, q) {   // 👑 보스 특수 능력: 보스 차례가 시작될 때 (강철 장갑 · 공허 흡수의 피해 계산은 scaleDmg)
   const B = q.boss, bi = g.players.indexOf(q), tn = ++B.tn, fx = g.bossFx, col = B.col, nm = `${B.icon} ${BOSS_AB_NAME[B.ab] || ''}`;
   const foes = g.players.map((p, i) => (p.on && p.hp > 0 && !isBot(r, i) ? i : -1)).filter(i => i >= 0);
-  const heal = (amt, why) => { const d = Math.min(q.maxHp - q.hp, Math.round(amt)); if (d > 0) { q.hp += d; fx.push({ i: bi, d, hp: q.hp, txt: `${why} +${d}`, c: '#7dffb5', fx: 'heal', col }); } return d; };
+  const HF = bossHealF(B.c), heal = (amt, why) => { const d = Math.min(q.maxHp - q.hp, Math.round(amt * HF)); if (d > 0) { q.hp += d; fx.push({ i: bi, d, hp: q.hp, txt: `${why} +${d}`, c: '#7dffb5', fx: 'heal', col }); } return d; };
   const hurt = (i, amt, why, f2) => { const p = g.players[i], d = Math.min(p.hp - 1, Math.max(1, Math.round(amt))); if (d > 0) { p.hp -= d; fx.push({ i, d, hp: p.hp, txt: `${why} -${d}`, c: col, fx: f2, col, from: bi }); } return Math.max(0, d); };   // 능력 피해로는 쓰러지지 않아요
   switch (B.ab) {
-    case 'grove': heal(q.maxHp * .05, '🌳 생명의 뿌리'); break;   // 차례마다 체력 5% 회복
-    case 'serpent': if (!B.shed && q.hp <= q.maxHp * .5) { B.shed = true; q.thorn = null; q.frz = 0; fx.push({ i: bi, txt: '🐍 탈피!', c: col, fx: 'shed', col }); heal(q.maxHp * .18, '🐍 새 비늘'); } break;   // 체력이 절반 아래로 떨어지면 한 번: 허물을 벗고 18% 회복 + 상태 이상 해제
+    case 'grove': heal(q.maxHp * .025, '🌳 생명의 뿌리'); break;   // 차례마다 체력 2.5% 회복
+    case 'serpent': if (!B.shed && q.hp <= q.maxHp * .5) { B.shed = true; q.thorn = null; q.frz = 0; fx.push({ i: bi, txt: '🐍 탈피!', c: col, fx: 'shed', col }); heal(q.maxHp * .12, '🐍 새 비늘'); } break;   // 체력이 절반 아래로 떨어지면 한 번: 허물을 벗고 18% 회복 + 상태 이상 해제
     case 'sand': { const w = (Math.random() < .5 ? -1 : 1) * (8 + Math.floor(Math.random() * 3)); g.nextWind = w; fx.push({ i: bi, txt: '🌪️ 모래 폭풍 · 다음 차례 강풍', c: col, fx: 'sand', col, w }); break; }   // 다음 차례 바람이 거세져요
     case 'glacier': if (tn % 2 === 1) foes.forEach(i => { g.players[i].frz = Math.max(g.players[i].frz || 0, 1); fx.push({ i, txt: '❄️ 빙결 · 다음 차례 이동 불가', c: col, fx: 'freeze', col, from: bi }); }); break;   // 보스 차례 2번에 1번: 다음 차례에 얼어서 못 움직여요
     case 'flame': foes.forEach(i => hurt(i, g.players[i].maxHp * .05, '🔥 업화', 'burn')); break;   // 차례마다 모든 적 체력 -5%
-    case 'witch': { let tot = 0; foes.forEach(i => { tot += hurt(i, g.players[i].maxHp * .06, '🧙 저주', 'drain'); }); if (tot) heal(tot, '🧙 흡수'); break; }   // 체력 6%를 빼앗아 그만큼 회복
+    case 'witch': { let tot = 0; foes.forEach(i => { tot += hurt(i, g.players[i].maxHp * .06, '🧙 저주', 'drain'); }); if (tot) heal(tot * .5, '🧙 흡수'); break; }   // 체력 6%를 빼앗아 그만큼 회복
     case 'storm': if (foes.length) { const i = foes[Math.floor(Math.random() * foes.length)]; hurt(i, g.players[i].maxHp * .09, '⚡ 낙뢰', 'bolt'); } break;   // 무작위 적 하나에게 번개 (체력 -9%)
     case 'neon': if (tn % 3 === 1) { q.shield = Math.round(q.maxHp * .1); fx.push({ i: bi, txt: `🛡️ 드론 보호막 ${q.shield}`, c: col, fx: 'shield', col, sh: q.shield }); } break;   // 보스 차례 3번에 1번: 최대 체력 10%만큼 피해를 먼저 막아요
-    case 'abyss': if (q.voidAcc) { heal(q.voidAcc * .5, '🕳️ 공허 흡수'); q.voidAcc = 0; } break;   // 지난번에 준 피해의 절반 회복
+    case 'abyss': if (q.voidAcc) { heal(q.voidAcc * .3, '🕳️ 공허 흡수'); q.voidAcc = 0; } break;   // 지난번에 준 피해의 절반 회복
     case 'kraken': if (tn % 2 === 0) foes.forEach(i => { g.players[i].bind = 1; fx.push({ i, txt: '🐙 촉수가 붙잡았어요', c: col, fx: 'grab', col, from: bi }); }); break;   // 보스 차례 2번에 1번: 다음 차례 이동력이 크게 줄어요
     case 'reaper': if (tn % 2 === 0) {   // 보스 차례 2번에 1번: 그림자 속으로 사라졌다가 다른 곳에 나타나요
       const px = foes.length ? g.players[foes[0]].x : W / 2; let x = q.x;
