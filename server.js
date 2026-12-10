@@ -306,7 +306,8 @@ function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 �
 }
 const VAMP_RATE = .5;                // 흡혈탄: 입힌 피해 대비 회복 비율
 const CLUSTER_N = 8;               // 집속탄 한 번에 나가는 소탄 수
-const ORDER_GO = 3600, ORDER_MS = 15000;   // 순서 정하기: 시작 연출(로딩+등장) 시간 / 조준·발사 제한시간
+const ORDER_GO = 3600, ORDER_MS = 15000, THEME_INTRO_MS = 4600, BOSS_INTRO_MS = 4500;   // BOSS_INTRO_MS: 보스 스테이지 경고 인트로
+   // THEME_INTRO_MS: 어드벤처 새 챕터의 테마 인트로 (화면과 같은 길이)   // 순서 정하기: 시작 연출(로딩+등장) 시간 / 조준·발사 제한시간
 const TUT_MS = 90000;   // 튜토리얼 방: 순서 정하기 · 증강 고르기 제한시간 (천천히 읽어도 돼요)
 // 융단 폭격: 가벼운 신호탄(피해 없음)이 날아가 땅에서 조금 구른 뒤, 붉은 연기가 피어나고 위에서 미사일 3발이 수직으로 떨어져요. (시간 단위 = 화면 애니메이션 프레임)
 const CARPET_GLOW = 70, CARPET_GAP = 16, CARPET_FALL = 34, CARPET_SPREAD = 110, CARPET_WIND = 1.6;   // 신호탄은 가벼워서 바람을 1.6배 더 타요
@@ -468,6 +469,9 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   }
   if (P1 && P1.boss && P0 && !P0.boss && d > 0) {
     if (P1.boss.ab === 'steel') d = Math.max(1, Math.round(d * .8));   // 🗿 강철 장갑: 받는 피해 -20%
+    if (P1.boss.ab === 'sky' && P1.hp > P1.maxHp * .6) d = Math.max(1, Math.round(d * .7));   // 🏛️ 신성한 방패: 체력 60% 이상이면 받는 피해 -30%
+    if (P1.ghost) d = Math.max(1, Math.round(d * .5));   // 👻 유령화: 받는 피해 절반
+    if (P1.boss.ab === 'sakura' && !g._sim) P0._refl = (P0._refl || 0) + d * .15;   // ⚔️ 반격의 자세: 나를 때린 피해의 15%를 다음 보스 차례에 되돌려요
     if (P1.shield > 0 && !g._sim) { const a2 = Math.min(P1.shield, d); P1.shield -= a2; d -= a2; }   // 🤖 드론 보호막이 먼저 막아요
   }
   if (P0 && P0.boss && P0.boss.ab === 'abyss' && P1 && !P1.boss && d > 0 && !g._sim) P0.voidAcc = (P0.voidAcc || 0) + d;   // 🕳️ 공허 흡수: 준 피해를 모아 두었다가 다음 차례에 절반 회복
@@ -582,7 +586,9 @@ function newGame(r) {
     g.phase = 'intro'; g.busy = true; g.oshots = {}; g.target = null; g.om = null; g.wind = rndWind();
     g.turn = g.order[0]; g.fuel = fuelOf(g, g.turn);
     g.orderGoAt = g.orderEnd = Date.now(); g.bt = new Set();
-    g.orderTimer = setTimeout(() => { if (r.game === g && g.phase === 'intro') { endBusy(g); startAugment(r, g); } }, ORDER_GO);   // 등장 연출이 끝나면 증강 선택
+    const thIntro = r.wave.adv && g.adv && g.adv.s === 1 ? THEME_INTRO_MS : 0;
+    const bIntro = r.wave.adv && g.adv && g.adv.kind === 'boss' ? BOSS_INTRO_MS : 0;   // 👑 보스 스테이지: 경고 인트로만큼 더 기다려요   // 🗺️ 새 챕터(새 테마) 첫 스테이지: 테마 인트로만큼 더 기다려요
+    g.orderTimer = setTimeout(() => { if (r.game === g && g.phase === 'intro') { endBusy(g); startAugment(r, g); } }, ORDER_GO + thIntro + bIntro);   // 등장 연출이 끝나면 증강 선택
     return;
   }
   // 순서 정하기: 사람마다 '자기만의 맵'에서, 사람마다 '같은 거리'에 서 있는 목표물을 동시에 한 발씩 쏴요. 목표물에 가장 가깝게 맞힌 순서대로 차례가 정해져요
@@ -2638,20 +2644,24 @@ const BOSSES = [   // 🗺️ 테마별 보스 (챕터 순서 · 12챕터마다 
   { name: '심연의 포대',   icon: '🕳️', col: '#b98cff', th: 'abyss',  ab: 'abyss', relic: 'r_abyss',   pats: [['gravity', '심연 붕괴'], ['laser', '심연 광선'], ['shadow', '그림자 장막'], ['homing', '추적 탄두']] },
   { name: '심해의 크라켄', icon: '🐙', col: '#2e8bff', th: 'deep',   ab: 'kraken', relic: 'r_kraken',  pats: [['water', '먹물 해일'], ['grinder', '촉수 휘두르기'], ['swap', '소용돌이'], ['gravity', '심해 압력']] },
   { name: '별의 사신',     icon: '🌙', col: '#ff7ad9', th: 'night',  ab: 'reaper', relic: 'r_reaper',  pats: [['shadow', '월식'], ['laser', '별똥 광선'], ['vampire', '영혼 수확'], ['homing', '유성 추적']] },
+  { name: '벚꽃 무사',     icon: '⚔️', col: '#ff8ac8', th: 'sakura', ab: 'sakura', relic: 'r_sakura', pats: [['sniper', '벚꽃 일섬'], ['cluster', '꽃잎 난무'], ['homing', '제비 베기'], ['pierce', '관통 찌르기']] },
+  { name: '망령 기사',     icon: '👻', col: '#8affd0', th: 'grave',  ab: 'ghost', relic: 'r_grave',   pats: [['shadow', '망령의 손'], ['vampire', '영혼 흡수'], ['homing', '도깨비불'], ['gravity', '무덤 끌어당김']] },
+  { name: '기계 거미',     icon: '🕷️', col: '#ffb35a', th: 'ruins',  ab: 'spider', relic: 'r_ruins',  pats: [['cluster', '지뢰 투하'], ['laser', '레이저 조준'], ['grinder', '톱날 다리'], ['explosive', '자폭 드론']] },
+  { name: '천공의 수호상', icon: '🏛️', col: '#ffe6a0', th: 'sky',    ab: 'sky', relic: 'r_sky',       pats: [['mortar', '천공 포격'], ['laser', '빛의 창'], ['bumper', '구름 튕김'], ['heavy', '석상 낙하']] },
 ];
 const BOSS_BY = Object.fromEntries(BOSSES.map(b => [b.name, b]));
+function advBossIdx(W, c) {   // 챕터 c 의 보스 번호: 첫 바퀴는 숲의 수호자 다음부터 무작위 순서 · 12명을 다 잡으면 새로 섞어요
+  const L = Math.floor((c - 1) / BOSSES.length); W.bo = W.bo || {};
+  if (!W.bo[L]) { const a = [...Array(BOSSES.length).keys()].filter(k => L > 0 || k !== 0); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } W.bo[L] = L === 0 ? [0, ...a] : a; }
+  return W.bo[L][(c - 1) % BOSSES.length];
+}
 function advSpec(r, n) {   // n번째 스테이지: 챕터 c · 챕터 안 번호 s · 종류 (mob / reward / boss)
   const W = r.wave, c = Math.ceil(n / 5), s = (n - 1) % 5 + 1;
   if (W.rw[c] == null) W.rw[c] = 2 + Math.floor(Math.random() * 3);   // 2~4 스테이지 중 한 곳이 보상
-  const kind = s === 5 ? 'boss' : s === W.rw[c] ? 'reward' : 'mob', bi = (c - 1) % BOSSES.length;
+  const kind = s === 5 ? 'boss' : s === W.rw[c] ? 'reward' : 'mob', bi = advBossIdx(W, c);
   const boss = kind === 'boss' ? BOSSES[bi].name : null;
-  let ths = null;
-  if (c >= 2) {   // 🎲 첫 보스를 잡은 뒤(챕터 2부터)는 스테이지마다 테마가 무작위 (챕터 단위로 미리 정해서 다음 스테이지 예고와 맞아요 · 바로 앞 스테이지와 같은 테마는 안 나와요)
-    W.ths = W.ths || {};
-    if (!W.ths[c]) { const pool = FMAP.ADV_ORDER.slice(), prev = W.ths[c - 1] ? W.ths[c - 1][3] : null; for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; } W.ths[c] = pool.filter(t => t !== prev).slice(0, 4); }
-    ths = W.ths[c];
-  }
-  return { n, c, s, kind, rws: W.rw[c], boss, ths, th: boss ? BOSS_BY[boss].th : ths ? ths[s - 1] : FMAP.advTheme(c, s, null), loop: Math.floor((c - 1) / BOSSES.length) };
+  const cth = BOSSES[bi].th, ths = [cth, cth, cth, cth];   // 🗺️ 한 챕터(1~5 스테이지)는 그 챕터 보스의 테마 하나로 · 첫 보스 뒤부터는 보스(=테마) 순서가 무작위
+  return { n, c, s, kind, rws: W.rw[c], boss, cb: BOSSES[bi].name, ths, th: cth, loop: Math.floor((c - 1) / BOSSES.length) };
 }
 function advBots(r) {
   const sp = advSpec(r, r.wave.n), lvi = Math.min(ADV_LV.length - 1, sp.c - 1 + (sp.s >= 3 ? 1 : 0));
@@ -2667,7 +2677,7 @@ function advSetup(r, g) {
   const bots = g.players.map((q, i) => (q.on && isBot(r, i) ? i : -1)).filter(i => i >= 0);
   bots.forEach(i => { const q = g.players[i]; q.baseHp = q.hp = q.maxHp = q.lastHp = ADV_MOB_HP(sp.c); });
   if (sp.kind === 'boss' && bots.length) {
-    const i = bots[0], q = g.players[i], B = BOSSES[(sp.c - 1) % BOSSES.length];
+    const i = bots[0], q = g.players[i], B = BOSSES[advBossIdx(r.wave, sp.c)];
     q.fragile = true; q.boss = { name: B.name, icon: B.icon, col: B.col, pats: B.pats, k: 0, c: sp.c, ab: B.ab, tn: 0 };
     const ca = (r.wave.carry && r.wave.carry.aug) || [], pw = 1 + .04 * ca.length + .12 * ca.filter(id => FAUG.byId[id] && FAUG.byId[id].relic).length + .12 * ((r.wave.carry && r.wave.carry.fuse) || []).length;   // 내가 강해진 만큼 보스도 단단해져요
     q.baseHp = q.hp = q.maxHp = q.lastHp = Math.round(ADV_BOSS_HP(sp.c) * pw * (1 + .5 * sp.loop)); q.mods = FAUG.calc([]); bossMods(q);
@@ -2686,7 +2696,7 @@ function bossTurn(g) {   // 보스 차례가 시작되면 한 번: 이번 공격
   g.bossPat = { i: g.turn, kind, name, boss: q.boss.name, icon: q.boss.icon };
 }
 // 💥 보스 전용 필살탄: [바탕 탄, 이름, 아이콘, 피해 배율] · 맞히면 보스마다 다른 효과가 더해져요 (bossSigHit)
-const BOSS_SIG = { grove: ['cactus', '세계수의 가시', '🌿', 1.2], sand: ['splitter', '사막 폭풍탄', '🌪️', 1.2], serpent: ['homing', '뱀신의 독니', '🐍', 1.2], glacier: ['heavy', '만년빙 핵', '❄️', 1.2], flame: ['incendiary', '태양의 불씨', '☀️', 1.35], witch: ['vampire', '저주의 독약', '🧪', 1.2], storm: ['electro', '천둥 어뢰', '⚡', 1.2], steel: ['heavy', '거신의 철퇴', '🔨', 1.4], neon: ['laser', '오버로드 레이저', '💠', 1.2], abyss: ['gravity', '사건의 지평선', '🕳️', 1.2], kraken: ['water', '크라켄의 먹물', '🦑', 1.2], reaper: ['shadow', '사신의 낫', '🌙', 1.2] };
+const BOSS_SIG = { grove: ['cactus', '세계수의 가시', '🌿', 1.2], sand: ['splitter', '사막 폭풍탄', '🌪️', 1.2], serpent: ['homing', '뱀신의 독니', '🐍', 1.2], glacier: ['heavy', '만년빙 핵', '❄️', 1.2], flame: ['incendiary', '태양의 불씨', '☀️', 1.35], witch: ['vampire', '저주의 독약', '🧪', 1.2], storm: ['electro', '천둥 어뢰', '⚡', 1.2], steel: ['heavy', '거신의 철퇴', '🔨', 1.4], neon: ['laser', '오버로드 레이저', '💠', 1.2], abyss: ['gravity', '사건의 지평선', '🕳️', 1.2], kraken: ['water', '크라켄의 먹물', '🦑', 1.2], reaper: ['shadow', '사신의 낫', '🌙', 1.2], sakura: ['sniper', '천본앵 일섬', '🌸', 1.3], ghost: ['shadow', '망령의 창', '👻', 1.2], spider: ['cluster', '거미 지뢰망', '🕸️', 1.25], sky: ['heavy', '천공의 심판', '🏛️', 1.3] };
 function bossSigHit(g, bi, hits) {   // 필살탄이 맞힌 적에게 효과 · 보스 회복 (hits: [[i, 피해]])
   const q = g.players[bi], ab = q.boss.ab, out = [], tot = hits.reduce((a, h) => a + h[1], 0);
   const heal = (f, why) => { const d = Math.min(q.maxHp - q.hp, Math.round(tot * f * bossHealF(q.boss.c))); if (d > 0) { q.hp += d; out.push({ i: bi, txt: `${why} +${d}`, heal: 1 }); } };
@@ -2694,6 +2704,10 @@ function bossSigHit(g, bi, hits) {   // 필살탄이 맞힌 적에게 효과 · 
     if (ab === 'sand' || ab === 'witch' || ab === 'abyss' || ab === 'kraken') { p.bind = 1; out.push({ i, txt: { sand: '🌪️ 모래에 파묻힘', witch: '🧪 저주 · 몸이 무거워요', abyss: '🕳️ 중력에 붙잡힘', kraken: '🦑 먹물 · 속박' }[ab] }); }
     if (ab === 'serpent') { p.thorn = { by: bi, left: 3 }; out.push({ i, txt: '🐍 맹독 · 3차례' }); }
     if (ab === 'glacier') { p.frz = Math.max(p.frz || 0, 1); out.push({ i, txt: '❄️ 완전 빙결' }); }
+    if (ab === 'sakura') { p.thorn = { by: bi, left: 2 }; out.push({ i, txt: '🌸 베인 상처 · 2차례' }); }
+    if (ab === 'ghost') { p.frz = Math.max(p.frz || 0, 1); out.push({ i, txt: '👻 공포 · 다음 차례 이동 불가' }); }
+    if (ab === 'spider') { p.bind = 1; out.push({ i, txt: '🕸️ 거미줄 · 속박' }); }
+    if (ab === 'sky') { const e = Math.min(p.hp - 1, Math.round(p.maxHp * .06)); if (e > 0) { p.hp -= e; out.push({ i, txt: `🏛️ 천벌 -${e}` }); } }
     if (ab === 'storm') { const e = Math.min(p.hp - 1, Math.round(p.maxHp * .08)); if (e > 0) { p.hp -= e; out.push({ i, txt: `⚡ 감전 -${e}` }); } }
   });
   if (ab === 'grove') heal(.25, '🌿 세계수의 숨결');
@@ -2704,7 +2718,7 @@ function bossSigHit(g, bi, hits) {   // 필살탄이 맞힌 적에게 효과 · 
   return out;
 }
 const bossHealF = c => Math.min(1, .5 + .1 * ((c | 0) - 1));   // 보스 회복량 배율: 챕터 1은 절반 → 챕터 6부터 그대로
-const BOSS_AB_NAME = { grove: '생명의 뿌리', sand: '모래 폭풍', serpent: '탈피', glacier: '빙결 오라', flame: '업화', witch: '저주의 흡수', storm: '낙뢰', steel: '강철 장갑', neon: '드론 보호막', abyss: '공허 흡수', kraken: '촉수 속박', reaper: '그림자 이동' };
+const BOSS_AB_NAME = { sakura: '반격의 자세', ghost: '유령화', spider: '자가 수리', sky: '신성한 방패', grove: '생명의 뿌리', sand: '모래 폭풍', serpent: '탈피', glacier: '빙결 오라', flame: '업화', witch: '저주의 흡수', storm: '낙뢰', steel: '강철 장갑', neon: '드론 보호막', abyss: '공허 흡수', kraken: '촉수 속박', reaper: '그림자 이동' };
 function bossAbility(r, g, q) {   // 👑 보스 특수 능력: 보스 차례가 시작될 때 (강철 장갑 · 공허 흡수의 피해 계산은 scaleDmg)
   const B = q.boss, bi = g.players.indexOf(q), tn = ++B.tn, fx = g.bossFx, col = B.col, nm = `${B.icon} ${BOSS_AB_NAME[B.ab] || ''}`;
   const foes = g.players.map((p, i) => (p.on && p.hp > 0 && !isBot(r, i) ? i : -1)).filter(i => i >= 0);
@@ -2721,6 +2735,10 @@ function bossAbility(r, g, q) {   // 👑 보스 특수 능력: 보스 차례가
     case 'neon': if (tn % 3 === 1) { q.shield = Math.round(q.maxHp * .1); fx.push({ i: bi, txt: `🛡️ 드론 보호막 ${q.shield}`, c: col, fx: 'shield', col, sh: q.shield }); } break;   // 보스 차례 3번에 1번: 최대 체력 10%만큼 피해를 먼저 막아요
     case 'abyss': if (q.voidAcc) { heal(q.voidAcc * .3, '🕳️ 공허 흡수'); q.voidAcc = 0; } break;   // 지난번에 준 피해의 절반 회복
     case 'kraken': if (tn % 2 === 0) foes.forEach(i => { g.players[i].bind = 1; fx.push({ i, txt: '🐙 촉수가 붙잡았어요', c: col, fx: 'grab', col, from: bi }); }); break;   // 보스 차례 2번에 1번: 다음 차례 이동력이 크게 줄어요
+    case 'sakura': foes.forEach(i => { const p = g.players[i]; if (p._refl >= 1) hurt(i, p._refl, '⚔️ 반격', 'bolt'); p._refl = 0; }); break;   // 지난 차례에 나를 때린 만큼(15%)을 되돌려 베어요
+    case 'ghost': q.ghost = tn % 2 === 1; if (q.ghost) fx.push({ i: bi, txt: '👻 유령화 · 받는 피해 절반', c: col, fx: 'shield', col }); break;   // 보스 차례 2번에 1번: 다음 보스 차례까지 반투명해져 받는 피해 절반
+    case 'spider': if (tn % 3 === 0) { q.thorn = null; q.frz = 0; heal(q.maxHp * .08, '🕷️ 자가 수리'); } break;   // 3차례마다 다리를 고치며 회복 · 상태 이상 해제
+    case 'sky': if (!B.shBroke && q.hp <= q.maxHp * .6) { B.shBroke = true; fx.push({ i: bi, txt: '🏛️ 신성한 방패가 깨졌어요', c: col, fx: 'shed', col }); } break;   // 체력 60% 이상일 땐 받는 피해 -30% (scaleDmg)
     case 'reaper': if (tn % 2 === 0) {   // 보스 차례 2번에 1번: 그림자 속으로 사라졌다가 다른 곳에 나타나요
       const px = foes.length ? g.players[foes[0]].x : W / 2; let x = q.x;
       for (let k = 0; k < 12; k++) { const c2 = Math.round(W * (.12 + Math.random() * .76)); if (Math.abs(c2 - px) > 600 && Math.abs(c2 - q.x) > 300) { x = c2; break; } }
@@ -2745,7 +2763,7 @@ function advReward(r, g) {   // 보상 스테이지: 카드 3장 (증강 1장은
   if (aug[1] && Math.random() < .5) add(FAUG.byId[aug[1]] || aug[1]); else cards.push(ADV_REWARDS[pool[1]]());
   W.reward = { cards, hi, g };
   const sp = advSpec(r, W.n); g.wv = { ...g.wv, adv: { ...sp }, reward: true };
-  const sl = r.slots[hi]; if (sl && sl.ws) send(sl.ws, { type: 'advReward', cards: cards.map(({ t, icon, name, desc, lv, rarity }) => ({ t, icon, name, desc, lv, rarity })), c: sp.c, s: sp.s });
+  const sl = r.slots[hi]; if (sl && sl.ws) send(sl.ws, { type: 'advReward', cards: cards.map(({ t, id, icon, name, desc, lv, rarity }) => ({ t, id, icon, name, desc, lv, rarity })), c: sp.c, s: sp.s });
   clearTimeout(W.rwTimer); W.rwTimer = setTimeout(() => advPick(r, hi, 0), 60000);   // 1분 안에 안 고르면 첫 카드
 }
 function advPick(r, i, k) {
@@ -2804,7 +2822,7 @@ function advSwap(r, i, k, fz) {
 function waveReset(r) {   // 한 번의 도전이 끝났어요: 대기실로 돌아가면 1웨이브부터 다시 해요
   const W = r.wave, hi = r.slots.findIndex(s => s && !s.bot);
   if (hi >= 0 && W.orig) r.slots[hi].tank = W.orig;   // 랜덤으로 골랐던 탱크는 다시 '랜덤'으로
-  W.n = 1; W.carry = null; W.orig = null; W.first = null; W.rw = {}; W.ths = null; W.reward = null; W.swap = null; clearTimeout(W.rwTimer); clearTimeout(W.swTimer); waveBots(r);
+  W.n = 1; W.carry = null; W.orig = null; W.first = null; W.rw = {}; W.ths = null; W.bo = null; W.reward = null; W.swap = null; clearTimeout(W.rwTimer); clearTimeout(W.swTimer); waveBots(r);
 }
 function waveCarry(q, c) {   // 지난 웨이브의 증강 · 체력을 이어받아요
   q.aug = c.aug.slice(); q.mods = FAUG.calc(q.aug);
@@ -3088,7 +3106,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
       if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
       r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
-      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.first = null; r.wave.rw = {}; r.wave.ths = null; r.wave.reward = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
+      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.first = null; r.wave.rw = {}; r.wave.ths = null; r.wave.bo = null; r.wave.reward = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
       if (teamRoom(r)) {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });

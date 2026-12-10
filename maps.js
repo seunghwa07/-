@@ -187,12 +187,16 @@
     swamp:   { name: '독안개 늪',   icon: '🐸', neon: '#a6ff3d', sky: ['#0a0c06', '#26300e'], maps: [1, 9, 19],  fx: 'bubble' },
     neon:    { name: '네온 도시',   icon: '🌃', neon: '#ff3dd8', sky: ['#0a0214', '#2a0840'], maps: [11, 4, 13], fx: 'rain' },
     deep:    { name: '깊은 바다',   icon: '🐙', neon: '#2e8bff', sky: ['#010614', '#06204a'], maps: [7, 2],  fx: 'bubble' },
+    sakura:  { name: '벚꽃 산사',   icon: '🌸', neon: '#ff9ad5', sky: ['#140612', '#3e1438'], maps: [0, 12, 22, 25], fx: 'petal' },
+    grave:   { name: '유령의 묘지', icon: '🪦', neon: '#9dffd6', sky: ['#03080a', '#10222a'], maps: [1, 23, 11, 32], fx: 'wisp' },
+    ruins:   { name: '폐허 도시',   icon: '🏚️', neon: '#ffb35a', sky: ['#0c0a08', '#2e261e'], maps: [3, 18, 28, 35], fx: 'ash' },
+    sky:     { name: '천공의 하늘섬', icon: '☁️', neon: '#9fd8ff', sky: ['#0a1838', '#3a6aa8'], maps: [9, 31, 20, 25], fx: 'cloud' },
     steel:   { name: '강철 요새',   icon: '⚙️', neon: '#c9d3f2', sky: ['#06080e', '#1c2230'], maps: [3, 18],  fx: 'spark', lair: true },
     lava:    { name: '용암 왕좌',   icon: '🔥', neon: '#ff5a2a', sky: ['#110201', '#3a0903'], maps: [5],     fx: 'ember', lair: true },
     abyss:   { name: '심연의 틈',   icon: '🌀', neon: '#b98cff', sky: ['#02010a', '#150930'], maps: [2],     fx: 'void', lair: true },
     storm:   { name: '폭풍의 바다', icon: '⚡', neon: '#7df3ff', sky: ['#020a10', '#0a2838'], maps: [7],     fx: 'rain', lair: true },
   };
-  const ADV_ORDER = ['meadow', 'desert', 'jungle', 'snow', 'volcano', 'swamp', 'coast', 'canyon', 'neon', 'crystal', 'deep', 'night'];
+  const ADV_ORDER = ['meadow', 'desert', 'jungle', 'snow', 'volcano', 'swamp', 'coast', 'canyon', 'neon', 'crystal', 'deep', 'night', 'sakura', 'grave', 'ruins', 'sky'];
   const ADV_LAIR = { '강철 거신': 'steel', '화염 군주': 'lava', '심연의 포대': 'abyss', '폭풍 전함': 'storm', '숲의 수호자': 'meadow', '모래 폭군': 'desert', '빙하 거인': 'snow', '별의 사신': 'night', '유적의 뱀신': 'jungle', '늪지 마녀': 'swamp', '네온 군단장': 'neon', '심해의 크라켄': 'deep' };
   const advTheme = (c, s, boss) => (boss ? ADV_LAIR[boss] || 'steel' : ADV_ORDER[((c - 1) * 4 + s - 1) % ADV_ORDER.length]);
   const api = { MORPH, ADV_TH, ADV_ORDER, advTheme, MAPS, PUBLIC, DUEL, terrain, K, W, H, TS, FUEL, STEP, SHOT_SPEED, makeRings, ringBounce };

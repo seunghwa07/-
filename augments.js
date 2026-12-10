@@ -354,6 +354,10 @@
     { id: 'r_witch',   tank: null, relic: true, rarity: 'legendary', icon: '🧙', name: '마녀의 솥',      desc: '늪지 마녀의 힘 · 포탄이 생명을 흡수해요 · 받는 피해 ×0.92', mods: { relicFuse: 'vampire', taken: .92 } },
     { id: 'r_neon',    tank: null, relic: true, rarity: 'legendary', icon: '🤖', name: '군단장의 회로',  desc: '네온 군단장의 힘 · 터진 자리에서 가까운 적에게 레이저가 꽂혀요 · 주는 피해 ×1.12', mods: { relicFuse: 'laser', dmg: 1.12 } },
     { id: 'r_kraken',  tank: null, relic: true, rarity: 'legendary', icon: '🐙', name: '크라켄의 먹물',  desc: '심해의 크라켄의 힘 · 포탄이 물웅덩이를 남겨요 · 최대 체력 +12 · 내 차례마다 체력 +2', mods: { relicFuse: 'water', hp: 12, regen: 2 } },
+    { id: 'r_sakura',  tank: null, relic: true, rarity: 'legendary', icon: '🌸', name: '무사의 검',      desc: '벚꽃 무사의 힘 · 포탄이 저격탄처럼 곧고 날카로워요 · 주는 피해 ×1.06 · 이동력 ×1.2', mods: { relicFuse: 'sniper', dmg: 1.06, fuel: 1.2 } },
+    { id: 'r_grave',   tank: null, relic: true, rarity: 'legendary', icon: '🏮', name: '망령의 등불',    desc: '망령 기사의 힘 · 포탄에 어둠이 깃들어요 · 받는 피해 ×0.92 · 적을 쓰러뜨리면 체력 +10', mods: { relicFuse: 'shadow', taken: .92, killHeal: 10 } },
+    { id: 'r_ruins',   tank: null, relic: true, rarity: 'legendary', icon: '⚙️', name: '기계 심장',      desc: '기계 거미의 힘 · 포탄이 작은 폭탄들로 흩어져요 · 폭발 범위 ×1.1 · 최대 체력 +10', mods: { relicFuse: 'cluster', rad: 1.1, hp: 10 } },
+    { id: 'r_sky',     tank: null, relic: true, rarity: 'legendary', icon: '🪶', name: '천공의 깃털',    desc: '천공의 수호상의 힘 · 포탄이 곡사포처럼 멀리 날아가요 · 바람 영향 ×0.6 · 주는 피해 ×1.06', mods: { relicFuse: 'mortar', windx: .6, dmg: 1.06 } },
     { id: 'r_reaper',  tank: null, relic: true, rarity: 'legendary', icon: '🌙', name: '사신의 낫',      desc: '별의 사신의 힘 · 포탄에 어둠이 깃들어요 · 적을 쓰러뜨리면 체력 +12', mods: { relicFuse: 'shadow', killHeal: 12 } },
     // ----- ⏳ 장기전 (wave: true · 웨이브·어드벤처에서만 · 보스처럼 오래 버티는 싸움에 강해요) · long: true 는 '⏳ 장기전' 표시 -----
     { id: 'l_nano',    tank: null, wave: true, long: true, rarity: 'rare',      icon: '🔧', name: '나노 수리',     desc: '내 차례가 시작될 때마다 체력 회복', lv: [{ regen: 4 }, { regen: 6 }, { regen: 9 }], mods: { regen: 4 } },

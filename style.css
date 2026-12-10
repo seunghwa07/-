@@ -2250,3 +2250,155 @@ body:has(#bossbar:not([hidden])) #info{top:calc(env(safe-area-inset-top,0px) + 9
 #maps .mp.morph{position:relative}
 #maps .mp.morph::after{content:'🌀';position:absolute;top:4px;right:6px;font-size:14px;animation:mpmorph 2.4s linear infinite;filter:drop-shadow(0 0 4px #c78bff)}
 @keyframes mpmorph{to{transform:rotate(360deg)}}
+/* 🎁 보상 스테이지: 증강 화면과 같은 카드 (보급품은 금색) */
+#advrw .arcs.acs{display:flex;gap:clamp(8px,1.6vw,18px);width:min(900px,96vw);justify-content:center;perspective:900px}
+#advrw .acard.sup{--rc:#ffd23f;--rg:255,210,63;background:linear-gradient(160deg,rgba(70,52,10,.9),rgba(16,14,30,.94))}
+#advrw .acard.sup .rk{background:#ffd23f;color:#2a1c00}
+#advrw .acard.sup .at{background:rgba(255,210,63,.2);color:#ffe27a}
+/* 🗺️ 테마 인트로 (새 챕터) */
+#thintro{--tc:#7cf;position:fixed;inset:0;z-index:84;overflow:hidden;display:grid;place-items:center;background:#000;font-family:'Noto Sans KR',sans-serif;pointer-events:none}
+#thintro[hidden]{display:none}
+#thintro .ti-scene{position:absolute;inset:-6%;background:#05060d center/cover no-repeat;opacity:0;animation:tiscene 4.6s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes tiscene{0%{opacity:0;transform:scale(1.22) translateX(3%);filter:brightness(.4) blur(4px)}22%{opacity:1;filter:brightness(1) blur(0)}100%{opacity:1;transform:scale(1.04) translateX(-2%)}}
+#thintro .ti-fx{opacity:0;animation:rlfade .8s .5s forwards}
+#thintro .ti-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,rgba(0,0,0,.15),rgba(0,0,0,.62) 62%,rgba(0,0,0,.9)),linear-gradient(180deg,rgba(0,0,0,.4),transparent 35%,transparent 65%,rgba(0,0,0,.7))}
+#thintro .ti-bar{position:absolute;left:0;right:0;height:11vh;background:#000;z-index:3;transition:transform .7s cubic-bezier(.6,0,.2,1)}
+#thintro .ti-bar.t{top:0;transform:translateY(-100%)}#thintro .ti-bar.b{bottom:0;transform:translateY(100%)}
+#thintro.on .ti-bar{transform:none}
+#thintro.out .ti-bar.t{transform:translateY(-100%)}#thintro.out .ti-bar.b{transform:translateY(100%)}
+#thintro .ti-in{position:absolute;z-index:2;top:calc(11vh + 7vh);left:50%;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;align-items:center;gap:10px}
+#thintro .ti-ch{display:flex;align-items:center;gap:14px;font:800 clamp(11px,1.8vh,14px) 'Chakra Petch',sans-serif;letter-spacing:.6em;color:color-mix(in srgb,var(--tc) 60%,#fff);opacity:0;animation:tiup .7s .55s forwards;text-shadow:0 0 10px var(--tc)}
+#thintro .ti-ch i{width:0;height:1px;background:linear-gradient(90deg,transparent,var(--tc));animation:tiline .9s .6s forwards}
+#thintro .ti-ch i:last-child{background:linear-gradient(90deg,var(--tc),transparent)}
+@keyframes tiline{to{width:clamp(40px,9vw,110px)}}
+@keyframes tiup{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+#thintro .ti-em{position:relative;width:clamp(64px,13vh,96px);aspect-ratio:1;display:grid;place-items:center;opacity:0;animation:tiem .6s .8s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes tiem{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+#thintro .ti-em svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#thintro .ti-em circle{fill:none;stroke:var(--tc);filter:drop-shadow(0 0 6px var(--tc))}
+#thintro .ti-em .r1{stroke-width:1.4;stroke-dasharray:290;stroke-dashoffset:290;animation:tidraw 1.2s .85s ease-out forwards}
+#thintro .ti-em .r2{stroke-width:.8;stroke-dasharray:3 5;opacity:.7;transform-origin:50% 50%;animation:rlspin 10s linear infinite}
+@keyframes tidraw{to{stroke-dashoffset:0}}
+#thintro .ti-em span{font-size:clamp(30px,6.5vh,46px);filter:drop-shadow(0 0 12px var(--tc)) drop-shadow(0 2px 4px #000)}
+#thintro .ti-nm{display:flex;font:900 clamp(30px,8vh,64px)/1.1 'Noto Sans KR',sans-serif;letter-spacing:.12em;color:#fff}
+#thintro .ti-nm b{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(10px) scale(1.25);text-shadow:0 0 20px color-mix(in srgb,var(--tc) 80%,transparent),0 3px 8px #000}
+#thintro.nm .ti-nm b{animation:tich .7s calc(var(--k) * .07s) cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes tich{to{opacity:1;filter:blur(0);transform:none}}
+#thintro .ti-tg{font:600 clamp(12px,2.2vh,16px) 'Noto Sans KR',sans-serif;letter-spacing:.3em;color:rgba(255,255,255,.82);opacity:0;text-shadow:0 1px 4px #000}
+#thintro.nm .ti-tg{animation:tiup .8s .5s forwards}
+#thintro .ti-boss{position:absolute;z-index:4;left:50%;bottom:calc(11vh + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;opacity:0}
+#thintro.boss .ti-boss{animation:tiboss .8s ease-out forwards}
+@keyframes tiboss{0%{opacity:0;transform:translate(-50%,14px)}100%{opacity:1;transform:translate(-50%,0)}}
+#thintro .ti-bt{filter:brightness(0) drop-shadow(0 0 2px var(--tc)) drop-shadow(0 0 10px var(--tc));transform:scaleX(-1)}
+#thintro .ti-bl{display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 4px #000}
+#thintro .ti-bl small{font:700 10.5px 'Noto Sans KR';letter-spacing:.3em;color:rgba(255,255,255,.6)}
+#thintro .ti-bl b{font:900 clamp(15px,2.8vh,20px) 'Noto Sans KR';color:#fff;letter-spacing:.06em;text-shadow:0 0 12px var(--tc),0 2px 4px #000}
+#thintro.out .ti-in,#thintro.out .ti-boss,#thintro.out .ti-fx{transition:opacity .45s;opacity:0!important;animation:none}
+#thintro.out .ti-scene{animation:none;opacity:1;transform:scale(1.04) translateX(-2%);filter:brightness(1.6);transition:filter .5s,opacity .5s .1s;opacity:0}
+@media (max-height:500px){#thintro .ti-in{gap:4px;top:calc(11vh + 3vh)}#thintro .ti-boss{bottom:calc(11vh + 6px)}#thintro .ti-em{width:52px}#thintro .ti-nm{font-size:34px}#thintro .ti-bt .tkc,#thintro .ti-bt svg{width:80px!important;height:auto}}
+/* 새 테마 날씨 (로딩·테마 인트로) */
+#advgo .fx-petal i,#thintro .fx-petal i{width:calc(7px * var(--s));height:calc(4px * var(--s));border-radius:60% 0 60% 0;background:#ffc4e2;opacity:.85;top:-5%;animation:fxpetal calc(var(--d) * 2.2) var(--dl) linear infinite}
+@keyframes fxpetal{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(12vw,55vh) rotate(260deg)}100%{transform:translate(4vw,112vh) rotate(520deg)}}
+#advgo .fx-wisp i,#thintro .fx-wisp i{width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:radial-gradient(circle,#e8fff6 0,#7affcf 40%,transparent 72%);filter:blur(.5px);animation:fxwisp calc(var(--d) * 2) var(--dl) ease-in-out infinite alternate}
+@keyframes fxwisp{0%{transform:translate(0,0);opacity:.2}50%{opacity:.9}100%{transform:translate(4vw,-6vh);opacity:.3}}
+#advgo .fx-ash i,#thintro .fx-ash i{width:calc(3px * var(--s));height:calc(2px * var(--s));background:rgba(190,175,160,.7);top:-5%;animation:fxsnow calc(var(--d) * 2.6) var(--dl) linear infinite}
+#advgo .fx-cloud i,#thintro .fx-cloud i{width:calc(40vw * var(--s));height:calc(16vh * var(--s));border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.18),transparent 70%);filter:blur(4px);animation:fxmist calc(var(--d) * 3) var(--dl) ease-in-out infinite alternate}
+/* 새 보스 클리어 화면 색 */
+#aclr.t-sakura{--acx:255,138,200}#aclr.t-grave{--acx:138,255,208}#aclr.t-ruins{--acx:255,179,90}#aclr.t-sky{--acx:255,230,160}
+#aclr.t-sakura .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(90,20,60,.9),rgba(8,2,6,.97) 72%)}
+#aclr.t-grave .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(10,60,56,.9),rgba(1,6,6,.97) 72%)}
+#aclr.t-ruins .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(80,52,24,.9),rgba(6,4,2,.97) 72%)}
+#aclr.t-sky .ac-bg{background:radial-gradient(ellipse at 50% 40%,rgba(50,90,150,.9),rgba(4,8,18,.97) 72%)}
+#aclr.t-sakura .ac-btitle i{background-image:linear-gradient(180deg,#fff0f8 0%,#ffa8d8 42%,#a01a5a 60%,#ffe6a0 100%)!important;filter:drop-shadow(0 5px 0 #3a0620) drop-shadow(0 0 24px rgba(255,138,200,.7))!important}
+#aclr.t-grave .ac-btitle i{background-image:linear-gradient(180deg,#f0fffa 0%,#a8ffe0 42%,#1a7a64 60%,#d8fff4 100%)!important;filter:drop-shadow(0 5px 0 #06302a) drop-shadow(0 0 24px rgba(138,255,208,.7))!important}
+#aclr.t-ruins .ac-btitle i{background-image:linear-gradient(180deg,#fff6e8 0%,#ffc888 42%,#8a4a1a 60%,#ff7a6a 100%)!important;filter:drop-shadow(0 5px 0 #2a1606) drop-shadow(0 0 24px rgba(255,179,90,.7))!important}
+#aclr.t-sky .ac-btitle i{background-image:linear-gradient(180deg,#ffffff 0%,#fff0c0 42%,#a8801e 60%,#bfe6ff 100%)!important;filter:drop-shadow(0 5px 0 #2a2008) drop-shadow(0 0 24px rgba(255,230,160,.75))!important}
+#aclr.t-sakura .ac-parts i{background:#ffc4e2!important;border-radius:60% 0 60% 0!important;box-shadow:0 0 6px #ff8ac8!important}
+#aclr.t-grave .ac-parts i{background:#c8fff0!important;border-radius:50%!important;box-shadow:0 0 10px #8affd0!important}
+#aclr.t-ruins .ac-parts i{background:#b8a898!important;box-shadow:none!important}
+#aclr.t-sky .ac-parts i{background:#ffffff!important;border-radius:50%!important;box-shadow:0 0 8px #ffe6a0!important}
+#aclr.t-sakura .ac-bsub,#aclr.t-grave .ac-bsub,#aclr.t-ruins .ac-bsub,#aclr.t-sky .ac-bsub{color:#fff;text-shadow:0 0 12px rgba(var(--acx),.7)}
+
+/* 👑 보스 인트로 */
+#bintro{--bc:#ffd36b;--gold:color-mix(in srgb,var(--bc) 45%,#fff);position:fixed;inset:0;z-index:84;overflow:hidden;background:#000;font-family:'Noto Sans KR',sans-serif;pointer-events:none}
+#bintro[hidden]{display:none}
+#bintro .bi-stage{position:absolute;inset:0;clip-path:inset(50% 0 50% 0);transition:clip-path 1s cubic-bezier(.7,0,.2,1)}
+#bintro.open .bi-stage{clip-path:inset(0 0 0 0)}
+#bintro .bi-scene{position:absolute;inset:-4%;background:#05060d center/cover no-repeat;filter:saturate(.35) brightness(.28) contrast(1.1);transform:scale(1.12);transition:transform 3.4s cubic-bezier(.2,0,.1,1),filter 1.2s}
+#bintro.open .bi-scene{transform:scale(1.02)}
+#bintro.rev .bi-scene{filter:saturate(.6) brightness(.4) contrast(1.1)}
+#bintro .bi-rays{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.7) 55%,transparent 85%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.7) 55%,transparent 85%)}
+#bintro.open .bi-rays{opacity:.8;transition:opacity 1.6s .3s}#bintro.rev .bi-rays{opacity:1}
+#bintro .bi-rays i{position:absolute;top:-30%;left:var(--x);width:var(--w);height:160%;transform-origin:50% 0;transform:rotate(-24deg);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bc) 30%,rgba(255,255,255,.5)) 50%,transparent);filter:blur(14px);opacity:calc(var(--o) * .4);animation:bibeam var(--d) calc(var(--k) * -2.1s) ease-in-out infinite alternate}
+@keyframes bibeam{0%{transform:rotate(-26deg) translateX(-2vw);opacity:calc(var(--o) * .28)}100%{transform:rotate(-22deg) translateX(2vw);opacity:calc(var(--o) * .55)}}
+#bintro .bi-body{position:relative;transform:scale(1.7)}
+#bintro .bi-shadow{position:absolute;left:50%;top:86%;width:82%;height:12%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.85) 0,rgba(0,0,0,.5) 45%,transparent 72%);filter:blur(1.5px)}
+#bintro .bi-pool{position:absolute;left:50%;top:87%;width:120%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--bc) 45%,transparent),transparent 70%);filter:blur(4px);opacity:0;mix-blend-mode:screen}
+#bintro.rev .bi-pool{opacity:.75;transition:opacity 1s}
+#bintro .bi-halo{position:absolute;left:27%;top:54%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bc) 55%,#fff) 0,color-mix(in srgb,var(--bc) 30%,transparent) 22%,transparent 62%);opacity:0;mix-blend-mode:screen}
+#bintro.open .bi-halo{opacity:.7;transition:opacity 1.2s .3s}#bintro.rev .bi-halo{opacity:1;animation:bihalo 2.6s ease-in-out infinite alternate}
+@keyframes bihalo{to{transform:translate(-50%,-50%) scale(1.08)}}
+#bintro .bi-emb i{position:absolute;left:var(--x);bottom:-4%;width:calc(4px * var(--s));height:calc(4px * var(--s));border-radius:50%;background:color-mix(in srgb,var(--bc) 50%,#fff);box-shadow:0 0 8px var(--bc),0 0 2px #fff;opacity:0;animation:biemb var(--d) var(--dl) linear infinite}
+@keyframes biemb{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(var(--w),-95vh)}}
+#bintro .bi-tank{position:absolute;left:27%;top:54%;transform:translate(-50%,-50%) scale(.92);transition:transform 3.2s cubic-bezier(.2,0,.1,1)}
+#bintro.open .bi-tank{transform:translate(-50%,-50%) scale(1)}
+#bintro .bi-sil{position:relative;transform:scaleX(-1);filter:brightness(0) drop-shadow(0 0 1.5px color-mix(in srgb,var(--bc) 80%,#fff)) drop-shadow(0 0 22px var(--bc));transition:filter 1.1s cubic-bezier(.3,0,.2,1)}
+#bintro.rev .bi-sil{filter:brightness(1) drop-shadow(0 0 2px color-mix(in srgb,var(--bc) 60%,#fff)) drop-shadow(0 0 26px color-mix(in srgb,var(--bc) 55%,transparent)) drop-shadow(0 18px 18px rgba(0,0,0,.9))}
+#bintro .bi-fog{position:absolute;left:-10%;right:-10%;bottom:8%;height:30%;background:radial-gradient(ellipse 40% 50% at 30% 60%,rgba(200,220,230,.1),transparent 70%),radial-gradient(ellipse 35% 45% at 75% 50%,rgba(200,220,230,.08),transparent 70%);filter:blur(10px);animation:bifog 9s ease-in-out infinite alternate}
+@keyframes bifog{to{transform:translateX(6%)}}
+#bintro .bi-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 40% 52%,transparent 30%,rgba(0,0,0,.55) 68%,rgba(0,0,0,.95))}
+#bintro .bi-line{position:absolute;left:50%;top:50%;height:1px;width:0;transform:translate(-50%,-50%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bc) 70%,#fff),#fff,color-mix(in srgb,var(--bc) 70%,#fff),transparent);box-shadow:0 0 12px var(--bc),0 0 30px var(--bc);animation:biline 1.1s .15s cubic-bezier(.3,0,.2,1) forwards;z-index:3}
+@keyframes biline{to{width:100vw}}
+#bintro.open .bi-line{opacity:0;transition:opacity .6s .15s}
+#bintro .bi-pre{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 clamp(10px,1.6vh,12px) 'Chakra Petch',sans-serif;letter-spacing:.8em;color:rgba(255,255,255,.55);opacity:0;animation:tiup .9s .5s forwards;z-index:3;white-space:nowrap}
+#bintro .bi-pre span{font:500 clamp(11px,1.8vh,13px) 'Noto Sans KR';letter-spacing:.6em;color:var(--gold)}
+#bintro.open .bi-pre{opacity:0!important;animation:none;transition:opacity .4s}
+#bintro .bi-bar{position:absolute;left:0;right:0;height:10vh;background:#000;z-index:4}
+#bintro .bi-bar.t{top:0;border-bottom:1px solid color-mix(in srgb,var(--gold) 25%,transparent)}#bintro .bi-bar.b{bottom:0;border-top:1px solid color-mix(in srgb,var(--gold) 25%,transparent)}
+#bintro .bi-plate{position:absolute;left:66%;top:52%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;white-space:nowrap}
+#bintro .bi-ep{display:flex;align-items:center;gap:14px;font:500 clamp(11px,1.9vh,14px) 'Noto Sans KR';letter-spacing:.55em;color:var(--gold);opacity:0;text-shadow:0 1px 6px #000}
+#bintro .bi-ep i{width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}#bintro .bi-ep i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
+#bintro.nm .bi-ep{animation:tiup .9s .1s forwards}#bintro.nm .bi-ep i{animation:tiline 1.1s .2s forwards}
+#bintro .bi-nmw{position:relative;padding:0 .2em}
+#bintro .bi-nm{position:relative;font:900 clamp(38px,11vh,96px)/1.1 'Noto Sans KR',serif;letter-spacing:.14em;margin-right:-.14em;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 160% 0/300% 100% no-repeat,linear-gradient(180deg,#ffffff 0%,color-mix(in srgb,var(--bc) 35%,#fff) 40%,color-mix(in srgb,var(--bc) 70%,#000) 50%,color-mix(in srgb,var(--bc) 55%,#fff) 64%,#ffffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:.6px color-mix(in srgb,var(--bc) 40%,rgba(0,0,0,.5));filter:drop-shadow(0 0 1px color-mix(in srgb,var(--bc) 60%,#fff)) drop-shadow(0 4px 8px rgba(0,0,0,.95));clip-path:inset(-20% 100% -20% 0)}
+#bintro.nm .bi-nm{animation:biwipe .75s cubic-bezier(.65,0,.25,1) forwards,bisheen 1.1s 1s ease-in-out forwards,biglow 2.4s 1s ease-in-out infinite alternate}
+@keyframes biwipe{to{clip-path:inset(-20% -5% -20% 0)}}
+@keyframes bisheen{to{background-position:-60% 0,0 0}}
+@keyframes biglow{to{filter:drop-shadow(0 0 1px color-mix(in srgb,var(--bc) 60%,#fff)) drop-shadow(0 0 16px color-mix(in srgb,var(--bc) 40%,transparent)) drop-shadow(0 4px 8px rgba(0,0,0,.95))}}
+#bintro .bi-blade{position:absolute;top:-12%;bottom:-12%;left:0;width:2px;background:linear-gradient(180deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 10px #fff,0 0 24px var(--gold),0 0 44px var(--bc);opacity:0}
+#bintro.nm .bi-blade{animation:biblade .75s cubic-bezier(.65,0,.25,1) forwards}
+@keyframes biblade{0%{left:0;opacity:0}10%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}
+#bintro .bi-echo{position:absolute;inset:0 .2em;font:900 clamp(38px,11vh,96px)/1.1 'Noto Sans KR',serif;letter-spacing:.14em;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--gold) 70%,transparent);opacity:0;text-align:center}
+#bintro.nm .bi-echo{animation:biecho 1.3s .7s cubic-bezier(.1,.6,.2,1) forwards}
+@keyframes biecho{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.35);filter:blur(3px)}}
+#bintro .bi-orn{display:flex;align-items:center;gap:8px;opacity:0}
+#bintro .bi-orn i{width:clamp(60px,12vw,150px);height:1px;background:linear-gradient(90deg,transparent,var(--gold))}#bintro .bi-orn i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
+#bintro .bi-orn b{width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--gold);box-shadow:0 0 8px var(--bc)}
+#bintro.nm .bi-orn{animation:tiup .8s .6s forwards}
+#bintro .bi-chips{display:flex;gap:0;opacity:0;margin-top:2px}#bintro .bi-chips span+span{border-left:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}#bintro .bi-chips span{padding:0 22px}
+#bintro.nm .bi-chips{animation:tiup .8s .85s forwards}
+#bintro .bi-chips span{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 clamp(12px,2vh,15px) 'Noto Sans KR';color:#fff;letter-spacing:.06em;text-shadow:0 1px 6px #000}
+#bintro .bi-chips em{font:600 clamp(9px,1.4vh,10.5px) 'Noto Sans KR';font-style:normal;letter-spacing:.45em;color:color-mix(in srgb,var(--gold) 75%,transparent)}
+#bintro.out .bi-plate{opacity:0;filter:blur(4px);transition:opacity .5s,filter .5s}
+#bintro.out .bi-stage{opacity:0;transition:opacity .55s .05s}
+@media (max-height:500px),(max-width:700px){#bintro .bi-tank,#bintro .bi-halo{left:50%;top:34%}#bintro .bi-body{transform:scale(1.05)}#bintro .bi-plate{left:50%;top:auto;bottom:12vh;transform:translateX(-50%);gap:5px}#bintro .bi-nm,#bintro .bi-echo{font-size:34px}#bintro .bi-chips span{padding:0 14px}#bintro .bi-bar{height:7vh}}
+
+#bintro .bi-r3{position:absolute;left:50%;top:87%;width:106%;aspect-ratio:1;transform:translate(-50%,-50%) perspective(420px) rotateX(71deg) scale(.45);opacity:0;mix-blend-mode:screen;pointer-events:none}
+#bintro .bi-r3.bk{clip-path:inset(0 0 50% 0)}#bintro .bi-r3.fr{clip-path:inset(50% 0 0 0)}
+#bintro .bi-r3 svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.5px var(--bc)) drop-shadow(0 0 6px color-mix(in srgb,var(--bc) 60%,transparent))}
+#bintro .bi-r3 .gl{opacity:0}
+#bintro.rev .bi-r3 .gl{opacity:1;transition:opacity .3s;animation:bigl 2.2s .5s ease-in-out infinite alternate}
+@keyframes bigl{to{opacity:.6}}
+#bintro .bi-r3 .ck{fill:none;stroke:color-mix(in srgb,var(--bc) 55%,#fff);stroke-width:calc(var(--w) * 1.8px);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:160;stroke-dashoffset:160}
+#bintro.rev .bi-r3 .ck{animation:bick .5s cubic-bezier(.2,.8,.3,1) forwards,bickf 1.8s calc(.6s + var(--k) * .17s) ease-in-out infinite alternate}
+@keyframes bick{to{stroke-dashoffset:0}}
+@keyframes bickf{to{stroke-opacity:.45}}
+#bintro.open .bi-r3{opacity:1;transform:translate(-50%,-50%) perspective(420px) rotateX(71deg) scale(1);transition:none}
+#bintro .bi-r3{transform:translate(-50%,-50%) perspective(420px) rotateX(71deg) scale(1)}
+#bintro.rev .bi-r3.bk{opacity:.75}
+#bintro .bi-dust{position:absolute;left:50%;top:86%;width:var(--sz);aspect-ratio:2/1;border-radius:50%;background:radial-gradient(ellipse,rgba(190,180,170,.45),rgba(120,110,100,.15) 50%,transparent 70%);filter:blur(4px);transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none}
+#bintro.rev .bi-dust{animation:bidust 1.5s var(--dl) cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes bidust{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.6)}}
+#bintro .bi-spk{position:absolute;left:var(--x);top:calc(87% + var(--y));animation-fill-mode:both;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--bc),0 0 2px #fff;opacity:0;z-index:var(--z)}
+#bintro.rev .bi-spk{animation:bispk var(--d) var(--dl) ease-out infinite}
+@keyframes bispk{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
