@@ -220,12 +220,13 @@ function onMsg(m) {
     if (t && t.players && m.healFx) { const hk = JSON.stringify(m.healFx) + m.turn; if (window.__hk !== hk) { window.__hk = hk; m.healFx.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: `${f.why} +${f.d}`, big: false, heal: true }); }); } }   // ⏳ 장기전 회복
     if (t && t.players && m.sh) m.sh.forEach((v, i) => { if (t.players[i]) t.players[i].sh = v; });
     if (t && t.players && m.bossFx) { const bk = JSON.stringify(m.bossFx) + m.turn; if (window.__bk !== bk) { window.__bk = bk; bossAbFx(m.bossFx, t); } }   // 👑 보스 특수 능력
+    if (t && m.ports !== undefined) t.ports = m.ports;   // 🌀 차원 포탈
     if (t && t.players && m.tor) {   // 🌪️ 회오리 목록 · 떠 있는 탱크 높이 · 걷힌 뒤 추락 피해
       t.tor = m.tor;
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.cos !== undefined) t.cos = m.cos; if (m.fz !== undefined) t.fz = m.fz; if (m.glLeft !== undefined) t.glLeft = m.glLeft; if (m.bossPat !== undefined) t.bossPat = m.bossPat; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; if (m.turn !== t.turn) t.turnSeqKey = (t.turnSeqKey || 0) + 1; t.tEnd = m.tleft != null ? performance.now() + m.tleft : 0; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; t.apFixed = !!m.apFixed; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.thEv !== undefined) t.thEv = m.thEv; if (m.cos !== undefined) t.cos = m.cos; if (m.fz !== undefined) t.fz = m.fz; if (m.glLeft !== undefined) t.glLeft = m.glLeft; if (m.bossPat !== undefined) t.bossPat = m.bossPat; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; if (m.turn !== t.turn) t.turnSeqKey = (t.turnSeqKey || 0) + 1; t.tEnd = m.tleft != null ? performance.now() + m.tleft : 0; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; t.apFixed = !!m.apFixed; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
@@ -731,6 +732,7 @@ function ui() {
   if (st.mode === 'glitch' && st.glLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '⚠ 맵 오류 중!' : st.glLeft <= 1 ? '⚠ 다음 차례에 맵 오류!' : '⚠ ' + st.glLeft + '차례 뒤 맵 오류'}`;
   if (st.mode === 'cosmic' && st.cos && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '🌌 우주 이벤트 중!' : st.cos.next <= 1 ? '🌌 다음 차례에 우주 이벤트!' : '🌌 ' + st.cos.next + '차례 뒤 우주 이벤트'}`;
   if (st.mode === 'disaster' && st.natLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '🌋 재해 발생 중!' : st.natLeft <= 1 ? '⚠️ 다음 차례에 자연재해!' : '🌋 ' + st.natLeft + '턴 뒤 자연재해'}`;   // 다음 재해까지
+  if (st.adv && st.mode !== 'disaster' && st.natLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? (st.thEv ? '⚡ 이벤트 발생 중!' : '') : st.natLeft <= 1 ? `⚠️ 다음 차례에 ${st.thEv || '테마 이벤트'}!` : `${(st.thEv || '⚡').split(' ')[0]} ${st.natLeft}턴 뒤 ${(st.thEv || '테마 이벤트').split(' ').slice(1).join(' ')}`}`;   // 🗺️ 다음 테마 이벤트까지
   if (st.mode === 'chaos' && st.chaosLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스!' : st.chaosLeft + '턴 뒤 카오스'}`;   // 다음 강제 증강까지
   const fp = !ordering && st.turn === me && st.winner === -1 ? Math.max(0, st.fuel) / (st.fuelMax || FMAP.FUEL) * 100 : 0;
   $('fuelf').setAttribute('stroke-dasharray', `${fp} 100`); $('fuelf').style.opacity = fp > 0 ? 1 : 0; $('fuelsvg').classList.toggle('low', fp > 0 && fp <= 20);
@@ -1144,6 +1146,60 @@ function drawSwapArcs() {   // 두 자리를 잇는 분홍·하늘색 빛 다리
     ctx.setLineDash([]); ctx.restore(); q.t += FS || 1;
   });
 }
+// ----- 🌀 차원 포탈 (심연의 틈 테마 이벤트): 허공이 찢어진 구멍 · 둘레의 공간이 소용돌이치며 일그러지고 · 구멍 안으로는 반대쪽 구멍 너머의 풍경이 보여요 -----
+const DP = { tmp: null };
+function drawDimPortals(now) {
+  const L = st && st.ports; if (!L || !L.length) return;
+  const m0 = ctx.getTransform(), SC = Math.hypot(m0.a, m0.b) || 1;
+  L.forEach(z => {
+    const age = z.t0 ? (now - z.t0) / 1000 : 9, op = Math.min(1, age / 1.1), ez = 1 - Math.pow(1 - op, 3);
+    [[z.ax, z.ay, z.bx, z.by, 1], [z.bx, z.by, z.ax, z.ay, -1]].forEach(([x, y, ox, oy, dir], k) => {
+      const R = z.r * ez; if (R < 3) return;
+      const dx = m0.a * x + m0.c * y + m0.e, dy = m0.b * x + m0.d * y + m0.f, Rh = R * SC, Rd = Math.ceil(Rh * 3);
+      if (dx < -Rd || dy < -Rd || dx > cv.width + Rd || dy > cv.height + Rd) return;
+      // ① 둘레 공간 일그러짐: 지금까지 그려진 화면을 떠서, 안쪽으로 갈수록 더 비틀고 더 빨아들이듯 다시 그려요
+      const T = DP.tmp || (DP.tmp = document.createElement('canvas')), S2 = Rd * 2; if (T.width < S2 || T.height < S2) { T.width = Math.max(T.width, S2); T.height = Math.max(T.height, S2); }
+      const tc = T.getContext('2d'); tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, S2, S2); tc.drawImage(cv, dx - Rd, dy - Rd, S2, S2, 0, 0, S2, S2);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const N = 22, spin = now / 1600 * dir;
+      for (let i = N - 1; i >= 0; i--) {
+        const r1 = Rh + (Rd - Rh) * (i + 1) / N, r0 = Rh * .8 + (Rd - Rh * .8) * i / N, u = 1 - i / N, tw = (Math.pow(u, 1.8) * 2.2 + spin * Math.pow(u, 3) * .6) * ez * dir, zm = 1 + Math.pow(u, 2.2) * 1.3 * ez;
+        ctx.save(); ctx.beginPath(); ctx.arc(dx, dy, r1, 0, 7); ctx.arc(dx, dy, r0, 0, 7, true); ctx.clip();
+        ctx.translate(dx, dy); ctx.rotate(tw); ctx.scale(zm, zm * (1 + .08 * u)); ctx.drawImage(T, 0, 0, S2, S2, -Rd, -Rd, S2, S2); ctx.restore();
+      }
+      { const sh = ctx.createRadialGradient(dx, dy, Rh * .9, dx, dy, Rd); sh.addColorStop(0, 'rgba(10,0,25,.55)'); sh.addColorStop(.35, 'rgba(10,0,25,.18)'); sh.addColorStop(1, 'rgba(10,0,25,0)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(dx, dy, Rd, 0, 7); ctx.fill(); }   // 빨려 드는 쪽으로 어두워져요
+      { ctx.globalCompositeOperation = 'lighter'; const er = ctx.createRadialGradient(dx, dy, Rh * 1.05, dx, dy, Rh * 1.7); er.addColorStop(0, 'rgba(190,150,255,.28)'); er.addColorStop(.4, 'rgba(120,200,255,.1)'); er.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = er; ctx.beginPath(); ctx.arc(dx, dy, Rh * 1.7, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }   // 휘어진 빛이 모이는 고리
+      // ② 찢어진 구멍: 들쭉날쭉한 가장자리 · 안으로는 반대쪽 구멍 너머가 보여요
+      const P = []; for (let j = 0; j < 40; j++) { const a = j / 40 * Math.PI * 2, n = Math.sin(a * 3 + now / 700 * dir + k) * .07 + Math.sin(a * 7 - now / 420) * .05 + Math.sin(a * 13 + k * 2) * .04; P.push([dx + Math.cos(a) * Rh * (1 + n), dy + Math.sin(a) * Rh * (1.18 + n)]); }
+      const hole = new Path2D(); P.forEach(([px, py], j) => j ? hole.lineTo(px, py) : hole.moveTo(px, py)); hole.closePath();
+      ctx.save(); ctx.clip(hole);
+      ctx.fillStyle = '#020008'; ctx.fillRect(dx - Rh * 1.4, dy - Rh * 1.6, Rh * 2.8, Rh * 3.2);
+      try { const vw = R * 5.2, vh = R * 6; ctx.globalAlpha = .95; ctx.drawImage(sceneCv, (ox - vw / 2) * S, (oy - vh / 2) * S, vw * S, vh * S, dx - Rh * 1.2, dy - Rh * 1.4, Rh * 2.4, Rh * 2.8); ctx.globalAlpha = 1; } catch (e) {}   // 반대쪽 구멍 너머 풍경
+      const vg = ctx.createRadialGradient(dx, dy, Rh * .2, dx, dy, Rh * 1.25); vg.addColorStop(0, 'rgba(40,0,80,0)'); vg.addColorStop(.55, 'rgba(30,0,60,.25)'); vg.addColorStop(1, 'rgba(5,0,15,.9)'); ctx.fillStyle = vg; ctx.fillRect(dx - Rh * 1.4, dy - Rh * 1.6, Rh * 2.8, Rh * 3.2);
+      ctx.restore();
+      // ③ 가장자리: 색이 갈라진 빛 (보라 · 청록 · 흰 심지)
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      ctx.save(); ctx.translate(-2.5, 0); ctx.strokeStyle = 'rgba(255,60,200,.55)'; ctx.lineWidth = 3; ctx.stroke(hole); ctx.restore();
+      ctx.save(); ctx.translate(2.5, 0); ctx.strokeStyle = 'rgba(60,220,255,.55)'; ctx.lineWidth = 3; ctx.stroke(hole); ctx.restore();
+      ctx.shadowColor = dir > 0 ? '#c07bff' : '#5fe3ff'; ctx.shadowBlur = 18 * SC; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4; ctx.stroke(hole); ctx.shadowBlur = 0;
+      // ④ 떨어져 나온 공간 조각이 둘레를 맴돌며 빨려 들어요
+      for (let j = 0; j < 7; j++) {
+        const ph = (now / 2600 + j / 7 + k * .31) % 1, a = j * 2.2 + ph * 3 * dir, d = Rh * (1.9 - 1 * ph), sz = (4 + (j % 3) * 2.5) * SC * (1 - ph * .6), px = dx + Math.cos(a) * d, py = dy + Math.sin(a) * d * 1.12;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(a * 2 + now / 500); ctx.globalAlpha = Math.sin(ph * Math.PI) * ez;
+        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(8,2,20,.9)'; ctx.beginPath(); ctx.moveTo(-sz, -sz * .4); ctx.lineTo(sz * .6, -sz * .7); ctx.lineTo(sz, sz * .5); ctx.lineTo(-sz * .3, sz * .8); ctx.closePath(); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = j % 2 ? 'rgba(200,140,255,.9)' : 'rgba(110,230,255,.9)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      }
+      ctx.restore();
+      if (z.left != null && ez >= 1) { ctx.save(); ctx.font = `700 ${Math.round(12 * TS)}px "Chakra Petch","Noto Sans KR",sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(210,190,255,.75)'; ctx.fillText(`${z.left}`, x, y - R * 1.55 - 4); ctx.restore(); }
+    });
+  });
+}
+const tpView = (s, i) => {   // 🌀 포탈을 지난 포탄: 순간이동 전후 경로가 꼬리로 이어지지 않게 구간마다 잘라 보여줘요
+  if (!s.tp || !s.tp.length) return s.path;
+  let a = 0, b = s.path.length - 1; for (const j of s.tp) { if (j <= i) a = j; else { b = j - 1; break; } }
+  const key = a + ':' + b, C = s._tv || (s._tv = {}); if (C[key]) return C[key];
+  const P = s.path, v = new Array(P.length); for (let k = 0; k < P.length; k++) v[k] = P[k < a ? a : k > b ? b : k]; return (C[key] = v);
+};
 function drawPortals() {
   drawSwapArcs();
   FX.portals = (FX.portals || []).filter(q => q.t < 70);
@@ -8512,9 +8568,10 @@ const NAT_TXT = {
   quake: ['🌍 지진!', '땅이 크게 출렁이며 모양이 바뀌어요 · 모두 피해'],
   volcano: ['🌋 화산 분출!', '용암이 흘러내리며 식어 땅이 솟아요 · 용암탄 주의!'],
   meteor: ['☄️ 유성우!', '하늘에서 운석이 떨어져요'],
+  portal: ['🌀 차원 포탈!', '허공에 구멍 두 개가 열려요 · 한쪽으로 들어간 포탄은 다른 쪽에서 나와요'],
   tsunami: ['🌊 해일!', '물이 휩쓸고 지나가요 · 휩쓸린 탱크는 옆으로 미끄러져요 · 고인 물속에서는 포탄 50% 불발'],
 };
-const NAT_LEN = { morph: 1500, glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
+const NAT_LEN = { portal: 2400, morph: 1500, glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
 function natureFx(m) {
   if (anim) { setTimeout(() => natureFx(m), 120); return; }   // 다른 화면에서 아직 포탄이 날아가는 중이면 끝난 뒤에
   if (!st || st.type !== 'state' || (m.gid && m.gid !== curGid)) return;
@@ -8522,8 +8579,9 @@ function natureFx(m) {
   natFx = { ev, t0: now, done: new Set(), T0: st.terrain.slice(), parts: [], step: -1 };
   if (ev.k === 'cosmic') { showBanner(ev.title, ev.sub || ''); SFX.nature(ev.list && ev.list.length ? 'meteor' : 'tornado'); if (ev.cos) st.cos = ev.cos; if (ev.spawn) (FX.cosSpawn = FX.cosSpawn || []).push({ ...ev.spawn, t0: now + (ev.spawn.t || 0) }); }
   else if (ev.k === 'morph') { bossCall('🌀', '지형 변화', '땅이 꿈틀거려요', '#c78bff', false); SFX.nature('quake'); }   // 매 차례라서 큰 배너 대신 작은 리본
-  else { showBanner(...NAT_TXT[ev.k]); SFX.nature(ev.k === 'glitchmap' ? 'glitch' : ev.k); }
+  else { showBanner(...(ev.tt || NAT_TXT[ev.k])); SFX.nature(ev.k === 'glitchmap' ? 'glitch' : ev.k === 'portal' ? 'tornado' : ev.k); }   // 🗺️ 어드벤처 테마 이벤트는 테마에 맞는 이름으로
   if (ev.k !== 'morph') FX.flash = Math.max(FX.flash, .25);
+  if (ev.k === 'portal') { st.ports = (ev.portals || []).map(z => ({ ...z, t0: now })); FX.shake = Math.max(FX.shake, 5); }   // 🌀 차원 포탈: 허공이 찢어지며 구멍 두 개가 열려요
   if (ev.k === 'tornado') {   // 바로 생겨나요 (생겨나는 연출은 drawTornado 가 해요)
     st.tor = (st.tor || []).filter(z => z.by >= 0).concat([{ id: 'nat' + ev.n, x: ev.x, y: st.terrain[ev.x], r: ev.r, left: ev.turns, by: -1 }]);
     (ev.lift || []).forEach(i => { const q = st.players[i]; if (q && q.on) { const h = ev.liftH || 70; q.lift = h; q.y = st.terrain[q.x] - h; } });
@@ -9716,6 +9774,7 @@ function draw() {
   drawRings(now);
   try { drawCrate(now); } catch (e) { console.error('crate', e); }   // 📦 보급 상자
   try { drawPortals(); } catch (e) { console.error('portal', e); }   // 🌀 텔레포트 포털
+  try { drawDimPortals(now); } catch (e) { console.error('dimportal', e); }   // 🌀 차원 포탈
   if (st.target && (st.phase === 'order' || performance.now() < rankUntil)) drawTarget();
   const alive = st.players.map((p, i) => p.on && p.hp > 0 && !dying.has(i) && !p.far);
   const rp = st.players.map((p, i) => vis[i] ? { ...p, x: vis[i].x, y: vis[i].y + (p.lift ? Math.sin(now / 300 + i * 1.7) * 3.5 : 0) } : p);   // 회오리에 떠 있는 탱크는 둥실둥실
@@ -9746,7 +9805,8 @@ function draw() {
       const tl = tail + (pz && s.hit != null ? GR : 0);
       maxLen = Math.max(maxLen, s.path.length + tl);
       if (A.i >= s.path.length + tl) return;
-      const an = { lbn: s.lbn, lzr: A.lzr, tgt: s.tgt, dual: s.dual, hk: s.hk, sub: s.sub, sn0: s.n0, frag: s.frag, n0: A.el && A.el.n0 || 0, path: s.path, i: A.i, by: s.by ?? A.by, kind: A.kind, dud: A.dud, small: A.kind === 'cluster', big: A.kind === 'heavy' || A.kind === 'gravity', lv: A.rail ? A.rail.lv : 0, plasma: A.plasma, echo: A.echo, wmul: A.rail ? A.rail.wid / (RAIL_WF[A.rail.lv] * 20 * TS) : 1, z: s.jumbo ? 1.7 : s.small ? .65 : A.kind === 'bumper' ? [1.7, 1.3, 1][s.splits.filter(q => q <= A.i).length] : A.kind === 'sniper' ? .5 : A.kind === 'explosive' ? 1.25 : 0 };
+      if (s.tp) { s.tpd = s.tpd || new Set(); s.tp.forEach(j => { if (A.i >= j && !s.tpd.has(j)) { s.tpd.add(j); const p0 = s.path[j - 1], p1 = s.path[j]; [[p0, false], [p1, true]].forEach(([p, o]) => (FX.portals = FX.portals || []).push({ x: p[0], y: p[1] + 26 * TS, t: 0, out: o, c1: '#b06bff', c2: '#3fe0ff' })); SFX.ping && SFX.ping(p1[0], 3); FX.shake = Math.max(FX.shake, 2); } }); }   // 🌀 포탈 통과: 들어간 곳·나온 곳이 번쩍
+      const an = { lbn: s.lbn, lzr: A.lzr, tgt: s.tgt, dual: s.dual, hk: s.hk, sub: s.sub, sn0: s.n0, frag: s.frag, n0: A.el && A.el.n0 || 0, path: tpView(s, A.i), i: A.i, by: s.by ?? A.by, kind: A.kind, dud: A.dud, small: A.kind === 'cluster', big: A.kind === 'heavy' || A.kind === 'gravity', lv: A.rail ? A.rail.lv : 0, plasma: A.plasma, echo: A.echo, wmul: A.rail ? A.rail.wid / (RAIL_WF[A.rail.lv] * 20 * TS) : 1, z: s.jumbo ? 1.7 : s.small ? .65 : A.kind === 'bumper' ? [1.7, 1.3, 1][s.splits.filter(q => q <= A.i).length] : A.kind === 'sniper' ? .5 : A.kind === 'explosive' ? 1.25 : 0 };
       if (pz && !s.frag) pierceFx(A, s, an);
       if (s.lz) { if (A.i >= s.n0 && A.i < s.path.length) drawLzBolt(s.path, A.i, s.n0); return; }   // ⚠ 융합: 착탄 자리에서 쏘아진 레이저
       if (A.mo) an.mo = A.mo;
