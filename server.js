@@ -1002,6 +1002,7 @@ function cosmicTick(r, g) {   // 차례가 넘어갈 때마다: 궤도 포격 ·
   return true;
 }
 // 포탄 한 발의 비행 계산. 유도탄은 가장 가까운 적 쪽으로 휘어져요.
+const dualCap = g => g.adv ? 6 : 4;   // ✌️ 유도탄 여러 발 최대: 일반 4발 · 어드벤처 6발
 function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0) {
   if (!home && g._fm && g._fm.home && !free) home = g._fm.home;   // ⚠ 융합 유도 (AI 조준 시뮬레이션에서도 똑같이)   // home: ⚠ 융합탄의 유도 (회전 배율 · 0 이면 유도 없음)   // free: 탱크에 맞지 않고 지형에만 닿아요 (순서 정하기용)
   const p = g.players[shooter];
@@ -2225,7 +2226,7 @@ function fireFuse(r, shooter, angle, power) {
   else if (car === 'burster') shells = splitFlight(g, shooter, angle, power, BURST_CFG);
   else if (car === 'cluster') shells = Array.from({ length: Math.round(CLUSTER_N * P.mods.shells) }, (_, k) => flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), path || 'cluster', false, home ? k % 2 : 0, home));
   else if (car === 'homing' && (P.mods.dual | 0) > 1) {   // ✌️ 듀얼 증강: 융합해도 여러 발 (발수별 피해 배율 그대로 · 두 번째 탄은 두 번째로 가까운 적)
-    const n = Math.min(4, P.mods.dual | 0), dm = FAUG.DUAL_MUL[n] || 1;
+    const n = Math.min(dualCap(g), P.mods.dual | 0), dm = FAUG.DUAL_MUL[n] || 1;
     shells = Array.from({ length: n }, (_, k) => { const s = flight(g, shooter, Math.min(180, Math.max(0, angle + ((n - 1) / 2 - k) * 6)), power, car, false, k, home); s.mul = dm; return s; });
   }
   else if (car === 'pierce' && P.mods.drills) {   // 🔩 다중 드릴 증강: 융합해도 양옆 작은 드릴 2발 (각 피해 50%)
@@ -2338,7 +2339,7 @@ function fireKind(r, shooter, angle, power, kind) {
     shells = Array.from({ length: Math.round(CLUSTER_N * g.players[shooter].mods.shells) }, () =>
       flight(g, shooter, Math.min(180, Math.max(0, angle + (Math.random() - .5) * 14)), Math.min(100, power * (.9 + Math.random() * .2)), kind));
   } else if (kind === 'homing') {   // 유도탄: 듀얼 증강이면 2발(각 피해 70%) · 발마다 따로 25% 불발
-    const n = Math.max(1, Math.min(4, g.players[shooter].mods.dual | 0)), dm = FAUG.DUAL_MUL[n] || 1;   // 듀얼 단계에 따라 2~4발
+    const n = Math.max(1, Math.min(dualCap(g), g.players[shooter].mods.dual | 0)), dm = FAUG.DUAL_MUL[n] || 1;   // 듀얼 단계에 따라 2~4발 (어드벤처 6발)
     shells = Array.from({ length: n }, (_, k) => {
       const ang = n > 1 ? Math.min(180, Math.max(0, angle + ((n - 1) / 2 - k) * 6)) : angle;   // 여러 발이 살짝씩 벌어져 나가요
       let s;

@@ -75,7 +75,7 @@
     { id: 'multidrill', lv: [{ drills: true }, { drills: true, kindDmg: { pierce: 1.12 } }, { drills: true, kindDmg: { pierce: 1.25 } }], tank: 'pierce', rarity: 'epic', icon: '⚙️', name: '다중 드릴', desc: '기존 드릴 + 작은 드릴 2발 · 작은 드릴은 각 피해 50%', mods: { drills: true } },
     { id: 'fission', lv: [{ split: 4 }, { split: 4, kindDmg: { bumper: 1.12 } }, { split: 4, kindDmg: { bumper: 1.25 } }],  tank: 'bumper', rarity: 'epic', icon: '🧬', name: '분열',      desc: '튈 때 나오는 탄 2개 → 4개',                      mods: { split: 4 } },
     { id: 'jumbo', lv: [{ jumbo: true }, { jumbo: true, kindDmg: { bumper: 1.15 } }, { jumbo: true, kindDmg: { bumper: 1.3 } }],    tank: 'bumper', rarity: 'epic', icon: '🏀', name: '점보',      desc: '가장 큰 탄 하나가 3번 튕겨요 · 분열 없음',        mods: { jumbo: true } },
-    { id: 'dual', lv: [{ dual: 2 }, { dual: 3, kindDmg: { homing: 1.1 } }, { dual: 4, kindDmg: { homing: 1.2 }, dud: .5 }],     tank: 'homing', rarity: 'epic',     icon: '✌️', name: '듀얼',          desc: '유도탄 2발 발사 · 각 피해 70% · 강화할 때마다 +1발 (최대 4발, 발당 피해는 70% → 55% → 45%) · 3인 이상이면 서로 다른 적을 노려요', mods: { dual: true } },
+    { id: 'dual', lv: [{ dual: 2 }, { dual: 3, kindDmg: { homing: 1.1 } }, { dual: 4, kindDmg: { homing: 1.2 }, dud: .5 }],     tank: 'homing', rarity: 'epic',     icon: '✌️', name: '듀얼',          desc: '단계마다 이름이 바뀌어요 (듀얼 → 트리플 → 쿼드 → 펜타 → 헥사) · 유도탄 2발 발사 · 각 피해 70% · 강화할 때마다 +1발 (어드벤처 5단계 6발, 발당 피해 70% → 55% → 45% → 38% → 33%) · 사냥꾼과 발수가 더해져요 (최대 4발 · 어드벤처 6발) · 3인 이상이면 서로 다른 적을 노려요', mods: { dual: true } },
     { id: 'crater',    tank: 'basic', rarity: 'common', icon: '🕳️', name: '대구경 탄두', desc: '기본탄 폭발 범위 ×1.25',           mods: { rad: 1.25 } },
     { id: 'tungsten',  tank: 'basic', rarity: 'common', icon: '🔩', name: '텅스텐 탄심', desc: '기본탄 피해 ×1.15 · 폭발 범위 ×1.1', mods: { kindDmg: { basic: 1.15 }, rad: 1.1 } },
     { id: 'shockwave', tank: 'heavy', rarity: 'common', icon: '🌋', name: '충격파',      desc: '광폭탄 폭발 범위 ×1.25',           mods: { rad: 1.25 } },
@@ -205,7 +205,7 @@
     { id: 'clusterstorm', tank: 'cluster', rarity: 'legendary', icon: '🎆', name: '폭탄 폭풍', desc: '소탄 수 ×2 · 집속탄 피해 ×1.3', mods: { shells: 2, kindDmg: { cluster: 1.3 } } },
     { id: 'thruster', tank: 'homing', rarity: 'common', icon: '🚀', name: '보조 추진기', desc: '유도탄 피해 ×1.15 · 불발 확률 절반', mods: { kindDmg: { homing: 1.15 }, dud: .5 } },
     { id: 'absolute', tank: 'homing', rarity: 'legendary', icon: '🔒', name: '절대 추적', desc: '보통 유도탄처럼 쏜 방향으로 날아가다가 지형에 막히면 지형을 따라 날아가 반드시 명중 · 불발 없음(물 속에서도) · 유도탄 피해 ×1.15', mods: { homeLock: true, dud: 0, kindDmg: { homing: 1.15 } } },
-    { id: 'hunterkiller', tank: 'homing', rarity: 'legendary', icon: '🦅', name: '사냥꾼', desc: '듀얼(2발 · 강화할 때마다 +1발) · 불발 없음 · 유도탄 피해 ×1.3', mods: { dual: true, dud: 0, kindDmg: { homing: 1.3 } } },
+    { id: 'hunterkiller', tank: 'homing', rarity: 'legendary', icon: '🦅', name: '사냥꾼', desc: '듀얼(2발 · 강화할 때마다 +1발 · 듀얼 증강과 발수가 더해져요, 최대 4발 · 어드벤처 6발) · 불발 없음 · 유도탄 피해 ×1.3', mods: { dual: true, dud: 0, kindDmg: { homing: 1.3 } } },
     { id: 'titanshell', tank: 'heavy', rarity: 'legendary', icon: '🌑', name: '거신의 포탄', desc: '광폭탄 피해 ×1.5 · 폭발 범위 ×1.3', mods: { kindDmg: { heavy: 1.5 }, rad: 1.3 } },
     { id: 'tunnelrat', tank: 'pierce', rarity: 'common', icon: '🐀', name: '땅굴 전문가', desc: '관통탄 피해 ×1.15 · 폭발 범위 ×1.2', mods: { kindDmg: { pierce: 1.15 }, rad: 1.2 } },
     { id: 'drillmaster', tank: 'pierce', rarity: 'legendary', icon: '🌀', name: '드릴 마스터', desc: '작은 드릴 2발 추가 · 관통탄 피해 ×1.4', mods: { drills: true, kindDmg: { pierce: 1.4 } } },
@@ -420,8 +420,9 @@
   // ----- 강화 단계 -----
   const LV_MAX = 3;                     // 같은 증강을 최대 몇 번까지 고를 수 있는지
   const LV_F = [0, .8, 1.4, 2.0, 2.6, 3.2];   // 4·5단계는 🗺️ 어드벤처에서만 (초월 단계)
-  const LV_EXT = 5;                     // 어드벤처 최대 단계       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
-  const DUAL_MUL = { 2: .7, 3: .55, 4: .45 };   // 유도탄 듀얼: 발수별 한 발의 피해 배율
+  const LV_EXT = 5;
+  const DUAL_MAX = 6;                   // ✌️ 유도탄 여러 발: 최대 6발 (듀얼·사냥꾼이 늘려 주는 발수는 서로 더해져요)                     // 어드벤처 최대 단계       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
+  const DUAL_MUL = { 2: .7, 3: .55, 4: .45, 5: .38, 6: .33 };   // 6발 = 최대   // 유도탄 듀얼: 발수별 한 발의 피해 배율
   const NAT_SLOT = .65;                 // 자연재해 모드: 선택지 한 칸이 재해 전용 증강으로 채워질 확률
   const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
   const UPGRADE_CHANCE = .4;            // 이미 가진 증강(3단계 미만)이 있을 때, 선택지 한 칸이 그 증강의 강화로 채워질 확률
@@ -447,7 +448,7 @@
       else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken' || PCT_KEYS.includes(k)) o[k] = r2(v * f);
       else if (k === 'guard') o[k] = Math.round(v * f);
       else if (k === 'killHeal') o[k] = Math.round(v * f);
-      else if (k === 'dual') o[k] = v ? 1 + Math.min(L, 3) : 0;                                             // 듀얼: 1단계 2발 · 2단계 3발 · 3단계 4발
+      else if (k === 'dual') o[k] = v ? 1 + Math.min(L, DUAL_MAX - 1) : 0;                                   // 듀얼: 1단계 2발 · 3단계 4발 · 5단계(어드벤처) 6발
       else if (DISC_KEYS.includes(k)) o[k] = discAt(v, L);
       else o[k] = v;                                                                          // 켜짐/꺼짐 · 고정값은 그대로
     });
@@ -611,7 +612,7 @@
     if (x.area) out.push(`${AREA_KO[t] || '효과 범위'} ×${n2(x.area)}`);
     if (x.turns) out.push(`${TURN_KO[t] || '효과가 남는 차례'} +${x.turns}`);
     if (x.fireMs) out.push(`${TIME_KO[t] || '지속 시간'} ×${n2(x.fireMs)}`);
-    if (x.dual) { const n = x.dual === true ? 2 : x.dual; out.push(`듀얼: ${n}발 발사 · 각 피해 ${Math.round(DUAL_MUL[n] * 100)}%`); }
+    if (x.dual) { const n = x.dual === true ? 2 : x.dual; out.push(`유도탄 ${n}발 발사 · 각 피해 ${Math.round(DUAL_MUL[n] * 100)}%`); }
     if (x.dud !== undefined) out.push(x.dud === 0 ? '불발 없음' : `불발 확률 ×${n2(x.dud)}`);
     if (x.missiles) out.push(`미사일 +${x.missiles}발`);
     if (x.spread) out.push(`미사일 간격 ×${n2(x.spread)}`);
@@ -686,7 +687,7 @@
     (extras || []).forEach(x => x && xs.push(x));   // 👾 버그 효과
     xs.forEach(x => {
       m.hp += x.hp || 0; m.dmg *= x.dmg || 1; m.taken *= x.taken || 1; m.fuel *= x.fuel || 1;
-      m.shells *= x.shells || 1; m.bounce += x.bounce || 0; m.beam *= x.beam || 1; m.area *= x.area || 1; m.dual = Math.max(m.dual, x.dual === true ? 2 : x.dual || 0);
+      m.shells *= x.shells || 1; m.bounce += x.bounce || 0; m.beam *= x.beam || 1; m.area *= x.area || 1; if (x.dual) m.dual = Math.min(DUAL_MAX, Math.max(m.dual, 1) + (x.dual === true ? 2 : x.dual) - 1);   // 듀얼+사냥꾼: 늘어난 발수끼리 더해요 (최대 6발)
       m.missiles += x.missiles || 0; m.drills = m.drills || !!x.drills; m.split = Math.max(m.split, x.split || 2); m.jumbo = m.jumbo || !!x.jumbo;
       m.rad *= x.rad || 1; m.grav *= x.grav || 1; m.hitr *= x.hitr || 1; m.scope *= x.scope || 1; m.fireMs *= x.fireMs || 1; m.spread *= x.spread || 1; m.dud *= x.dud === undefined ? 1 : x.dud;
       m.turns += x.turns || 0; m.drain += x.drain || 0; m.charge0 = Math.max(m.charge0, x.charge0 || 0); m.icptR *= x.icptR || 1; m.icptP += x.icptP || 0; m.tickets += x.tickets || 0; m.arc *= x.arc || 1; m.thru = m.thru || !!x.thru; m.fall *= x.fall === undefined ? 1 : x.fall;
@@ -768,7 +769,12 @@
     return out.sort(() => Math.random() - .5);
   }
 
-  const api = { SUBS, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+  const LV_NAMES = { dual: [null, '듀얼', '트리플', '쿼드', '펜타', '헥사'] };   // ✌️ 단계마다 이름이 바뀌는 증강 (듀얼: 2발 → 6발)
+  function nameAt(a, L) {               // 증강 이름 (L단계 기준)
+    const x = typeof a === 'string' ? byId[a] : a; if (!x) return String(a);
+    const ns = LV_NAMES[x.id]; return ns ? ns[Math.max(1, Math.min(ns.length - 1, L | 0 || 1))] : x.name;
+  }
+  const api = { SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

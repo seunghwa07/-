@@ -253,7 +253,7 @@ function onMsg(m) {
   else if (m.type === 'augdone') {   // 모두 골랐어요: 선택 화면을 닫고 각 탱크 위에 고른 증강을 잠깐 띄워요
     closeAug();
     const t = anim ? anim.pending : st;
-    if (t && t.players) Object.entries(m.picks).forEach(([i, id]) => { const p = t.players[i], a = FAUG.byId[id], lv = m.lvs && m.lvs[i] > 1 ? m.lvs[i] : 0; if (p && a) FX.floats.push({ x: p.x, y: p.y - 150, t: 0, txt: a.icon + ' ' + a.name + (lv ? ' ⬆Lv.' + lv : ''), aug: (FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || {}).color || '#c9d3f2', big: a.rarity === 'legendary' || lv >= FAUG.LV_MAX }); });
+    if (t && t.players) Object.entries(m.picks).forEach(([i, id]) => { const p = t.players[i], a = FAUG.byId[id], lv = m.lvs && m.lvs[i] > 1 ? m.lvs[i] : 0; if (p && a) FX.floats.push({ x: p.x, y: p.y - 150, t: 0, txt: a.icon + ' ' + FAUG.nameAt(a, lv) + (lv ? ' ⬆Lv.' + lv : ''), aug: (FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || {}).color || '#c9d3f2', big: a.rarity === 'legendary' || lv >= FAUG.LV_MAX }); });
   }
   else if (m.type === 'ofired') {   // 누군가 조준을 확정했어요
     const t = anim ? anim.pending : st;
@@ -5116,7 +5116,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     const lvc = lv >= 5 ? ' l5' : lv >= 4 ? ' l4' : lv >= 3 ? ' l3' : lv >= 2 ? ' l2' : '';
     return `<button class="nc ${rk}${sp ? ' sp' : ''}${lvc}" data-id="${id}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}"><div class="bd"><div class="in">
       <div class="art">${ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${R[ri].name}</span><span class="key ak">${n + 1}</span>
-      <div class="top"><div class="em">${ncHex(col, uid)}<span class="ic"><span>${a.icon}</span></span></div><div class="meta"><span class="nm an">${esc(a.name)}</span>
+      <div class="top"><div class="em">${ncHex(col, uid)}<span class="ic"><span>${a.icon}</span></span></div><div class="meta"><span class="nm an">${esc(FAUG.nameAt(a, lv))}</span>
       <span class="tag"><span class="tg">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
       <ul class="fx ad">${lines.map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + ncCmp(t, prev) + '</li>').join('')}</ul>${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}
       <span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
@@ -5166,7 +5166,7 @@ function markAug() {   // 고른 카드는 커지고, 나머지는 흐려져요
 }
 function renderOwn() {   // 지금까지 모은 내 증강
   const box = $('aown'), p = st && st.players && me >= 0 ? st.players[me] : null, R = FAUG.RARITY;
-  box.innerHTML = p && p.aug ? augGroups(p.aug).map(([id, n]) => { const a = FAUG.byId[id], r = R.find(x => x.id === (a.rarity || 'common')) || R[0]; return `<i style="--rc:${r.color}" class="${n >= lvCap() ? 'mx' : ''}${n >= 4 ? ' tr' : ''}" title="${esc(a.name + (a.curse ? '' : ' Lv.' + n))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') : '';
+  box.innerHTML = p && p.aug ? augGroups(p.aug).map(([id, n]) => { const a = FAUG.byId[id], r = R.find(x => x.id === (a.rarity || 'common')) || R[0]; return `<i style="--rc:${r.color}" class="${n >= lvCap() ? 'mx' : ''}${n >= 4 ? ' tr' : ''}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') : '';
 }
 function updAug() {
   if (!augState) return;
@@ -5245,7 +5245,7 @@ function showChaos(m) {
         c.style.setProperty('--rc', a.curse ? '#ff4d8a' : R.color);
         c.classList.add('done', a.curse ? 'bad' : 'good');
         c.querySelector('.rl').classList.remove('spin'); c.querySelector('.rl span').textContent = a.icon;
-        c.querySelector('.an').textContent = a.name + (!a.curse && m.lvs && m.lvs[ids[k]] > 1 ? ' Lv.' + m.lvs[ids[k]] : ''); c.querySelector('.ad').textContent = a.curse ? a.desc : FAUG.describe(a, (m.lvs && m.lvs[ids[k]]) || 1, augAmp());
+        c.querySelector('.an').textContent = FAUG.nameAt(a, m.lvs && m.lvs[ids[k]]) + (!a.curse && m.lvs && m.lvs[ids[k]] > 1 ? ' Lv.' + m.lvs[ids[k]] : ''); c.querySelector('.ad').textContent = a.curse ? a.desc : FAUG.describe(a, (m.lvs && m.lvs[ids[k]]) || 1, augAmp());
         c.querySelector('.tg').textContent = a.curse ? '😈 저주!' : `✨ ${R.name}`;
         if (ids[k] === me) { FX.shake = Math.max(FX.shake, a.curse ? 10 : 5); try { navigator.vibrate && navigator.vibrate(a.curse ? [60, 40, 60] : 25); } catch (e) {} }
         return;
@@ -5281,7 +5281,7 @@ function augCard(id, lv = 1) {
   const a = FAUG.byId[id]; if (!a) return '';
   const R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0];
   const lvTag = a.curse ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : ''}</em>`;
-  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${a.icon}</div><div><b>${esc(a.name)}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
+  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${a.icon}</div><div><b>${esc(FAUG.nameAt(a, lv))}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
 }
 function renderAugPop() {
   const box = $('augp'), p = st && st.players && me >= 0 ? st.players[me] : null;
@@ -5290,7 +5290,7 @@ function renderAugPop() {
   const chaos = st.mode === 'chaos' && st.chaosLeft != null ? ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스 증강!' : st.chaosLeft + '턴 뒤 카오스 증강'}` : '';
   const mine = augGroups(p.aug).map(([id, n]) => augCard(id, n)).join('');
   const others = st.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.on && i !== me).map(({ q, i }) =>
-    `<div class="op" style="--pc:${pc(i)}"><span class="dt"></span><b>${esc(q.name)}</b> <small style="color:#8e9bc4">${esc(TN[q.tank] || '')}</small>${augGroups(q.aug).map(([id, n]) => { const a = FAUG.byId[id], R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0]; return `<i style="--rc:${a.curse ? '#ff4d8a' : R.color}" title="${esc(a.name + (a.curse ? '' : ' Lv.' + n) + ' · ' + (a.curse ? a.desc : FAUG.describe(id, n, augAmp())))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') || '<small style="color:#5a6aa0">증강 없음</small>'}</div>`).join('');
+    `<div class="op" style="--pc:${pc(i)}"><span class="dt"></span><b>${esc(q.name)}</b> <small style="color:#8e9bc4">${esc(TN[q.tank] || '')}</small>${augGroups(q.aug).map(([id, n]) => { const a = FAUG.byId[id], R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0]; return `<i style="--rc:${a.curse ? '#ff4d8a' : R.color}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n) + ' · ' + (a.curse ? a.desc : FAUG.describe(id, n, augAmp())))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') || '<small style="color:#5a6aa0">증강 없음</small>'}</div>`).join('');
   box.innerHTML = `<div class="tp"><button class="x" aria-label="닫기">✕</button><h4>🎒 내 증강</h4><div class="sub">${esc(tn)}${extra}${chaos}</div>
     <div class="me"><canvas width="96" height="60" data-k="${p.tank}" data-c="${pc(me)}"></canvas><div><b>${esc(p.name)}</b><small>${esc(tn)} · 증강 ${(p.aug || []).length}개</small></div></div>
     ${mine ? `<div class="grid">${mine}</div>` : '<div class="none">아직 고른 증강이 없어요</div>'}
