@@ -306,6 +306,7 @@ function intercepts(g, shooter, shells) {   // 발사 직후 비행 경로가 �
 }
 const VAMP_RATE = .5;                // 흡혈탄: 입힌 피해 대비 회복 비율
 const CLUSTER_N = 8;               // 집속탄 한 번에 나가는 소탄 수
+const FUSE_ANI_MS = 5900;
 const ORDER_GO = 3600, ORDER_MS = 15000, THEME_INTRO_MS = 4600, BOSS_INTRO_MS = 4500;   // BOSS_INTRO_MS: 보스 스테이지 경고 인트로
    // THEME_INTRO_MS: 어드벤처 새 챕터의 테마 인트로 (화면과 같은 길이)   // 순서 정하기: 시작 연출(로딩+등장) 시간 / 조준·발사 제한시간
 const TUT_MS = 90000;   // 튜토리얼 방: 순서 정하기 · 증강 고르기 제한시간 (천천히 읽어도 돼요)
@@ -462,7 +463,19 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   const nFoe = x => g.players.reduce((c, q, k) => c + (q.on && q.hp > 0 && k !== x ? 1 : 0), 0);   // 🌊 웨이브 전용 증강: 살아있는 적(= 나 말고 살아있는 탱크) 수
   const cd = a && a.crowdDmg ? 1 + a.crowdDmg * nFoe(from) : 1, ct = b.crowdTaken ? Math.max(.4, 1 - b.crowdTaken * nFoe(to)) : 1;
   const P0 = g.players[from], P1 = g.players[to], bs = (P1.boss && a && a.bossDmg ? a.bossDmg : 1) * (P0 && P0.boss && b.bossTaken ? b.bossTaken : 1), at = a && a.attr ? 1 + a.attr * Math.min(10, (P0.shotN || 1) - 1) : 1;   // ⏳ 장기전: 보스 상대 피해 · 지구전 누적
-  let d = Math.round(amt * mul * pf * pd * cd * bs * at * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
+  const foe = P0 && P1 && from !== to && !isAlly(g, from, to), AF = g._sim ? null : g.afx;   // ⚔️ 전투 특성 증강은 적끼리만 · AF: 화면에 띄울 문구 (치명타 · 회피 · 반사 · 흡혈)
+  let tr = 1;
+  if (foe && a && amt > 0) {
+    if (a.exec > 1 && P1.hp <= P1.maxHp * .3) tr *= a.exec;   // 🪓 처형인
+    if (a.first > 1 && P1.hp >= P1.maxHp) tr *= a.first;   // 🎖️ 선제 타격
+    if (a.rage) tr *= 1 + a.rage * Math.floor(Math.max(0, 1 - P0.hp / P0.maxHp) * 10);   // 💢 분노
+    const dx = Math.abs((P0.x || 0) - (P1.x || 0));
+    if (a.far) tr *= 1 + a.far * Math.max(0, Math.min(1, (dx - 300) / 1200));   // 🔭 장거리 포격: 300px 부터 늘어 1500px 에서 최대
+    if (a.close) tr *= 1 + a.close * Math.max(0, Math.min(1, (900 - dx) / 600));   // 🥊 근접 포격: 900px 안쪽부터 늘어 300px 에서 최대
+    if (a.crit) { if (g._sim) tr *= 1 + a.crit * (a.critX - 1); else if (Math.random() < a.crit) { tr *= a.critX; AF && AF.push({ i: to, txt: '💥 치명타!', c: '#ffd34d' }); } }   // 🍀 치명타 (봇 계산은 기대값)
+  }
+  if (foe && b.dodge && amt > 0) { if (g._sim) tr *= 1 - b.dodge; else if (Math.random() < b.dodge) { AF && AF.push({ i: to, txt: '💨 회피!', c: '#9fe8ff' }); return 0; } }   // 💨 회피 기동
+  let d = Math.round(amt * mul * pf * pd * cd * bs * at * tr * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
   if (P1 && P1.boss && P0 && !P0.boss && d > 0) {   // 🛡️ 보스 보호막: 한 발(한 번 쏠 때 맞힌 모든 피해 합계)이 최대 체력의 BOSS_CAP 을 넘으면 넘친 만큼은 BOSS_OVER 만 들어가요 → 한 방에 녹지 않아요
     const cap = P1.maxHp * BOSS_CAP, f = x => (x <= cap ? x : x <= cap * 3 ? cap + (x - cap) * BOSS_OVER : cap * (1 + 2 * BOSS_OVER) + (x - cap * 3) * BOSS_OVER2), acc = g._sim ? 0 : ((g.bossAcc || (g.bossAcc = {}))[to] || 0);
     const nd = Math.round(f(acc + d) - f(acc)); if (!g._sim) g.bossAcc[to] = acc + d; d = Math.max(1, nd);
@@ -473,6 +486,12 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
     if (P1.ghost) d = Math.max(1, Math.round(d * .5));   // 👻 유령화: 받는 피해 절반
     if (P1.boss.ab === 'sakura' && !g._sim) P0._refl = (P0._refl || 0) + d * .15;   // ⚔️ 반격의 자세: 나를 때린 피해의 15%를 다음 보스 차례에 되돌려요
     if (P1.shield > 0 && !g._sim) { const a2 = Math.min(P1.shield, d); P1.shield -= a2; d -= a2; }   // 🤖 드론 보호막이 먼저 막아요
+  }
+  if (foe && d > 0 && !g._sim) {
+    if (P1.gsh > 0) { const a2 = Math.min(P1.gsh, d); P1.gsh -= a2; d -= a2; AF && AF.push({ i: to, txt: `🔰 -${a2} 흡수`, c: '#7fd8ff' }); }   // 🔰 에너지 보호막이 먼저 막아요
+    const hit = Math.min(d, Math.max(0, P1.hp));
+    if (b.thornsR && hit > 0 && P0.hp > 1) { const t2 = Math.min(P0.hp - 1, Math.max(1, Math.round(hit * b.thornsR))); P0.hp -= t2; AF && AF.push({ i: from, txt: `🦔 반사 -${t2}`, c: '#ff9f6b' }); }   // 🦔 가시 장갑 (반사로는 쓰러지지 않아요)
+    if (a && a.leech && hit > 0 && P0.hp > 0 && P0.hp < P0.maxHp) { const h = Math.min(P0.maxHp - P0.hp, Math.max(1, Math.round(hit * a.leech))); P0.hp += h; AF && AF.push({ i: from, txt: `🩸 +${h}`, c: '#7dffb5' }); }   // 🩸 생명 착취
   }
   if (P0 && P0.boss && P0.boss.ab === 'abyss' && P1 && !P1.boss && d > 0 && !g._sim) P0.voidAcc = (P0.voidAcc || 0) + d;   // 🕳️ 공허 흡수: 준 피해를 모아 두었다가 다음 차례에 절반 회복
   return g.mode === 'zero' && amt > 0 ? Math.max(1, d) : d;   // 제로 포인트: 조금이라도 맞으면 1 이상 (= 즉사)
@@ -1755,6 +1774,7 @@ function advance(r, from) {   // 다음 차례로 넘겨요
   g.pools = (g.pools || []).map(q => ({ ...q, left: q.left - 1 })).filter(q => q.left > 0);   // 🌊 해일이 남긴 웅덩이도 몇 차례 뒤에 말라요
   g.water = (g.water || []).map(q => ({ ...q, left: q.left - 1 })).filter(q => q.left > 0);   // 물 범위도 몇 차례 뒤에 마르고 사라져요
   g.healFx = [];   // ⏳ 장기전: 나노 수리(내 차례 시작) · 불굴(위기 때 한 번)
+  if (tp.hp > 0 && tp.mods.guard) { tp.gsh = tp.mods.guard; g.healFx.push({ i: g.turn, d: tp.mods.guard, hp: tp.hp, why: '🔰 보호막' }); }   // 🔰 에너지 보호막: 내 차례마다 새로 (쌓이지 않음)
   if (tp.hp > 0 && tp.mods.regen && tp.hp < tp.maxHp) { const d = Math.min(tp.maxHp - tp.hp, tp.mods.regen); tp.hp += d; g.healFx.push({ i: g.turn, d, hp: tp.hp, why: '🔧' }); }
   g.players.forEach((q, k) => { if (q.on && q.hp > 0 && q.mods.lastStand && !q.lsUsed && q.hp < q.maxHp * .3) { q.lsUsed = true; const d = Math.min(q.maxHp - q.hp, q.mods.lastStand); q.hp += d; g.healFx.push({ i: k, d, hp: q.hp, why: '❤️‍🔥 최후의 저항' }); } });
   g.bossFx = []; if (g.adv && tp.boss && tp.hp > 0) bossAbility(r, g, tp);   // 👑 보스 특수 능력 (보스 차례가 시작될 때)
@@ -2563,15 +2583,17 @@ function doFire(r, i, angle, power, useSup, auto) {
   if (pm.shaky) pw = Math.min(100, Math.max(10, pw * (1 + (Math.random() * 2 - 1) * SHAKY)));   // 저주 '떨리는 손'
   if (g.players[i].dbl) { g.players[i].dbl = false; g.players[i].dblLive = true; }   // 피해 2배 사용: 이번 발사에만 적용돼요
   const BP = g.players[i], SG = !sup && BP.boss && BP.boss.sig && BOSS_SIG[BP.boss.sig];
+  g.afx = [];   // ⚔️ 이번 발사에서 생긴 치명타 · 회피 · 반사 · 흡혈 문구
   if (SG) {   // 💥 보스 필살탄: 피해 배율을 잠깐 올려 쏘고 · 맞은 적에게 보스마다 다른 효과
     const hp0 = g.players.map(q => q.hp), dm = BP.mods.dmg; BP.mods.dmg = dm * SG[3];
     let msg; try { msg = fire(r, i, ang, pw); } finally { BP.mods.dmg = dm; }
     const hits = g.players.map((q, k) => (k !== i && !q.boss && q.on && hp0[k] > q.hp ? [k, hp0[k] - q.hp] : null)).filter(Boolean);
     msg.bsig = { k: BP.boss.sig, name: SG[1], icon: SG[2], col: BP.boss.col, fx: hits.length ? bossSigHit(g, i, hits) : [], hp: g.players.map(q => q.hp), sh: BP.shield || 0 };
     if (msg.state && msg.state.players) msg.state.players.forEach((p, k) => { const q = g.players[k]; p.hp = q.hp; p.sh = q.shield || 0; p.frz = q.frz || 0; p.th = q.thorn && q.hp > 0 ? q.thorn.left : 0; });   // 착탄 뒤 적용될 상태에도 효과 반영
-    BP.boss.sig = null; toRoom(r, msg); return true;
+    BP.boss.sig = null; if (g.afx.length) msg.afx = g.afx; g.afx = null; toRoom(r, msg); return true;
   }
-  toRoom(r, sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw));
+  const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); if (msg && g.afx && g.afx.length) msg.afx = g.afx; g.afx = null;
+  toRoom(r, msg);
   return true;
 }
 function orderFire(r, i, angle, power) {   // 순서 정하기 조준 확정
@@ -2811,7 +2833,7 @@ function advSwap(r, i, k, fz) {
     C.fuse = [...(C.fuse || []), k];
     if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k, fz: true });
     const nx = advSpec(r, W.n + 1);
-    return setTimeout(() => (nx.kind === 'reward' ? advReward(r, g) : waveNext(r, g)), 900);
+    return setTimeout(() => (nx.kind === 'reward' ? advReward(r, g) : waveNext(r, g)), FUSE_ANI_MS);   // 🧬 융합 연출(약 3.3초)이 끝난 뒤 다음으로
   }
   if (k && pool.includes(k) && sl) {
     sl.tank = k; C.fuse = [];   // 탱크를 바꾸면 융합은 풀려요

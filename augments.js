@@ -49,6 +49,20 @@
     { id: 'overdrive', tank: null, rarity: 'common', icon: '⚡', name: '과부하 회로', desc: '주는 피해 ×1.1 · 이동력 ×1.2',      mods: { dmg: 1.1, fuel: 1.2 } },
     { id: 'balance',  tank: null, rarity: 'common', icon: '⚖️', name: '균형 장비',  desc: '체력 +5 · 주는 피해 ×1.05 · 받는 피해 ×0.95', mods: { hp: 5, dmg: 1.05, taken: .95 } },
     { id: 'ceramic',  tank: null, rarity: 'common', icon: '🧿', name: '세라믹 장갑', desc: '체력 +6 · 받는 피해 ×0.93',          mods: { hp: 6, taken: .93 } },
+    // ----- 공통 · 전투 특성 (치명타 · 처형 · 거리 · 흡혈 · 반사 · 회피 · 보호막) -----
+    { id: 'lucky',      tank: null, rarity: 'rare',      icon: '🍀', name: '행운의 일격',   desc: '15% 확률로 치명타 (피해 ×1.7)',                       mods: { crit: .15 }, lv: [{ crit: .12 }, { crit: .18 }, { crit: .24 }], b3: { critX: 2 } },
+    { id: 'keeneye',    tank: null, rarity: 'legendary', icon: '👁️', name: '필중의 눈',     desc: '치명타 확률 +25% · 치명타 피해 ×2.2',                 mods: { crit: .25, critX: 2.2 }, lv: [{ crit: .2, critX: 2.2 }, { crit: .26, critX: 2.4 }, { crit: .32, critX: 2.6 }], b3: { dmg: 1.05 } },
+    { id: 'execute',    tank: null, rarity: 'rare',      icon: '🪓', name: '처형인',        desc: '체력 30% 이하인 적에게 피해 ×1.35',                   mods: { exec: 1.35 }, lv: [{ exec: 1.3 }, { exec: 1.45 }, { exec: 1.6 }], b3: { crit: .08 } },
+    { id: 'firstblood', tank: null, rarity: 'common',    icon: '🎖️', name: '선제 타격',     desc: '체력이 가득 찬 적에게 피해 ×1.3',                     mods: { first: 1.3 }, lv: [{ first: 1.25 }, { first: 1.38 }, { first: 1.5 }], b3: { fuel: 1.15 } },
+    { id: 'rage',       tank: null, rarity: 'epic',      icon: '💢', name: '분노',          desc: '잃은 체력 10%마다 주는 피해 +5%',                     mods: { rage: .05 }, lv: [{ rage: .04 }, { rage: .06 }, { rage: .08 }], b3: { taken: .95 } },
+    { id: 'longshot',   tank: null, rarity: 'rare',      icon: '🔭', name: '장거리 포격',   desc: '멀리 있는 적일수록 피해 증가 (최대 +30%)',            mods: { far: .3 }, lv: [{ far: .25 }, { far: .38 }, { far: .5 }], b3: { rad: 1.1 } },
+    { id: 'brawler',    tank: null, rarity: 'rare',      icon: '🥊', name: '근접 포격',     desc: '가까이 있는 적일수록 피해 증가 (최대 +35%)',          mods: { close: .35 }, lv: [{ close: .3 }, { close: .45 }, { close: .6 }], b3: { taken: .93 } },
+    { id: 'siphon',     tank: null, rarity: 'epic',      icon: '🩸', name: '생명 착취',     desc: '적에게 준 피해의 12%만큼 체력 회복',                  mods: { leech: .12 }, lv: [{ leech: .1 }, { leech: .15 }, { leech: .2 }], b3: { hp: 15 } },
+    { id: 'spikes',     tank: null, rarity: 'rare',      icon: '🦔', name: '가시 장갑',     desc: '받은 피해의 20%를 쏜 적에게 되돌려요',                mods: { thornsR: .2 }, lv: [{ thornsR: .18 }, { thornsR: .28 }, { thornsR: .38 }], b3: { taken: .95 } },
+    { id: 'evade',      tank: null, rarity: 'rare',      icon: '💨', name: '회피 기동',     desc: '10% 확률로 피해를 완전히 피해요',                     mods: { dodge: .1 }, lv: [{ dodge: .08 }, { dodge: .12 }, { dodge: .16 }], b3: { fuel: 1.2 } },
+    { id: 'barrier',    tank: null, rarity: 'epic',      icon: '🔰', name: '에너지 보호막', desc: '내 차례가 시작될 때마다 피해 12를 막는 보호막 (쌓이지 않음)', mods: { guard: 12 }, lv: [{ guard: 10 }, { guard: 15 }, { guard: 20 }], b3: { hp: 10 } },
+    { id: 'keel',       tank: null, rarity: 'common',    icon: '🧭', name: '자이로 안정기', desc: '바람 영향 ×0.6',                                      mods: { windx: .6 }, lv: [{ windx: .65 }, { windx: .45 }, { windx: .25 }], b3: { dmg: 1.05 } },
+    { id: 'tyrant',     tank: null, rarity: 'legendary', icon: '👹', name: '전장의 폭군',   desc: '잃은 체력 10%마다 피해 +6% · 준 피해의 10% 회복',       mods: { rage: .06, leech: .1 }, lv: [{ rage: .05, leech: .08 }, { rage: .065, leech: .12 }, { rage: .08, leech: .16 }], b3: { taken: .92 } },
     // ----- 탱크 전용 -----
     { id: 'precision', tank: 'basic', rarity: 'rare', icon: '🎯', name: '정밀 조준',  desc: '기본탄 피해 ×1.3',   mods: { kindDmg: { basic: 1.3 } } },
     { id: 'overcharge', tank: 'heavy', rarity: 'rare', icon: '☄️', name: '과충전 장약', desc: '광폭탄 피해 ×1.25', mods: { kindDmg: { heavy: 1.25 } } },
@@ -412,9 +426,10 @@
   const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
   const UPGRADE_CHANCE = .4;            // 이미 가진 증강(3단계 미만)이 있을 때, 선택지 한 칸이 그 증강의 강화로 채워질 확률
   const r2 = x => Math.round(x * 100) / 100;
-  const MUL_KEYS = ['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'fireMs', 'spread', 'grav', 'hitr', 'scope', 'icptR', 'arc', 'push', 'mound', 'natTaken'];   // ×N 으로 곱해지는 효과
+  const MUL_KEYS = ['windx', 'exec', 'first', 'dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'fireMs', 'spread', 'grav', 'hitr', 'scope', 'icptR', 'arc', 'push', 'mound', 'natTaken'];   // ×N 으로 곱해지는 효과
   const DISC_KEYS = ['bounce', 'missiles', 'turns', 'tickets', 'frags'];                                                                                       // 딱 떨어지는 +N 효과
-  const MUL_MIN = { arc: .4, natTaken: .3 };          // 이보다 더 줄어들지 않는 효과 (부채꼴이 너무 좁아지는 것 방지)
+  const PCT_KEYS = ['crit', 'rage', 'far', 'close', 'leech', 'thornsR', 'dodge'];   // 확률·%p 로 더해지는 효과
+  const MUL_MIN = { arc: .4, natTaken: .3, windx: .2 };          // 이보다 더 줄어들지 않는 효과 (부채꼴이 너무 좁아지는 것 방지)
   function discAt(v, L) {               // +N 효과: 1단계는 기본 그대로(큰 값만 살짝 약하게), 단계마다 최소 1씩 늘어요
     let out = 0;
     for (let l = 1; l <= L; l++) out = Math.max(l === 1 ? 1 : out + 1, Math.round(v * LV_F[l]));
@@ -429,7 +444,8 @@
       else if (k === 'dud' || k === 'fall' || k === 'poolDud') o[k] = v === 0 && k !== 'fall' ? 0 : r2(Math.max(0, 1 + (v - 1) * f));   // '불발 없음(0)'은 1단계부터 그대로 0        // 0 까지 내려갈 수 있어요 (불발 없음 · 거리 감쇠 없음)
       else if (k === 'hp') o[k] = Math.round(v * f);
       else if (k === 'heal') o[k] = v >= 999 ? v : Math.round(v * f);                         // 999 = 완전 회복은 그대로
-      else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken') o[k] = r2(v * f);
+      else if (k === 'drain' || k === 'icptP' || k === 'crowdDmg' || k === 'crowdTaken' || PCT_KEYS.includes(k)) o[k] = r2(v * f);
+      else if (k === 'guard') o[k] = Math.round(v * f);
       else if (k === 'killHeal') o[k] = Math.round(v * f);
       else if (k === 'dual') o[k] = v ? 1 + Math.min(L, 3) : 0;                                             // 듀얼: 1단계 2발 · 2단계 3발 · 3단계 4발
       else if (DISC_KEYS.includes(k)) o[k] = discAt(v, L);
@@ -562,6 +578,18 @@
     if (x.attr) out.push(`쏠 때마다 피해 +${Math.round(x.attr * 100)}% (최대 +${Math.round(x.attr * 1000)}%)`);
     if (x.lastStand) out.push(`위기 때 한 번 체력 +${x.lastStand}`);
     if (x.hp) out.push(`최대 체력 ${x.hp > 0 ? '+' : ''}${x.hp}`);
+    if (x.crit) out.push(`치명타 확률 +${Math.round(x.crit * 100)}%` + (x.critX ? '' : ' (피해 ×1.7)'));
+    if (x.critX) out.push(`치명타 피해 ×${n2(x.critX)}`);
+    if (x.exec) out.push(`체력 30% 이하인 적에게 피해 ×${n2(x.exec)}`);
+    if (x.first) out.push(`체력이 가득 찬 적에게 피해 ×${n2(x.first)}`);
+    if (x.rage) out.push(`잃은 체력 10%마다 주는 피해 +${Math.round(x.rage * 100)}%`);
+    if (x.far) out.push(`멀리 있는 적일수록 피해 증가 (최대 +${Math.round(x.far * 100)}%)`);
+    if (x.close) out.push(`가까이 있는 적일수록 피해 증가 (최대 +${Math.round(x.close * 100)}%)`);
+    if (x.leech) out.push(`준 피해의 ${Math.round(x.leech * 100)}%만큼 체력 회복`);
+    if (x.thornsR) out.push(`받은 피해의 ${Math.round(x.thornsR * 100)}%를 쏜 적에게 반사`);
+    if (x.dodge) out.push(`${Math.round(x.dodge * 100)}% 확률로 피해 회피`);
+    if (x.guard) out.push(`내 차례마다 피해 ${x.guard} 막는 보호막`);
+    if (x.windx && x.windx < 1) out.push(`바람 영향 ×${n2(x.windx)}`);
     if (x.heal) out.push(x.heal >= 999 ? '체력 즉시 완전 회복' : `체력 즉시 +${x.heal} 회복`);
     if (x.dmg) out.push(`주는 피해 ×${n2(x.dmg)}`);
     if (x.taken) out.push(`받는 피해 ×${n2(x.taken)}`);
@@ -615,7 +643,7 @@
 
   // ⚠ 시스템:오류 모드: 증강 수치가 GL_AMP 배로 폭주해요 (곱셈 능력치는 1에서 벗어난 만큼 ×GL_AMP · 덧셈 능력치는 값 ×GL_AMP)
   const GL_AMP = 6;
-  const AMP_MUL = new Set(['dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'grav', 'hitr', 'scope', 'fireMs', 'spread', 'dud', 'arc', 'fall', 'push', 'mound', 'mortarGrow', 'natTaken', 'poolDud', 'size', 'windx', 'vmul', 'icptR']);
+  const AMP_MUL = new Set(['exec', 'first', 'dmg', 'taken', 'fuel', 'shells', 'beam', 'area', 'rad', 'grav', 'hitr', 'scope', 'fireMs', 'spread', 'dud', 'arc', 'fall', 'push', 'mound', 'mortarGrow', 'natTaken', 'poolDud', 'size', 'windx', 'vmul', 'icptR']);
   const AMP_KEEP = new Set(['dual', 'split', 'charge0']);   // 개수·단계 같은 값은 그대로
   const AMP_LOW = new Set(['taken', 'dud', 'fall', 'poolDud', 'natTaken', 'size', 'windx']);   // 낮을수록 좋은 능력치
   const AMP_MIN = { taken: .25, dud: 0, fall: 0, poolDud: 0 };
@@ -651,7 +679,7 @@
   }
 
   function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { relic: [], regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { relic: [], crit: 0, critX: 1.7, exec: 1, first: 1, rage: 0, far: 0, close: 0, leech: 0, thornsR: 0, dodge: 0, guard: 0, regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     const xs = [];
     Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a, LV_EXT))), A)); });
@@ -667,12 +695,15 @@
       m.swapDmg += x.swapDmg || 0; m.swapHeal += x.swapHeal || 0; m.swapStun = m.swapStun || !!x.swapStun;   // 스왑 전용
       m.crowdDmg += x.crowdDmg || 0; m.crowdTaken += x.crowdTaken || 0; m.killHeal += x.killHeal || 0;   // 웨이브 전용
       m.natTaken *= x.natTaken || 1; m.poolDud *= x.poolDud === undefined ? 1 : x.poolDud; Object.entries(x.natKind || {}).forEach(([k, v]) => { m.natKind[k] = (m.natKind[k] || 1) * v; });   // 🌋 자연재해 전용
+      m.crit += x.crit || 0; m.critX = Math.max(m.critX, x.critX || 0); m.exec *= x.exec || 1; m.first *= x.first || 1; m.rage += x.rage || 0; m.far += x.far || 0; m.close += x.close || 0;   // ⚔️ 전투 특성
+      m.leech += x.leech || 0; m.thornsR += x.thornsR || 0; m.dodge += x.dodge || 0; m.guard += x.guard || 0;
       m.homeLock = m.homeLock || !!x.homeLock;   // 🔒 절대 추적
       if (x.relicFuse) m.relic.push(x.relicFuse);
       m.regen += x.regen || 0; m.bossDmg *= x.bossDmg || 1; m.bossTaken *= x.bossTaken || 1; m.attr += x.attr || 0; m.lastStand = Math.max(m.lastStand, x.lastStand || 0);   // ⏳ 장기전
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
+    m.crit = Math.min(.6, m.crit); m.dodge = Math.min(.4, m.dodge); m.leech = Math.min(.45, m.leech); m.thornsR = Math.min(.6, m.thornsR); m.rage = Math.min(.15, m.rage); m.far = Math.min(1, m.far); m.close = Math.min(1, m.close);   // 폭주해도 이 이상은 안 돼요
     if (A !== 1 || (extras && extras.length)) m.taken = Math.max(.3, m.taken);   // 폭주해도 무적은 안 돼요 (받는 피해 최소 ×0.3)
     return m;
   }

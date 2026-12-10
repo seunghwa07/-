@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-const cv = $('c'), ctx = cv.getContext('2d', { alpha: false }), W = FMAP.W, H = FMAP.H, K = FMAP.K, TS = FMAP.TS, Z = 1.6, TGS = 1.9, VW = 2000, VH = 1200, MPP = 10;   // VW×VH: 카메라가 비추는 월드 범위, MPP: 1m = 10px
+const cv = $('c'), ctx = cv.getContext('2d', { alpha: false }), W = FMAP.W, H = FMAP.H, K = FMAP.K, TS = FMAP.TS, Z = 1.6, TGS = 1.9, MPP = 10;   // VW×VH: 카메라가 비추는 월드 범위, MPP: 1m = 10px
+let VW = 2000, VH = 1200;   // 📐 카메라가 비추는 범위 · 화면 비율에 맞춰 바뀌어요 (넓은 화면은 옆으로 더 · 좁은 화면은 위아래로 더 보여서 검은 띠가 안 생겨요)
 const COLORS = ['#3d8bff', '#ff3b5c', '#2fe86a', '#ffb41f', '#b86bff', '#2fe0d8'];   // 네온 배경에서 잘 보이는 밝은 색
 const ICONS = [['🪖', '탱크'], ['🐸', '개구리'], ['🚀', '우주선'], ['🐱', '고양이'], ['🤖', '로봇'], ['🦖', '공룡']];
 const MAPS = FMAP.MAPS, RANDOM = FMAP.PUBLIC;   // 일반 맵 개수 = '랜덤' 번호 (그 뒤는 레이저·스나이퍼 전용 맵)
@@ -231,7 +232,7 @@ function onMsg(m) {
   else if (m.type === 'fz') { if (st) st.fz = m.fz; if (anim && anim.pending) anim.pending.fz = m.fz; fzReopen = false; ui(); }   // ⚠ 시스템:오류: 누군가 융합할 두 장을 골랐어요
   else if (m.type === 'advReward') showAdvReward(m);
   else if (m.type === 'advTank') showAdvTank(m);
-  else if (m.type === 'advSwapped') { setTimeout(() => { $('advtk').hidden = true; }, 700); }
+  else if (m.type === 'advSwapped') { if (m.fz && fuseAniPend) { const p = fuseAniPend; fuseAniPend = null; setTimeout(() => { $('advtk').hidden = true; showFuseAni(p); }, 450); } else setTimeout(() => { $('advtk').hidden = true; }, 700); }   // 🧬 융합: 두 탱크가 하나로 합쳐지는 연출
   else if (m.type === 'advPicked') { setTimeout(() => { $('advrw').hidden = true; }, 700); }
   else if (m.type === 'nature') natureFx(m);   // 🌋 자연재해
   else if (m.type === 'burn') {   // 불길 틱: 체력/불길 갱신 (애니메이션 중이면 끝난 뒤 적용될 상태에 반영)
@@ -284,6 +285,7 @@ function onMsg(m) {
     if (p) { SFX.charge(p.x, m.charge); (FX.charges = FX.charges || []).push({ i: m.by, lv: m.charge, t: 0 }); FX.floats.push({ x: p.x, y: p.y - 130, t: 0, txt: `⚡ 충전 ${m.charge}/${RAIL_MAX}`, big: m.charge >= RAIL_MAX }); }
   }
   else if (m.type === 'shot') { if (m.harm && m.res && m.res.length && st && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 150, t: 0, txt: '✨ 공명 · ' + m.res.join(' · '), big: true }); }
+    if (m.afx && m.afx.length) { const L = Math.max(30, ...(m.shells || []).map(s => (s.path || []).length)), d0 = L * 1000 / 60 / (FMAP.SHOT_SPEED || 1) + 150; m.afx.slice(0, 12).forEach((f, n) => setTimeout(() => { const q = st && st.players && st.players[f.i]; if (q) FX.floats.push({ x: q.x + (n % 2 ? 18 : -18), y: q.y - 150 - (n % 3) * 18, t: 0, txt: f.txt, big: /치명타/.test(f.txt), c: f.c }); }, d0 + n * 140)); }   // ⚔️ 치명타 · 회피 · 반사 · 흡혈 · 보호막
     if (m.tele) teleSched(m); if (m.swap) swapSched(m); if (m.cosHit) cosSched(m); aims[m.by] = m.angle; fireFx(m.by, m.angle); SFX.fire(m); if (m.esc && st && st.players && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 130, t: 0, txt: '🎲 ' + (TN[m.kind] || m.kind), big: false }); } anim = { shells: m.shells.map(s => ({ path: s.path, impact: s.impact, hit: s.hit ?? null, hd: s.hd || 0, boomed: false, gen: s.gen || 0, splits: s.splits || [], small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lz: !!s.lz, lbn: s.lbn || null, tgt: s.tgt ?? null, lock: !!s.lock, dual: !!s.dual, hk: s.k | 0, sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), i: 0, pending: m.state, el: m.el || null, lzr: m.lzr || null, by: m.by, kind: m.kind, dud: m.dud, wet: !!m.wet, carpet: m.carpet, beam: m.beam || 1, rail: m.rail || null, plasma: m.plasma || null, echo: m.echo || null, grav: m.grav || null, zone: m.zone || null, mo: m.mo || null, fz: m.fz || null, harm: !!m.harm, car: m.car || null, pay: m.pay || null, pays: m.pays || (m.pay ? [m.pay] : []), icpt: (m.icpt || []).map(e => ({ ...e, done: false })), bsig: m.bsig || null }; ui(); }
 }
 
@@ -361,18 +363,21 @@ let LITE = false;
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 const CROWN = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="currentColor" aria-label="방장" role="img"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"></path></svg>`;
+const stageWH = (w, h, rot, sc) => { const W0 = rot ? h : w, H0 = rot ? w : h; return [Math.round(Math.min(1280 * 1.4, Math.max(1280, W0 / sc))), Math.round(Math.min(720 * 1.3, Math.max(720, H0 / sc)))]; };   // 📐 로비 무대: 화면 비율에 맞춰 옆이나 아래로 넓혀서 검은 띠가 안 생겨요
 function fitHome() {   // 메인 로비 무대도 같은 방식으로 화면에 맞춰요
   const r = $('menu'); if (r.hidden) return;
   const w = innerWidth, h = innerHeight, rot = h > w, sc = rot ? Math.min(h / 1280, w / 720) : Math.min(w / 1280, h / 720);
-  const ox = (w - (rot ? 720 : 1280) * sc) / 2, oy = (h - (rot ? 1280 : 720) * sc) / 2;
-  $('home').style.transform = rot ? `translate(${ox + 720 * sc}px,${oy}px) rotate(90deg) scale(${sc})` : `translate(${ox}px,${oy}px) scale(${sc})`;
+  const [SW, SH] = stageWH(w, h, rot, sc), ox = (w - (rot ? SH : SW) * sc) / 2, oy = (h - (rot ? SW : SH) * sc) / 2;
+  $('home').style.width = SW + 'px'; $('home').style.height = SH + 'px';
+  $('home').style.transform = rot ? `translate(${ox + SH * sc}px,${oy}px) rotate(90deg) scale(${sc})` : `translate(${ox}px,${oy}px) scale(${sc})`;
 }
 function fitLobby() {   // 무대를 화면에 맞춰 키워요 (세로로 들고 있으면 가로로 눕혀요)
   fitHome();
   const r = $('room'); if (r.hidden) return;
   const w = innerWidth, h = innerHeight, rot = h > w, sc = rot ? Math.min(h / 1280, w / 720) : Math.min(w / 1280, h / 720);
-  const ox = (w - (rot ? 720 : 1280) * sc) / 2, oy = (h - (rot ? 1280 : 720) * sc) / 2;
-  $('lobby').style.transform = rot ? `translate(${ox + 720 * sc}px,${oy}px) rotate(90deg) scale(${sc})` : `translate(${ox}px,${oy}px) scale(${sc})`;
+  const [SW, SH] = stageWH(w, h, rot, sc), ox = (w - (rot ? SH : SW) * sc) / 2, oy = (h - (rot ? SW : SH) * sc) / 2;
+  $('lobby').style.width = SW + 'px'; $('lobby').style.height = SH + 'px';
+  $('lobby').style.transform = rot ? `translate(${ox + SH * sc}px,${oy}px) rotate(90deg) scale(${sc})` : `translate(${ox}px,${oy}px) scale(${sc})`;
 }
 addEventListener('resize', fitLobby); addEventListener('orientationchange', fitLobby);
 const tankSvg = (w, h, col, kind, style = '') => `<canvas class="tkc" data-k="${kind}" data-c="${col}" width="304" height="208" style="width:${w}px;height:${Math.round(w * 104 / 152)}px;${style}"></canvas>`;   // 게임 안의 탱크 그림(paintTank)을 그대로 써요
@@ -448,9 +453,9 @@ function slotCard(i, col, team) {   // 개인전(큰 카드) / 팀전(가로 카
       ${mine ? `<span style="margin-left:auto;font-size:14px;font-weight:900;color:#04061a;background:${col};padding:3px 12px;border-radius:999px">나</span>` : ''}
       ${ctl ? `<span style="margin-left:auto;display:flex;gap:6px;flex:none"><button class="bt" data-bl="${i}" title="난이도 바꾸기">난이도 ▸ ${LV[({ easy: 'normal', normal: 'hard', hard: 'expert', expert: 'insane', insane: 'impossible', impossible: 'easy' })[bl]][0]}</button><button class="bt x" data-bd="${i}" title="AI 내보내기" aria-label="AI 내보내기">✕</button></span>` : ''}
     </div>
-    <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center">${tankSvg(170, 116, TANKC[k] || col, k)}</div>
-    <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:${n && n.length > 5 ? 'wrap' : 'nowrap'}">
-      <span style="font-size:${!n || n.length <= 5 ? 26 : 22}px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;${n && n.length > 5 ? 'flex-basis:100%' : ''}">${nm}</span>
+    <div class="stk" style="position:relative;flex:1;display:flex;align-items:center;justify-content:center">${tankSvg(170, 116, TANKC[k] || col, k)}</div>
+    <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:${n && n.length > 7 ? 'wrap' : 'nowrap'}">
+      <span style="font-size:${!n || n.length <= 5 ? 26 : 22}px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;${n && n.length > 7 ? 'flex-basis:100%' : ''}">${nm}</span>
       ${ctl ? `<button data-bt="${i}" title="눌러서 탱크 바꾸기" style="cursor:pointer">${tankChip(tn + ' ▸', acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}</button>` : tankChip(tn, acc, 'padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid #3a4770;font-size:15px;font-weight:700;white-space:nowrap')}
     </div>${kickBtn(i, 0)}</div>`;
   const t = st.teams[i], can = mine || me === st.host, dense = team === 2;
@@ -824,9 +829,12 @@ function layout() {
   g.style.setProperty('--sh', h + 'px');
   g.style.setProperty('--ch', (rot ? w : h) + 'px');
   g.style.setProperty('--vh', ((rot ? w : h) / 100) + 'px'); g.style.setProperty('--vw', ((rot ? h : w) / 100) + 'px');   // 세로로 들어 돌린 화면: 게임 안 팝업들이 돌린 뒤의 가로·세로 길이를 쓰게 (예전엔 세로 화면 기준이라 탱크 고르기 창이 잘렸어요)
+  { const a = (rot ? h : w) / Math.max(1, rot ? w : h);   // 📐 화면 비율: 기본 5:3 (2000×1200) · 더 넓으면 옆으로 · 더 좁으면 위아래로 늘려요
+    if (a >= 5 / 3) { VH = 1200; VW = Math.round(1200 * Math.min(a, 2.4)); } else { VW = 2000; VH = Math.round(2000 / Math.max(a, 4 / 3)); }
+    VW = Math.min(VW, W); VH = Math.min(VH, H); }
   const fit = Math.min((rot ? h : w) / VW, (rot ? w : h) / VH);
   const raw = Math.min(2.5, Math.max(.5, Math.round(fit * (devicePixelRatio || 1) * 4) / 4)), nv = Math.min(QCAP, raw), ns = Math.min(sceneCap(), raw);
-  if (nv !== SV || cv.width !== Math.round(VW * nv)) { SV = nv; cv.width = Math.round(VW * SV); cv.height = Math.round(VH * SV); }   // 화면 캔버스 = 카메라가 비추는 범위
+  if (nv !== SV || cv.width !== Math.round(VW * nv) || cv.height !== Math.round(VH * nv)) { SV = nv; cv.width = Math.round(VW * SV); cv.height = Math.round(VH * SV); }   // 화면 캔버스 = 카메라가 비추는 범위
   if (ns !== S || sceneCv.width !== Math.round(W * ns)) {   // 월드 전체를 한 번 그려 두는 캐시 (메모리 때문에 배율 최대 1)
     S = ns; sceneCv.width = Math.round(W * S); sceneCv.height = Math.round(H * S); sceneKey = null;
   }
@@ -3779,6 +3787,12 @@ function paintFused(kinds, o, cols) {   // 🧬 융합 탱크: 뒤쪽 내 차체
   const c0 = hx(cols[0]), c1 = hx(cols[1]), mk = (k, c, tpK) => Object.assign({}, o, { col: c, lite: shade(c, .6), edge: shade(c, .35), k: TK[k], tp: TPK[tpK || k] });
   const now = o.now || 0, pul = .5 + .5 * Math.sin(now / 320);
   const ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  // 🎨 한 몸처럼 보이게: 포신·차체를 따로 그려 두었다가 '한 가족 색'으로 색감을 맞춘 뒤 화면에 얹어요 (명암·디테일은 그대로, 색상만 통일)
+  const OUT = C, tf0 = OUT.getTransform(), Sx = Math.max(.2, Math.hypot(tf0.a, tf0.b)), R0 = 78, SZ = Math.min(1600, Math.ceil(2 * R0 * Sx));
+  const PF = paintFused.cv || (paintFused.cv = [document.createElement('canvas'), document.createElement('canvas')]);
+  PF.forEach(c => { if (c.width !== SZ || c.height !== SZ) { c.width = SZ; c.height = SZ; } });
+  const gO = PF[0].getContext('2d'); gO.setTransform(1, 0, 0, 1, 0, 0); gO.globalCompositeOperation = 'source-over'; gO.globalAlpha = 1; gO.clearRect(0, 0, SZ, SZ); gO.setTransform(tf0.a, tf0.b, tf0.c, tf0.d, SZ / 2, SZ / 2);
+  C = gO;
   C.save(); C.rotate(o.tilt); C.lineJoin = 'round'; C.lineCap = 'round';
   // 포신: 뒤에 보조 포신(3중이면 세 번째 탱크 · 아니면 내 탱크) → 앞에 새 탱크의 주 포신
   const sub = f2 && BARREL[f2] ? f2 : b, subC = f2 ? hx(cols[2]) : c0;
@@ -3796,6 +3810,14 @@ function paintFused(kinds, o, cols) {   // 🧬 융합 탱크: 뒤쪽 내 차체
   BODY[b](mk(b, hullC)); BODY[f1](mk(f1, topC));   // 뒤: 두 탱크의 몸 전체 (튀어나온 장식 — 톱날·연료통·가시·안테나 — 가 함께 보여요)
   C.drawImage(cv[0], -OX, -OY, WW, HH); C.drawImage(cv[1], -OX, -OY, WW, HH);   // 앞: 내 차체 + 새 포탑이 한 몸으로
   { const k1 = TK[f2 || f1] || TK.basic; C.save(); C.globalCompositeOperation = f2 ? 'source-over' : 'lighter'; C.strokeStyle = rgba(hx(f2 ? cols[2] : k1.acc), f2 ? 1 : .55); C.shadowColor = f2 ? hx(cols[2]) : 'transparent'; C.shadowBlur = f2 ? 4 : 0; C.lineWidth = f2 ? 1.8 : 1.1; C.beginPath(); C.moveTo(-17, -12.5); C.lineTo(16, -12.5); C.stroke(); if (f2) { C.lineWidth = .9; C.beginPath(); C.moveTo(-15, -9.6); C.lineTo(14, -9.6); C.stroke(); } C.restore(); }   // 차체 옆줄: 새 탱크 포인트 색
+  C.restore(); C.restore();   // (차체 · 포신 그리기 끝)
+  C = OUT;
+  { const famC = mixHex(c0, c1, .3), t = PF[1].getContext('2d');
+    t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, SZ, SZ); t.drawImage(PF[0], 0, 0);
+    t.globalCompositeOperation = 'color'; t.fillStyle = famC; t.fillRect(0, 0, SZ, SZ);   // 색상·채도는 가족 색으로 · 밝기는 원래 그림 그대로
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(PF[0], 0, 0); t.globalCompositeOperation = 'source-over';
+    OUT.save(); OUT.setTransform(1, 0, 0, 1, tf0.e - SZ / 2, tf0.f - SZ / 2); OUT.drawImage(PF[0], 0, 0); OUT.globalAlpha = .62; OUT.drawImage(PF[1], 0, 0); OUT.restore(); }
+  C.save(); C.rotate(o.tilt); C.save(); C.scale(o.dir, 1);
   // 융합 코어: 두 탱크의 포인트 색이 소용돌이치는 작은 구
   const k0 = TK[b] || TK.basic, k1 = TK[f1] || TK.basic, k2 = f2 ? TK[f2] || TK.basic : null, cx = 1, cy = -16;   // 3중: 코어 빛은 세 번째 탱크 색
   C.save(); C.globalCompositeOperation = 'lighter';
@@ -4971,7 +4993,7 @@ function glAugJitter() {   // 증강 설명의 숫자가 가끔 깨진 글자로
   glAugJitter.t = setInterval(() => {
     if ($('aug').hidden || !$('aug').classList.contains('glitch')) return clearInterval(glAugJitter.t);
     if (Math.random() < .3) {   // 카드 하나가 순간 다른 증강(이름·아이콘·등급)으로 깨져 보였다가 돌아와요 (실제 선택지는 그대로)
-      const cards = [...$('acards').querySelectorAll('.acard:not(.sel):not(.gswap)')], c = cards[Math.floor(Math.random() * cards.length)];
+      const cards = [...$('acards').querySelectorAll('.nc:not(.sel):not(.gswap)')], c = cards[Math.floor(Math.random() * cards.length)];
       if (c) {
         const pool = FAUG.POOL.filter(a => !a.curse), o = pool[Math.floor(Math.random() * pool.length)], ic = c.querySelector('.ic span'), an = c.querySelector('.an'), rk = c.querySelector('.rk');
         const keep = [ic && ic.textContent, an && an.textContent, rk && rk.textContent];
@@ -4980,7 +5002,7 @@ function glAugJitter() {   // 증강 설명의 숫자가 가끔 깨진 글자로
         setTimeout(() => { if (ic) ic.textContent = keep[0]; if (an) an.textContent = keep[1]; if (rk) rk.textContent = keep[2]; c.classList.remove('gswap'); }, 110 + Math.random() * 170);
       }
     }
-    const cards = [...$('acards').querySelectorAll('.acard')]; if (!cards.length) return;
+    const cards = [...$('acards').querySelectorAll('.nc')]; if (!cards.length) return;
     const card = cards[Math.floor(Math.random() * cards.length)], roll = Math.random();
     if (roll < .22) {   // 이름이 깨진 글자로
       const an = card.querySelector('.an'); if (!an || an.dataset.o) return; an.dataset.o = an.textContent;
@@ -5001,16 +5023,49 @@ function glAugJitter() {   // 증강 설명의 숫자가 가끔 깨진 글자로
     setTimeout(() => { if (li.dataset.o) { li.innerHTML = li.dataset.o; delete li.dataset.o; li.classList.remove('gx'); } }, 90 + Math.random() * 160);
   }, 220);
 }
+// ===== 🃏 새 카드 (증강 선택 · 탱크 선택 공용): 깎인 모서리 장갑판 · 등급별 재질과 머리 장식 · 둥근 육각 문장 · 은은한 네온 =====
+const NC_ART = {
+  r0: `<svg viewBox="0 0 300 170"><g class="ln dim"><path d="M0 40H300M0 132H300"/><path d="M40 0V170M260 0V170"/></g><g class="ln mid"><path d="M150 16l52 30v60l-52 30-52-30V46z"/><path d="M150 4l62 36v72l-62 36-62-36V40z" class="dim"/></g><g class="ln dim"><path d="M18 86l10-8 10 8M18 96l10-8 10 8M262 86l10-8 10 8M262 96l10-8 10 8"/></g><g><circle class="rivet" cx="12" cy="12" r="2.5"/><circle class="rivet" cx="288" cy="12" r="2.5"/><circle class="rivet" cx="12" cy="158" r="2.5"/><circle class="rivet" cx="288" cy="158" r="2.5"/></g></svg>`,
+  r1: `<svg viewBox="0 0 300 170"><g class="ln mid"><path class="flow" d="M0 30H60L84 54H110"/><path class="flow" d="M300 30H240L216 54H190"/><path class="flow" d="M0 120H50L74 96H104"/><path class="flow" d="M300 120H250L226 96H196"/><path class="flow" d="M150 0V18"/></g><g class="ln dim"><path d="M0 70H40M300 70H260M20 0V30M280 0V30"/><circle cx="150" cy="76" r="62"/><circle cx="150" cy="76" r="54" stroke-dasharray="2 5" class="rot"/></g><g><circle class="node" cx="60" cy="30" r="2.5"/><circle class="node" cx="240" cy="30" r="2.5"/><circle class="node" cx="50" cy="120" r="2.5"/><circle class="node" cx="250" cy="120" r="2.5"/></g></svg>`,
+  r2: (id) => `<svg viewBox="0 0 300 170"><g class="ln mid"><ellipse id="${id}o1" cx="150" cy="76" rx="96" ry="26" transform="rotate(-14 150 76)"/><ellipse id="${id}o2" cx="150" cy="76" rx="74" ry="18" transform="rotate(18 150 76)" class="dim"/></g><circle class="orb" r="3"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#${id}o1"/></animateMotion></circle><circle class="orb" r="2" style="opacity:.8"><animateMotion dur="4.4s" repeatCount="indefinite" begin="-2s"><mpath href="#${id}o2"/></animateMotion></circle><g class="ln dim"><path d="M30 24l4 8 8 4-8 4-4 8-4-8-8-4 8-4z M268 128l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g></svg>`,
+  r3: () => `<svg viewBox="0 0 300 170"><circle class="ln mid pls" cx="150" cy="76" r="52"/><g class="rot"><circle class="ln mid" cx="150" cy="76" r="66"/><circle class="ln dim" cx="150" cy="76" r="60" stroke-dasharray="1 4"/>${Array.from({ length: 24 }, (_, k) => `<path class="ln ${k % 3 ? 'dim' : 'mid'}" d="M150 ${k % 3 ? 6 : 3}v${k % 3 ? 5 : 9}" transform="rotate(${k * 15} 150 76)"/>`).join('')}${Array.from({ length: 4 }, (_, k) => `<path d="M150 4l4 6-4 6-4-6z" fill="#ffd27a" transform="rotate(${k * 90 + 45} 150 76)"/>`).join('')}</g><g class="rot r"><path class="ln dim" d="M150 30L190 99H110z"/><path class="ln dim" d="M150 122L110 53H190z"/></g><g class="ln mid"><path d="M10 10h22M10 10v22M290 10h-22M290 10v22"/></g>${Array.from({ length: 9 }, () => `<circle class="emb" cx="${(70 + Math.random() * 160).toFixed(0)}" cy="${(120 + Math.random() * 40).toFixed(0)}" r="${(1 + Math.random() * 1.3).toFixed(1)}" style="--d:${(2 + Math.random() * 2).toFixed(1)}s;--dl:${(-Math.random() * 4).toFixed(1)}s"/>`).join('')}</svg>`,
+  r4: `<svg viewBox="0 0 300 170"><g class="ln mid"><path d="M150 76l-30-40-18-30M150 76l40-26 34-40M150 76l-46 20-60 8M150 76l38 34 20 60M150 76l-12 50-30 44"/></g><g class="ln dim"><path d="M120 36l-22 8M190 50l26 10M104 96l-8 22M188 110l30-6"/><circle cx="150" cy="76" r="58" stroke-dasharray="6 8" class="rot r"/></g></svg>`,
+  fuse: (id) => `<svg viewBox="0 0 300 170"><g class="ln mid"><path class="flow" d="M0 76C60 76 80 40 150 76"/><path class="flow" d="M300 76C240 76 220 112 150 76"/></g><g class="rot"><circle class="ln dim" cx="150" cy="76" r="64" stroke-dasharray="3 6"/></g><g class="rot r"><path class="ln mid" d="M150 22a54 54 0 0 1 54 54M150 130a54 54 0 0 1-54-54"/></g><circle class="ln mid pls" cx="150" cy="76" r="46"/></svg>`,
+};
+const ncArt = (r, id) => { const a = NC_ART[r] || NC_ART.r0; return typeof a === 'function' ? a(id) : a; };
+const ncHex = (col, id) => { const hp = (r, c = 50) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k - Math.PI / 2; return (c + r * Math.cos(a)).toFixed(1) + ',' + (c + r * Math.sin(a)).toFixed(1); }).join(' ');
+  return `<svg class="hx" viewBox="0 0 100 100"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".35"/></linearGradient><radialGradient id="${id}b" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="${col}" stop-opacity=".6"/><stop offset=".7" stop-color="#070a1c"/></radialGradient><linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><polygon points="${hp(44)}" fill="url(#${id}a)" stroke="url(#${id}a)" stroke-width="10" stroke-linejoin="round"/><polygon points="${hp(38)}" fill="url(#${id}b)" stroke="#070a1c" stroke-width="6" stroke-linejoin="round"/><polygon points="${hp(38)}" fill="url(#${id}c)"/></svg>`; };
+const ncRgb = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return '201,211,242'; const v = parseInt(m[1], 16); return `${v >> 16 & 255},${v >> 8 & 255},${v & 255}`; };
+function ncCmp(t, prev) {   // 강화 카드: 같은 문장의 숫자가 바뀌었으면 '이전 ▸ 새 값'으로 보여요
+  const NR = /(×?[+\-]?\d+(?:\.\d+)?(?:%p|%)?)/, sk = x => String(x).replace(/×?[+\-]?\d+(?:\.\d+)?(?:%p|%)?/g, '#');
+  const o = prev && prev.find(p => sk(p) === sk(t) && p !== t);
+  const np = String(t).split(NR), op = o ? String(o).split(NR) : null;
+  return np.map((s, k) => k % 2 ? (op && op[k] !== undefined && op[k] !== s ? `<s>${esc(op[k])}</s><strong>${esc(s)}</strong>` : `<strong>${esc(s)}</strong>`) : esc(s)).join('');
+}
+let ncN = 0;
+function ncTilt(box) {   // 🖱️ 마우스를 따라 카드가 살짝 기울고 반사광이 미끄러져요 (터치 기기는 그대로)
+  if (!matchMedia('(hover:hover)').matches) return;
+  box.querySelectorAll('.nc').forEach(c => { c.onmousemove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.setProperty('--ty', ((x - .5) * 14) + 'deg'); c.style.setProperty('--tx', ((.5 - y) * 10) + 'deg'); c.style.setProperty('--sx', (100 - x * 100) + '%'); }; c.onmouseleave = () => { c.style.removeProperty('--ty'); c.style.removeProperty('--tx'); c.style.removeProperty('--sx'); }; });
+}
 function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다시 만들지 않아서 깜빡이지 않아요)
   if (!augState) return;
   const R = FAUG.RARITY; let top = -1;
   $('acards').innerHTML = augState.offers.map((id, n) => {
     const a = FAUG.byId[id] || { icon: '❔', name: id, desc: '', tank: null }, sp = a.tank !== null, lv = a.curse ? 0 : Math.max(1, Math.min(lvCap(), (augState.lvs && augState.lvs[n]) | 0 || 1));   // lv: 이 카드를 고르면 되는 단계 (2 이상이면 강화)
     const ri = Math.max(0, R.findIndex(r => r.id === (a.rarity || 'common'))); top = Math.max(top, ri);
-    const sparks = ri >= 2 && ri <= 3 ? Array.from({ length: ri === 3 ? 8 : 4 }, () => `<u class="sp" style="--x:${(8 + Math.random() * 84).toFixed(0)}%;--s:${(2 + Math.random() * 3).toFixed(1)}px;--d:${(1.8 + Math.random() * 1.8).toFixed(1)}s;--dl:${(Math.random() * 2).toFixed(1)}s;--h:${(50 + Math.random() * 70).toFixed(0)}px"></u>`).join('') : '';
-    return `<button class="acard r${ri}${sp ? ' sp' : ''}${lv >= 2 ? ' lv' + Math.min(3, lv) : ''}${lv >= 4 ? ' tr' : ''}" data-id="${id}" style="--i:${n}">${sparks}${lv >= 2 ? '<span class="nr"></span>' : ''}<span class="ak">${n + 1}</span><span class="rk">${R[ri].name}</span><span class="ic"><span>${a.icon}</span></span><span class="an">${esc(a.name)}</span><span class="atr"><span class="at">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="at lg">⏳ 장기전</span>' : a.wave ? '<span class="at wv">🌊 웨이브</span>' : ''}${lv ? `<span class="lvt${lv > 1 ? ' up' : ''}">${lv > 1 ? '⬆ 강화 ' : ''}${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : lv >= 4 ? ' 초월' : ''}</span>` : ''}</span><ul class="ad">${String(lv ? FAUG.describe(id, lv, augAmp()) : a.desc).split(' · ').map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + augHl(t) + '</li>').join('')}</ul>${lv >= 2 && !augState.glx ? `<div class="acur">지금 Lv.${lv - 1} · ${esc(FAUG.describe(id, lv - 1, augAmp()))}</div>` : ''}${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}<em class="pk">✔ 선택!</em></button>`;
+    const rk = a.curse ? 'r4' : 'r' + Math.min(3, ri), col = (R[ri] || R[0]).color, cap = lvCap(), uid = 'nc' + (++ncN);
+    const prev = lv >= 2 && !augState.glx ? String(FAUG.describe(id, lv - 1, augAmp())).split(' · ') : null;
+    const lines = String(lv ? FAUG.describe(id, lv, augAmp()) : a.desc).split(' · ');
+    const gems = lv ? `<span class="lv"><em>LV</em>${Array.from({ length: cap }, (_, k) => `<b class="${k < lv - 1 ? 'on' : k === lv - 1 ? 'nw' : ''}${k >= 3 ? ' x' : ''}"></b>`).join('')}</span>` : '';
+    const lvc = lv >= 5 ? ' l5' : lv >= 4 ? ' l4' : lv >= 3 ? ' l3' : lv >= 2 ? ' l2' : '';
+    return `<button class="nc ${rk}${sp ? ' sp' : ''}${lvc}" data-id="${id}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}"><div class="bd"><div class="in">
+      <div class="art">${ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${R[ri].name}</span><span class="key ak">${n + 1}</span>
+      <div class="top"><div class="em">${ncHex(col, uid)}<span class="ic"><span>${a.icon}</span></span></div><div class="meta"><span class="nm an">${esc(a.name)}</span>
+      <span class="tag"><span class="tg">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
+      <ul class="fx ad">${lines.map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + ncCmp(t, prev) + '</li>').join('')}</ul>${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}
+      <span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
   }).join('');
-  $('acards').querySelectorAll('.acard').forEach(b => {
+  $('acards').querySelectorAll('.nc').forEach(b => {
     const subs = FAUG.SUBS[b.dataset.id];
     if (subs) {   // 🔮 원소 각인: 카드 안의 원소 칩을 눌러 골라요 (카드만 두 번 누르면 무작위)
       const ul = b.querySelector('.ad'); if (ul) ul.outerHTML = `<div class="elp"><div class="elh">원소를 골라요</div><div class="elc">${subs.map(k => { const s2 = FAUG.byId[k]; return `<span class="elb" role="button" data-sub="${k}" title="${esc(s2.desc)}"><i>${s2.icon}</i><b>${esc(s2.name.split('· ')[1] || s2.name)}</b></span>`; }).join('')}</div><div class="eld"></div></div>`;
@@ -5018,6 +5073,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
       b.onclick = () => { if (b.dataset.ask) return pickAug(b.dataset.id); b.dataset.ask = '1'; b.classList.add('elask'); const d = b.querySelector('.eld'); if (d) d.textContent = '원소를 눌러 골라요 (카드를 한 번 더 누르면 무작위)'; };
     } else b.onclick = () => pickAug(b.dataset.id);
   });
+  $('acards').classList.add('ncs'); $('acards').classList.toggle('n4', augState.offers.length === 4); ncTilt($('acards'));
   const g = $('aglow'); g.dataset.r = Math.max(0, top); g.style.setProperty('--gc', top >= 0 ? R[top].color : '#7c9bff'); g.style.opacity = top >= 0 ? '' : '.5';
   markAug(); updAug(); augExtra();
 }
@@ -5041,7 +5097,7 @@ function rerollAug() { if (!augState || augState.picked || !(augState.rr > 0) ||
 function markAug() {   // 고른 카드는 커지고, 나머지는 흐려져요
   const d = augState && augState.draft;
   if (d) {   // 드래프트: 가져간 카드는 가져간 사람 이름표가 붙어요 (내가 가져간 카드는 커지고, 상대가 가져간 카드는 흐려져요)
-    $('acards').querySelectorAll('.acard').forEach(b => {
+    $('acards').querySelectorAll('.nc').forEach(b => {
       const by = d.taken[b.dataset.id], has = by !== undefined;
       b.classList.toggle('sel', has && by === me); b.classList.toggle('off', has && by !== me);
       let t = b.querySelector('.tkb');
@@ -5050,7 +5106,7 @@ function markAug() {   // 고른 카드는 커지고, 나머지는 흐려져요
     });
     return;
   }
-  $('acards').querySelectorAll('.acard').forEach(b => { const sel = augState && augState.picked === b.dataset.id; b.classList.toggle('sel', !!sel); b.classList.toggle('off', !!(augState && augState.picked && !sel)); });
+  $('acards').querySelectorAll('.nc').forEach(b => { const sel = augState && augState.picked === b.dataset.id; b.classList.toggle('sel', !!sel); b.classList.toggle('off', !!(augState && augState.picked && !sel)); });
 }
 function renderOwn() {   // 지금까지 모은 내 증강
   const box = $('aown'), p = st && st.players && me >= 0 ? st.players[me] : null, R = FAUG.RARITY;
@@ -5085,7 +5141,7 @@ function pickAug(id, sub) {
     try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
     return;
   }
-  augState.picked = id; if (me >= 0) augGot.add(me); sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id }); if (sub) { const cb = document.querySelector(`#acards .acard[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
+  augState.picked = id; if (me >= 0) augGot.add(me); sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id }); if (sub) { const cb = document.querySelector(`#acards .nc[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
   const a = FAUG.byId[id]; try { navigator.vibrate && navigator.vibrate(a && a.rarity === 'legendary' ? [30, 40, 70] : 20); } catch (e) {}
 }
 addEventListener('keydown', e => {   // 숫자 키로 증강 선택
@@ -6484,18 +6540,65 @@ function showAdvTank(m) {   // 👑 보스 처치 보상: 홀수 챕터 = 🧬 �
   const FB = m.fboss, fromBoss = fz && FB && m.fpool.some(k => FB.pn && FB.pn[k]);
   box.querySelector('.ars').innerHTML = fz ? (fromBoss ? `<span class="fbt" style="--bc:${FB.col}">${FB.icon} ${esc(FB.name)}이(가) 쏜 탄의 힘을 흡수해요</span><br>` : '') + `지금 탱크 <b>${now.map(N).join(' + ')}</b>에 ${fromBoss ? '보스가 쏜 탄 중 하나를' : '새 탱크를 하나'} 융합해요 · 탱크·증강은 그대로, 쏠 때마다 두 탱크의 특성이 함께`
     : (m.fell === 'max' ? '이미 3중 융합이라 이번엔 교체 턴이에요 · ' : m.fell === 'no' ? `${N(m.cur)}은(는) 융합할 수 없어서 이번엔 교체 턴이에요 · ` : '') + (m.lost || fu.length ? `바꾸면 ${m.lost ? `전용 증강 <b>${m.lost}개</b>는 공통 증강으로` : ''}${m.lost && fu.length ? ' · ' : ''}${fu.length ? '융합은 풀려요' : ''}` : '다음 챕터에서 쓸 탱크를 골라요');
-  const card = (k, kind, n) => {
-    const keep = kind === 'keep', col = keep ? '#9fb3d9' : kind === 'fuse' ? '#f472b6' : '#5eead4';
+  const card = (k, kind, n) => {   // 🃏 증강 카드와 같은 디자인: 그대로 = 강철 · 융합 = 분홍 성운 · 교체 = 청록 회로
+    const keep = kind === 'keep', col = keep ? '#9fb3d9' : kind === 'fuse' ? '#f472b6' : '#5eead4', cls = keep ? 'r0' : kind === 'fuse' ? 'fu' : 'sw', uid = 'nc' + (++ncN);
     const look = kind === 'fuse' ? [...now, k].slice(0, 1).concat([...fu, k].slice(-2)).join('+') : keep && fu.length ? now.join('+') : k;   // 융합 미리보기: 내 차체 + 새 탱크 앞쪽·포신
     const name = kind === 'fuse' ? `${now.map(N).join(' + ')} <u>+ ${N(k)}</u>` : keep && fu.length ? now.map(N).join(' + ') : N(k);
     const hi = kind === 'fuse' ? harmInfo([...now, k]) : null;
-    const desc = kind === 'fuse' ? `<span class="hmn">「${esc(hi.name)}」</span>${hi.res.map(([n, e]) => `<span class="hmr">✨ 공명 · ${esc(n)}: ${esc(e)}</span>`).join('')}${hi.lines.map(l => '· ' + esc(l)).join('<br>')}` : keep ? (fz ? '이번엔 융합하지 않아요' : '지금 탱크로 계속 싸워요') : esc(TD[k] || '');
-    return `<button class="rwc tkw ${kind}" style="--rc:${col};--i:${n}" data-k="${keep ? '' : k}" data-f="${kind === 'fuse' ? 1 : ''}"><span class="rk">${keep ? '✔ 그대로' : kind === 'fuse' ? '🧬 융합' : '🔁 교체'}</span>${kind === 'fuse' && m.fboss && m.fboss.pn && m.fboss.pn[k] ? `<span class="fbp" style="--bc:${m.fboss.col}">${m.fboss.icon} ${esc(m.fboss.pn[k])}</span>` : ''}${tankSvg(130, 0, TANKC[String(look).split('+')[0]] || pc(me), look)}<b>${name}</b><small>${desc}</small></button>`;
+    const lines = kind === 'fuse' ? [`<li class="hmn">「${esc(hi.name)}」</li>`, ...hi.res.map(([n2, e]) => `<li class="b3">✨ 공명 · ${esc(n2)}: ${esc(e)}</li>`), ...hi.lines.map(l => `<li>${esc(l)}</li>`)] : [`<li>${keep ? (fz ? '이번엔 융합하지 않아요' : '지금 탱크로 계속 싸워요') : esc(TD[k] || '')}</li>`];
+    const pn = kind === 'fuse' && m.fboss && m.fboss.pn && m.fboss.pn[k] ? `<span class="tg fbp" style="--bc:${m.fboss.col}">${m.fboss.icon} ${esc(m.fboss.pn[k])}</span>` : '';
+    return `<button class="nc tkc ${cls}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}" data-k="${keep ? '' : k}" data-f="${kind === 'fuse' ? 1 : ''}" data-look="${esc(look)}"><div class="bd"><div class="in">
+      <div class="art">${ncArt(kind === 'fuse' ? 'fuse' : keep ? 'r0' : 'r1', uid)}</div><span class="rb rk">${keep ? '✔ 그대로' : kind === 'fuse' ? '🧬 융합' : '🔁 교체'}</span><span class="key">${n + 1}</span>
+      <div class="top"><div class="tkv">${tankSvg(150, 0, TANKC[String(look).split('+')[0]] || pc(me), look)}</div><div class="meta"><span class="nm">${name}</span><span class="tag">${pn}</span></div></div>
+      <ul class="fx">${lines.join('')}</ul><span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
   };
-  box.querySelector('.arcs').innerHTML = `<div class="tkr">${card(m.cur, 'keep', 0)}${(fz ? m.fpool : m.pool).map((k, n) => card(k, fz ? 'fuse' : 'swap', n + 1)).join('')}</div>`;
-  drawTanks(box);
-  box.querySelectorAll('.rwc').forEach(b => b.onclick = () => { if (box.dataset.picked) return; box.dataset.picked = '1'; b.classList.add('on'); box.querySelectorAll('.rwc').forEach(x => { if (x !== b) x.classList.add('dim'); }); SFX.stamp && SFX.stamp(); sendMsg({ type: 'advSwap', k: b.dataset.k || null, fz: !!b.dataset.f }); });
+  const opts = [m.cur, ...(fz ? m.fpool : m.pool)];
+  box.querySelector('.arcs').innerHTML = `<div class="tkr ncs${opts.length === 4 ? ' n4' : ''}">${card(m.cur, 'keep', 0)}${(fz ? m.fpool : m.pool).map((k, n) => card(k, fz ? 'fuse' : 'swap', n + 1)).join('')}</div>`;
+  drawTanks(box); ncTilt(box);
+  box.querySelectorAll('.nc').forEach(b => b.onclick = () => { if (box.dataset.picked) return; box.dataset.picked = '1'; b.classList.add('sel'); box.querySelectorAll('.nc').forEach(x => { if (x !== b) x.classList.add('off'); }); SFX.stamp && SFX.stamp();
+    if (b.dataset.f && b.dataset.k) fuseAniPend = { from: now.join('+'), add: b.dataset.k, look: b.dataset.look, hi: harmInfo([...now, b.dataset.k]), col: TANKC[now[0]] || pc(me), names: [now.map(N).join(' + '), N(b.dataset.k)] };
+    sendMsg({ type: 'advSwap', k: b.dataset.k || null, fz: !!b.dataset.f }); });
   SFX.card && SFX.card(4);
+}
+// ----- 🧬 탱크 융합 연출 (약 5초): 홀로그램 받침대 위 두 탱크 → 빛 입자 강이 가운데로 흘러 핵이 충전 · 번개가 튀고 → 두 탱크가 입자로 풀려 빨려 들어 핵 붕괴 · 충격파 → 거대한 문장 고리가 펼쳐지고 빛기둥 속에서 융합 탱크가 형상화 -----
+let fuseAniPend = null, fuseAniT = [], fuseArcT = null;
+function showFuseAni(p) {
+  let v = $('fuseani'); if (!v) { v = document.createElement('div'); v.id = 'fuseani'; ($('game') || document.body).appendChild(v); }
+  fuseAniT.forEach(clearTimeout); fuseAniT = []; clearInterval(fuseArcT);
+  const cA = p.col || '#7fe3ff', cB = TANKC[p.add] || '#f472b6', R = Math.random;
+  const PA = ['M190 205 C 300 110, 420 140, 500 200', 'M190 215 C 310 300, 420 270, 500 200', 'M190 210 C 330 200, 430 180, 500 200'], PB = PA.map(d => d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (m, x, y) => `${1000 - x} ${y}`));
+  const stream = (paths, col) => paths.map((d, j) => `<path id="fpth${j}${col === cA ? 'a' : 'b'}" d="${d}" class="fa-tr"/>` + Array.from({ length: 22 }, (_, k) => `<ellipse rx="${(3 + R() * 5).toFixed(1)}" ry="${(.8 + R() * .9).toFixed(1)}" fill="${k % 4 ? col : '#fff'}" class="fa-pt" opacity="${(.55 + R() * .45).toFixed(2)}"><animateMotion dur="${(1 + R() * .5).toFixed(2)}s" begin="-${(k * .09 + R() * .05).toFixed(2)}s" repeatCount="indefinite" rotate="auto"><mpath href="#fpth${j}${col === cA ? 'a' : 'b'}"/></animateMotion></ellipse>`).join('')).join('');
+  const sig = `<svg viewBox="-100 -100 200 200"><circle r="96" class="s1" pathLength="100"/><circle r="90" class="s2"/><circle r="70" class="s3" pathLength="100"/><circle r="56" class="s7" pathLength="100"/>${Array.from({ length: 36 }, (_, k) => `<path d="M0 -96v${k % 3 ? 4 : 9}" transform="rotate(${k * 10})" class="s4"/>`).join('')}${Array.from({ length: 6 }, (_, k) => `<path d="M0 -84l3 5-3 5-3-5z" transform="rotate(${k * 60 + 30})" class="s5"/>`).join('')}<path d="M0 -70L60.6 35H-60.6z" class="s6"/><path d="M0 70L-60.6 -35H60.6z" class="s6"/></svg>`;
+  const dust = Array.from({ length: 22 }, () => `<i style="--x:${(R() * 100).toFixed(0)}%;--y:${(R() * 100).toFixed(0)}%;--d:${(3 + R() * 3).toFixed(1)}s;--dl:${(-R() * 4).toFixed(1)}s"></i>`).join('');
+  const rise = Array.from({ length: 16 }, () => `<i style="--x:${(30 + R() * 40).toFixed(0)}%;--d:${(1.6 + R() * 1.6).toFixed(1)}s;--dl:${(-R() * 2).toFixed(1)}s;--s:${(1.5 + R() * 2).toFixed(1)}px"></i>`).join('');
+  v.style.setProperty('--ca', cA); v.style.setProperty('--cb', cB);
+  v.innerHTML = `<div class="fa-bg"></div><div class="fa-dust">${dust}</div><div class="fa-lb t"></div><div class="fa-lb b"></div>
+    <div class="fa-hd"><i></i><span>FUSION PROTOCOL</span><i></i></div>
+    <div class="fa-cam"><div class="fa-stage">
+      <div class="fa-pulse"><b></b><b></b><b></b></div>
+      <div class="fa-sig">${sig}</div>
+      <svg class="fa-flow" viewBox="0 0 1000 400" preserveAspectRatio="none"><defs><filter id="fabloom" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#fabloom)">${stream(PA, cA)}${stream(PB, cB)}</g></svg>
+      <div class="fa-t l"><div class="fa-ped"><b></b></div><div class="fa-holo">${tankSvg(210, 0, cA, p.from)}<span class="fa-scan"></span></div><div class="fa-cap"><small>BASE</small>${p.names[0]}</div></div>
+      <div class="fa-t r"><div class="fa-ped"><b></b></div><div class="fa-holo">${tankSvg(210, 0, cB, p.add)}<span class="fa-scan"></span></div><div class="fa-cap"><small>INFUSE</small>${p.names[1]}</div></div>
+      <div class="fa-core"><span class="fa-glow"></span><span class="fa-plasma"></span><b class="o1"></b><b class="o2"></b><b class="o3"></b><i></i><svg class="fa-arc" viewBox="-60 -60 120 120"><defs><filter id="faarc" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g class="ag"></g></svg></div>
+      <div class="fa-streak"></div><div class="fa-flare">${[-.42, -.22, .18, .34].map((x, k) => `<i style="--x:${x};--s:${[14, 26, 18, 10][k]}px"></i>`).join('')}</div><div class="fa-shock a"></div><div class="fa-shock b"></div><div class="fa-spark">${Array.from({ length: 24 }, (_, k) => `<i style="--a:${(k * 15 + R() * 8).toFixed(0)}deg;--l:${(60 + R() * 140).toFixed(0)}px;--c:${k % 2 ? cA : cB}"></i>`).join('')}</div>
+      <div class="fa-new"><div class="fa-beam"></div><div class="fa-plat"></div><div class="fa-rise">${rise}</div><div class="fa-mat">${tankSvg(290, 0, cA, p.look)}<span class="fa-holo2"></span><span class="fa-scan up"></span></div></div>
+    </div></div>
+    <div class="fa-grain"></div><div class="fa-name"><small class="fa-ok">FUSION COMPLETE</small><div class="fa-nmw"><b>「${esc(p.hi.name)}」</b><i class="fa-blade"></i></div><small class="fa-sub">${esc(p.names[0])}<em>×</em>${esc(p.names[1])}</small>${p.hi.res.length ? `<div class="fa-res">${p.hi.res.map(([n]) => `<span>공명 · ${esc(n)}</span>`).join('')}</div>` : ''}</div><div class="fa-flash"></div>`;
+  v.hidden = false; v.className = ''; void v.offsetWidth; v.className = 'on'; drawTanks(v);
+  const arc = () => { const s = v.querySelector('.fa-arc .ag'); if (!s) return; const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    s.innerHTML = Array.from({ length: 3 }, () => { let a = R() * 6.28, r = 16, d = 'M' + P(Math.cos(a) * r, Math.sin(a) * r), br = ''; for (let k = 0; k < 6; k++) { a += (R() - .5) * .7; r += 3 + R() * 4; const x = Math.cos(a) * r, y = Math.sin(a) * r; d += ' L' + P(x, y); if (k === 2 && R() < .7) { const b2 = a + (R() < .5 ? -.5 : .5); br = `M${P(x, y)} L${P(x + Math.cos(b2) * 8, y + Math.sin(b2) * 8)} L${P(x + Math.cos(b2 + .3) * 14, y + Math.sin(b2 + .3) * 14)}`; } } const c = R() < .5 ? cA : cB;
+      return `<path d="${d} ${br}" stroke="${c}" stroke-width="4" filter="url(#faarc)" opacity=".9"/><path d="${d} ${br}" stroke="#fff" stroke-width="1"/>`; }).join(''); };
+  const T = (f, ms) => fuseAniT.push(setTimeout(f, ms));
+  SFX.siren && SFX.siren();
+  T(() => v.classList.add('flow'), 900);
+  T(() => { v.classList.add('charge'); fuseArcT = setInterval(arc, 90); }, 1700);
+  T(() => v.classList.add('pull'), 2050);
+  T(() => { v.classList.add('boom'); clearInterval(fuseArcT); SFX.slam && SFX.slam(); }, 2550);
+  T(() => v.classList.add('rev'), 2750);
+  T(() => { v.classList.add('nm'); SFX.shine && SFX.shine(); }, 3350);
+  T(() => v.classList.add('out'), 4900);
+  T(() => { v.hidden = true; v.className = ''; v.innerHTML = ''; }, 5450);
 }
 function advLabel(n) { n = n | 0; if (n < 1) return '시작 전'; return `${Math.ceil(n / 5)}-${(n - 1) % 5 + 1}`; }
 function advSaveBest(n) { const b = Math.max(+ls.get('advBest') || 0, n | 0); ls.set('advBest', String(b)); return b; }
