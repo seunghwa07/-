@@ -7591,6 +7591,13 @@ function showBossIntro(a, done) {
   T2(() => v.classList.add('out'), 3950);
   T2(() => { thIntroT.forEach(clearTimeout); thIntroT = []; v.hidden = true; v.className = ''; done && done(); }, 4500);
 }
+function fitAdvIntro(v) {   // ✂️ 낮은 화면에서 위아래 글씨가 잘리지 않게: 로딩 바 위 공간에 맞춰 통째로 줄여요
+  const box = v.querySelector('.ag-in'), load = v.querySelector('.ag-load'); v.style.padding = ''; box.style.scale = '';
+  const h = box.offsetHeight, W = v.clientWidth, H = v.clientHeight, bottom = H - load.offsetTop + 4;
+  if ((H + h) / 2 <= H - bottom && box.offsetWidth <= W - 8) return;   // 넉넉하면 원래 모습 그대로
+  v.style.padding = `6px 0 ${bottom}px`;
+  box.style.scale = Math.min(1, (H - bottom - 6) / h, (W - 8) / box.offsetWidth);
+}
 function startAdvIntro() {
   const a = st.adv, boss = a.kind === 'boss', look = boss ? BOSS_LOOK[a.boss] || ['heavy', '#ffd36b'] : null, tht = FMAP.ADV_TH[a.th] || null, col = boss ? look[1] : tht ? tht.neon : '#7df3ff';
   let v = $('advgo'); if (!v) { v = document.createElement('div'); v.id = 'advgo'; document.body.appendChild(v); }
@@ -7610,7 +7617,7 @@ function startAdvIntro() {
     ${foeHtml}
     <div class="ag-me">❤️ ${Math.round(mine.hp || 0)} <span>·</span> 🎒 증강 ${(mine.aug || []).length}${fu ? ` <span>·</span> 🧬 ${esc(fu)}` : ''}</div>
     <div class="ag-go">${boss ? '보스 출현' : '출격'}</div></div>`;
-  v.hidden = true; void v.offsetWidth; v.hidden = false; drawTanks(v);
+  v.hidden = true; void v.offsetWidth; v.hidden = false; drawTanks(v); fitAdvIntro(v);
   advIntroKey = a.n + ':' + (st.gid || '');   // 스테이지 시작 배너는 이 화면이 대신해요
   SFX.card && SFX.card(3);
   [650, 1300].forEach((ms, k) => introT.push(setTimeout(() => { const lt = v.querySelector('.ag-load .lt'); if (lt) { lt.classList.remove('sw'); void lt.offsetWidth; lt.textContent = TXT[1][k + 1]; lt.classList.add('sw'); } }, ms)));

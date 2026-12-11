@@ -2736,9 +2736,9 @@ const BOSSES = [   // 🗺️ 테마별 보스 (챕터 순서 · 12챕터마다 
   { name: '천공의 수호상', icon: '🏛️', col: '#ffe6a0', th: 'sky',    ab: 'sky', relic: 'r_sky',       pats: [['mortar', '천공 포격'], ['laser', '빛의 창'], ['bumper', '구름 튕김'], ['heavy', '석상 낙하']] },
 ];
 const BOSS_BY = Object.fromEntries(BOSSES.map(b => [b.name, b]));
-function advBossIdx(W, c) {   // 챕터 c 의 보스 번호: 첫 바퀴는 숲의 수호자 다음부터 무작위 순서 · 12명을 다 잡으면 새로 섞어요
+function advBossIdx(W, c) {   // 챕터 c 의 보스 번호: 첫 챕터부터 무작위 순서 · 보스를 다 잡으면 새로 섞어요
   const L = Math.floor((c - 1) / BOSSES.length); W.bo = W.bo || {};
-  if (!W.bo[L]) { const a = [...Array(BOSSES.length).keys()].filter(k => L > 0 || k !== 0); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } W.bo[L] = L === 0 ? [0, ...a] : a; }
+  if (!W.bo[L]) { const a = [...Array(BOSSES.length).keys()]; for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } W.bo[L] = a; }
   return W.bo[L][(c - 1) % BOSSES.length];
 }
 function advSpec(r, n) {   // n번째 스테이지: 챕터 c · 챕터 안 번호 s · 종류 (mob / reward / boss)
@@ -2746,7 +2746,7 @@ function advSpec(r, n) {   // n번째 스테이지: 챕터 c · 챕터 안 번�
   if (W.rw[c] == null) W.rw[c] = 2 + Math.floor(Math.random() * 3);   // 2~4 스테이지 중 한 곳이 보상
   const kind = s === 5 ? 'boss' : s === W.rw[c] ? 'reward' : 'mob', bi = advBossIdx(W, c);
   const boss = kind === 'boss' ? BOSSES[bi].name : null;
-  const cth = BOSSES[bi].th, ths = [cth, cth, cth, cth];   // 🗺️ 한 챕터(1~5 스테이지)는 그 챕터 보스의 테마 하나로 · 첫 보스 뒤부터는 보스(=테마) 순서가 무작위
+  const cth = BOSSES[bi].th, ths = [cth, cth, cth, cth];   // 🗺️ 한 챕터(1~5 스테이지)는 그 챕터 보스의 테마 하나로 · 1챕터부터 보스(=테마) 순서가 무작위
   return { n, c, s, kind, rws: W.rw[c], boss, cb: BOSSES[bi].name, ths, th: cth, loop: Math.floor((c - 1) / BOSSES.length) };
 }
 function advBots(r) {

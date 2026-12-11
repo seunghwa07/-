@@ -2372,6 +2372,11 @@ body:has(#bossbar:not([hidden])) #info{top:calc(env(safe-area-inset-top,0px) + 9
 #bintro.out .bi-stage{opacity:0;transition:opacity .55s .05s}
 @media (max-height:500px),(max-width:700px){#bintro .bi-tank,#bintro .bi-halo{left:50%;top:34%}#bintro .bi-body{transform:scale(1.05)}#bintro .bi-plate{left:50%;top:auto;bottom:12vh;transform:translateX(-50%);gap:5px}#bintro .bi-nm,#bintro .bi-echo{font-size:34px}#bintro .bi-chips span{padding:0 14px}#bintro .bi-bar{height:7vh}}
 
+/* ✂️ 글씨 잘림 방지: 이름은 화면 너비에 맞춰 줄이고, 가로가 좁은 화면(태블릿 세로 등)은 탱크 위 · 이름 아래로 */
+#bintro .bi-nm,#bintro .bi-echo{font-size:min(clamp(38px,11vh,96px),7vw)}
+@media (max-width:700px),(max-aspect-ratio:5/4){#bintro .bi-tank,#bintro .bi-halo{left:50%;top:34%}#bintro .bi-plate{left:50%;top:auto;bottom:12vh;transform:translateX(-50%)}#bintro .bi-nm,#bintro .bi-echo{font-size:min(9vw,64px)}}
+@media (max-height:500px){#bintro .bi-nm,#bintro .bi-echo{font-size:min(34px,9vw)}}
+
 #bintro .bi-r3{position:absolute;left:50%;top:87%;width:106%;aspect-ratio:1;transform:translate(-50%,-50%) perspective(420px) rotateX(71deg) scale(.45);opacity:0;mix-blend-mode:screen;pointer-events:none}
 #bintro .bi-r3.bk{clip-path:inset(0 0 50% 0)}#bintro .bi-r3.fr{clip-path:inset(50% 0 0 0)}
 #bintro .bi-r3 svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.5px var(--bc)) drop-shadow(0 0 6px color-mix(in srgb,var(--bc) 60%,transparent))}
@@ -2863,3 +2868,12 @@ canvas.tkc{height:auto!important;aspect-ratio:152/104}   /* 탱크 그림이 어
 #aft #aown{justify-content:flex-start!important}#aft #abot{justify-content:flex-start!important}
 #aft #apl{flex-wrap:nowrap;flex:none;gap:4px}#aft #apl .pl{padding:1px 7px;font-size:11px;white-space:nowrap;flex-direction:row}
 @media (max-height:520px){#augp .tp{padding:10px 12px 12px;scrollbar-width:thin}#augp .me{padding:4px 8px;margin-bottom:6px}#augp .me canvas.tkc{width:64px!important}#augp .me b{font-size:13px}#augp .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}#augp .ag{padding:5px 7px}#augp .ag span{font-size:10px}}
+
+/* ✂️ 스테이지 · 테마 인트로 글씨 잘림 방지 */
+#advgo{grid-template:minmax(0,1fr)/minmax(0,1fr);box-sizing:border-box}
+#advgo .ag-t{white-space:nowrap;font-size:min(clamp(40px,10vh,92px),12vw)}
+@media (max-height:520px){#advgo .ag-t{font-size:min(clamp(30px,11vh,56px),12vw)}}
+#advgo .ag-load{left:0;right:0;margin:0 auto;transform:none}   /* 사라지는 애니메이션이 transform 을 덮어써도 가운데에 있어요 */
+@media (max-width:520px){#advgo .ag-boss{flex-direction:column;gap:6px;max-width:92vw;padding:10px 14px;text-align:center}#advgo .ag-bp{justify-content:center}}
+#thintro .ti-in{max-width:96vw;text-align:center}
+#thintro .ti-boss{width:max-content;max-width:96vw}
