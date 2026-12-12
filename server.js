@@ -30,13 +30,13 @@ app.use((req, res, next) => {
   next();
 });
 // 밖으로 내보내는 파일은 화면이 실제로 쓰는 것만 (서버 코드 · 계정 저장 파일 · package.json 등은 절대 내보내지 않아요)
-const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js', '/game.js': 'game.js', '/style.css': 'style.css',
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js', '/relicicons.js': 'relicicons.js', '/game.js': 'game.js', '/style.css': 'style.css',
   '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/icon-maskable-512.png': 'icon-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };   // 앱으로 설치(전체화면)에 필요한 파일들
 const PUBLIC_TYPES = { '/style.css': 'text/css; charset=utf-8', '/game.js': 'application/javascript; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8', '/sw.js': 'application/javascript; charset=utf-8' };
 // 글자 파일(화면 · 스크립트 · 스타일)은 시작할 때 한 번 압축해 두고(brotli / gzip), 브라우저가 지원하면 그걸 보내요: 약 1MB 가 200KB 안쪽으로 줄어서 처음 열 때와 모바일에서 훨씬 빨라요.
 // 'no-cache' + ETag: 열 때마다 "바뀌었나요?"만 물어보고, 그대로면 304(본문 없음)로 끝나요. 새로 배포하면 바로 새 버전이 돌아서 서버와 안 맞는 옛 화면이 남지 않아요.
 const zlib = require('zlib'), fsx = require('fs'), cryptoX = require('crypto'), MIN = require('./minify'), MINIFY = process.env.MINIFY !== '0';   // MINIFY=0 이면 원본 그대로 보내요 (디버깅용)
-const TEXT_FILES = new Set(['index.html', 'game.js', 'style.css', 'maps.js', 'augments.js', 'manifest.webmanifest']);
+const TEXT_FILES = new Set(['index.html', 'game.js', 'style.css', 'maps.js', 'augments.js', 'relicicons.js', 'manifest.webmanifest']);
 const packed = new Map();
 function packFile(f) {
   let p = packed.get(f); const st = fsx.statSync(path.join(__dirname, f));
@@ -2187,9 +2187,9 @@ function lockPath(g, x0, y0, x3, y3) {
 const fmFast = g => (g._fm && g._fm.fast ? EXPL_SPEED : 1), fmLight = g => (g._fm && g._fm.light ? SNIPER_G : 1);   // ⚠ 융합: 고폭 = 빠르게 멀리 · 스나이퍼 = 가볍게 곧게
 function glAmp(g) { return g && g.mode === 'glitch' ? FAUG.GL_AMP : 1; }
 function baseHpOf(g) { return g && g.mode === 'glitch' ? GL_HP : 100; }
-function fzPlan(pick) {   // pick: 2장 (오버클럭이면 3장) → 궤도 1개 + 효과 여러 개
+function fzPlan(pick, carrier = null) {   // pick: 2장 (오버클럭이면 3장) → 궤도 1개 + 효과 여러 개 // carrier: 궤도를 이 탄이 맡게 해요 (없으면 순위대로)
   const rank = k => { const f = FZ_FLY.indexOf(k); return f < 0 ? 99 : f; };
-  const ranked = pick.slice().sort((a, b) => rank(a) - rank(b) || fzDmg(b) - fzDmg(a));
+  const ranked = pick.slice().sort((a, b) => (carrier && pick.includes(carrier) ? (b === carrier) - (a === carrier) : 0) || rank(a) - rank(b) || fzDmg(b) - fzDmg(a));
   const car = ranked[0], pays = ranked.slice(1);
   const path = car === 'cluster' ? pays.find(k => FZ_PATH.includes(k)) || null : null;   // 집속 + 유도 → 유도탄 여러 발
   return { car, pays, pay: pays[0], path, fly: path || car };   // fly: AI 가 조준할 때 흉내 낼 탄
@@ -2233,13 +2233,13 @@ function fuseMsg(r, i, pick) {   // 사람이 두 장을 골랐어요
   if (fzSet(g, i, pick)) toRoom(r, { type: 'fz', fz: g.fz });
 }
 function fireFuse(r, shooter, angle, power) {
-  const g = r.game, P = g.players[shooter], f = g.fz, pl = fzPlan(f.pick), { car, pays, pay, path } = pl, fm = fzFm(g, shooter, pl), home = fm.home, has = k => pays.includes(k);   // 유도탄이 섞이면 어떤 궤도든 적을 쫓아가요
+  const g = r.game, P = g.players[shooter], f = g.fz, pl = fzPlan(f.pick, f.carrier), { car, pays, pay, path } = pl, fm = fzFm(g, shooter, pl), home = fm.home, has = k => pays.includes(k);   // 유도탄이 섞이면 어떤 궤도든 적을 쫓아가요
   f.used = true; P.fzFly = null;
   const harm = !!f.harm, res = harm ? harmRes(f.pick) : [], rb = k => res.reduce((v, x) => (x[2][k] ? (k === 'drain' ? v + x[2][k] : v * x[2][k]) : v), k === 'drain' ? 0 : 1);
   const hMul = harm ? Math.min(HARM_MUL_MAX, pays.reduce((v, k) => v * (HARM_MUL[k] || 1), 1) * rb('mul')) : 1;   // 아무리 많이 섞어도 위력은 HARM_MUL_MAX 배까지   // 🧬 조화 융합: 효과 탄이 주 폭발을 키워요
   const areaK = harm ? rb('fireArea') : 1, zoneK = harm ? rb('zone') : 1, frzN = harm ? rb('frz') : 1;
   const am0 = P.mods.area; if (areaK !== 1) P.mods.area = am0 * areaK;
-  const wet = (inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud));
+  const wet = !(car === 'homing' && P.mods.homeLock) && ((inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud)));   // 🔒 절대 추적: 융합해도 물 속에서 불발이 없어요
   const delayOf = s => Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[car] || 1) * FMAP.SHOT_SPEED)) + 300;
   let shells, dud = false, grav = null, zone = null; const wells = [], zones = [];   // 블랙홀: 여러 발이면 맞은 발마다 생겨요
   g._fm = fm;   // 효과 탄이 궤도도 바꿔요 (유도·관통·고폭·스나이퍼)
@@ -2340,7 +2340,7 @@ function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다
   if (r.game.mode === 'glitch' && r.game.fz && r.game.fz.pick && !r.game.fz.used && r.game.fz.by === shooter) return fireFuse(r, shooter, angle, power);   // ⚠ 시스템:오류: 융합탄
   { const g = r.game, P = g.players[shooter];   // 🧬 어드벤처 탱크 융합: 내 탱크 + 융합한 탱크의 특성이 한 발에 함께
     const extra = [...(P.fuse || []), ...((P.mods && P.mods.relic) || [])];   // 🧬 융합한 탱크 + 👑 보스 유물의 탄 특성
-    if (g.mode !== 'glitch' && extra.length && FUSE_OK.has(P.tank)) { const base = P.tank === 'splitter' && (P.elem | 0) % 2 ? 'burster' : P.tank; g.fz = { pick: [base, ...[...new Set(extra)].filter(k => k !== base)].slice(0, 4), by: shooter, used: false, harm: true }; try { const out = fireFuse(r, shooter, angle, power); out.tf = true; return out; } finally { g.fz = null; } } }
+    if (g.mode !== 'glitch' && extra.length && FUSE_OK.has(P.tank)) { const base = P.tank === 'splitter' && (P.elem | 0) % 2 ? 'burster' : P.tank; g.fz = { pick: [base, ...[...new Set(extra)].filter(k => k !== base)].slice(0, 4), by: shooter, used: false, harm: true, carrier: base === 'homing' ? 'homing' : null }; try { const out = fireFuse(r, shooter, angle, power); out.tf = true; return out; } finally { g.fz = null; } } }   // 🧬 유도탄 탱크는 융합해도 유도탄이 궤도를 맡아서 유도탄 증강(듀얼·사냥꾼·절대 추적·피해)이 그대로 적용돼요
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
   if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
   if (r.game.players[shooter].tank === 'phoenix') return fireKind(r, shooter, angle, power, r.game.players[shooter].revived ? 'incendiary' : 'basic');   // 피닉스: 부활 전 기본탄 → 부활 뒤 화염탄

@@ -1054,7 +1054,7 @@
   /* ---------- 🌊 웨이브 클리어: 파동 + 사선 띠 + 큰 숫자 + 다음 웨이브 게이지 ---------- */
   #wclr{position:absolute;inset:0;z-index:13;pointer-events:none;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;overflow:hidden;font-family:'Noto Sans KR',system-ui,sans-serif}
   #wclr[hidden]{display:none}
-  #wclr .wf{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(120,255,225,.85),rgba(40,200,255,.25) 40%,transparent 70%);opacity:0;animation:wcflash .7s ease-out both}
+  #wclr .wf{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(120,255,225,.85),rgba(40,200,255,.25) 40%,transparent 70%);opacity:0;animation:wcflash 1.1s ease-in-out both}
   #wclr .wb{position:absolute;left:-10%;right:-10%;top:50%;height:calc(34 * var(--vh,1vh));margin-top:calc(-17 * var(--vh,1vh));transform:skewY(-6deg) scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,rgba(0,14,34,0),rgba(0,18,40,.78) 18%,rgba(0,18,40,.78) 82%,rgba(0,14,34,0));border-top:2px solid rgba(90,255,220,.7);border-bottom:2px solid rgba(90,255,220,.7);box-shadow:0 0 30px rgba(60,230,210,.35);animation:wcband .55s .05s cubic-bezier(.2,.9,.2,1) both,wcbandout .5s 3.9s ease-in forwards}
   #wclr .wr{position:absolute;z-index:1;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:4px solid #6dffe0;box-shadow:0 0 24px #34e6c8,inset 0 0 24px #34e6c8;opacity:0;animation:wcring 1.5s var(--d) ease-out both}
   #wclr .ws{position:absolute;inset:0;z-index:1}
@@ -1090,12 +1090,12 @@
   #wclr.open .wd.b{transform:translateY(0);animation:wdopenB .5s cubic-bezier(.5,0,.75,0) forwards}
   #wclr.open .wt,#wclr.open .wr,#wclr.open .ws,#wclr.open .wsm{animation:wcout .3s ease-in forwards}
   @keyframes wdclose{to{transform:translateY(0)}}
-  @keyframes wdbump{0%{transform:translateY(0)}35%{transform:translateY(-2.2%)}100%{transform:translateY(0)}}
-  @keyframes wdbumpB{0%{transform:translateY(0)}35%{transform:translateY(2.2%)}100%{transform:translateY(0)}}
+  @keyframes wdbump{0%{transform:translateY(0)}40%{transform:translateY(-1.1%)}100%{transform:translateY(0)}}
+  @keyframes wdbumpB{0%{transform:translateY(0)}40%{transform:translateY(1.1%)}100%{transform:translateY(0)}}
   @keyframes wdopenT{from{transform:translateY(0)}to{transform:translateY(-102%)}}
   @keyframes wdopenB{from{transform:translateY(0)}to{transform:translateY(102%)}}
   @keyframes wsm{0%{opacity:1;transform:scaleX(0)}25%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
-  @keyframes wcflash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+  @keyframes wcflash{0%{opacity:0}35%{opacity:.4}100%{opacity:0}}
   @keyframes wcband{from{transform:skewY(-6deg) scaleX(0)}to{transform:skewY(-6deg) scaleX(1)}}
   @keyframes wcbandout{to{transform:skewY(-6deg) scaleX(0);transform-origin:100% 50%}}
   @keyframes wcring{0%{opacity:.95;transform:scale(.1)}100%{opacity:0;transform:scale(7)}}
@@ -2074,8 +2074,8 @@ body:has(#bossbar:not([hidden])) #info{top:calc(env(safe-area-inset-top,0px) + 9
 #relic .rl-parts i{position:absolute;left:50%;top:40%;width:calc(5px * var(--s));height:calc(5px * var(--s));margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--rc),0 0 3px #fff;opacity:0;animation:rlsuck var(--d) var(--dl) cubic-bezier(.6,0,.9,.5) forwards}
 @keyframes rlsuck{0%{opacity:0;transform:rotate(var(--a)) translateX(var(--r0))}20%{opacity:1}100%{opacity:.9;transform:rotate(var(--a)) translateX(0) scale(.4)}}
 #relic .rl-flash{position:absolute;left:50%;top:40%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--rc) 70%,#fff) 30%,transparent 70%);opacity:0}
-#relic.burst .rl-flash{animation:rlflash .7s ease-out forwards}
-@keyframes rlflash{0%{opacity:1;transform:scale(.2)}40%{opacity:1}100%{opacity:0;transform:scale(9)}}
+#relic.burst .rl-flash{animation:rlflash 1s ease-out forwards}
+@keyframes rlflash{0%{opacity:0;transform:scale(.2)}25%{opacity:.6}100%{opacity:0;transform:scale(9)}}
 /* 터지며 흩어지는 불꽃 */
 #relic .rl-sparks i{position:absolute;left:50%;top:40%;width:calc(3px * var(--s));height:calc(12px * var(--s));margin:-6px -1.5px;border-radius:2px;background:linear-gradient(#fff,var(--rc));opacity:0}
 #relic.burst .rl-sparks i{animation:rlspark var(--d) cubic-bezier(.1,.7,.3,1) forwards}
@@ -2905,45 +2905,107 @@ canvas.tkc{height:auto!important;aspect-ratio:152/104}   /* 탱크 그림이 어
 @media (max-height:520px){#rlswap>.art::after{display:none}#rlswap .nc .top{padding-top:20px}#rlswap .nc .fx{max-height:none;margin-bottom:12px;padding:6px 9px}#rlswap .nc .fx li{font-size:11px}#rlswap .rlw{display:none}}
 #rlswap[hidden]{display:none!important}
 
-/* ===== 👑 유물 교체: 뱃지 갈아 끼우기 (장착 중 ⇄ NEW 중 하나를 눌러 고르고 '교체/유지' 로 확정) ===== */
-#rlswap .arcs{flex-direction:column!important;align-items:center;gap:clamp(8px,2vh,16px)!important;width:min(560px,94vw)!important}
-#rlswap .rbg-row{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,26px);width:100%}
-#rlswap .rbg{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:clamp(104px,26vw,150px);padding:10px 8px 12px;border-radius:16px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);color:#e8ecff;cursor:pointer;font-family:inherit;transition:transform .25s cubic-bezier(.3,1.5,.5,1),filter .25s,border-color .25s,background .25s,box-shadow .25s;filter:saturate(.55) brightness(.72)}
-#rlswap .rbg.on{filter:none;transform:translateY(-4px) scale(1.06);border-color:var(--rc);background:rgba(var(--rg),.12);box-shadow:0 0 22px rgba(var(--rg),.4),inset 0 0 14px rgba(var(--rg),.14)}
-#rlswap .rbg-st{font:800 clamp(9px,1.5vh,11px) 'Noto Sans KR',sans-serif;letter-spacing:.08em;padding:2px 9px;border-radius:999px;color:#9fb3d9;background:rgba(159,179,217,.14)}
-#rlswap .rbg.nw .rbg-st{color:#2a1700;background:linear-gradient(90deg,#ffe29a,#ffb24a)}
-#rlswap .rbg-hx{position:relative;display:grid;place-items:center}
-#rlswap .rbg .em{width:clamp(58px,13vh,86px)}
-#rlswap .rbg.on .em{animation:rbgf 2.2s ease-in-out infinite}@keyframes rbgf{50%{transform:translateY(-3px)}}
-#rlswap .rbg-ck{position:absolute;right:-6px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 12px/1 sans-serif;font-style:normal;color:#2a1700;background:#ffd27a;box-shadow:0 0 10px rgba(255,210,122,.8);transform:scale(0);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
-#rlswap .rbg.on .rbg-ck{transform:scale(1)}
-#rlswap .rbg-nm{font:800 clamp(11px,2vh,14px)/1.25 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all}
-#rlswap .rbg .key{position:absolute;left:8px;top:6px;font:700 10px 'Chakra Petch',sans-serif;color:#8d97b8;opacity:.8}
-#rlswap .rbg-row .rlx{margin:0 -2px}
-#rlswap .rbg-row[data-sel=nw] .rlx i{color:#ffd27a}
-#rlswap .rbg-row[data-sel=cur] .rlx{opacity:.4}#rlswap .rbg-row[data-sel=cur] .rlx i{animation:none}
-#rlswap .rbg-box{width:100%;min-height:clamp(64px,16vh,110px)}
-#rlswap .rbg-in{padding:10px 14px;border-radius:14px;border:1px solid rgba(var(--rg),.45);background:linear-gradient(180deg,rgba(var(--rg),.12),rgba(8,10,28,.7));animation:rbgi .28s ease-out}@keyframes rbgi{from{opacity:0;transform:translateY(6px)}}
-#rlswap .rbg-in b{display:block;font:900 clamp(13px,2.4vh,16px) 'Noto Sans KR',sans-serif;color:#fff;margin-bottom:5px}
-#rlswap .rbg-in ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px}
-#rlswap .rbg-in li{font:700 clamp(10.5px,1.9vh,12.5px) 'Noto Sans KR',sans-serif;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#dfe5ff}
-#rlswap .rbg-in li:first-child{background:rgba(var(--rg),.22);color:#fff3cf}
-#rlswap .rbg-ok{width:min(300px,86vw);padding:clamp(9px,1.8vh,13px) 16px;border:0;border-radius:999px;font:900 clamp(13px,2.3vh,16px) 'Noto Sans KR',sans-serif;cursor:pointer;color:#2a1700;background:linear-gradient(90deg,#ffe29a,#ffb24a);box-shadow:0 6px 18px rgba(255,178,74,.35);transition:transform .15s,filter .2s}
-#rlswap .rbg-ok.cur{color:#e8ecff;background:linear-gradient(90deg,#3a4770,#2a3558);box-shadow:none}
-#rlswap .rbg-ok:active{transform:scale(.96)}#rlswap .rbg-ok:disabled{filter:brightness(.8)}
-/* 확정 연출: 교체 = 두 뱃지가 엇갈려 자리를 바꾸고 새 뱃지만 남아요 · 유지 = 새 뱃지가 빠져요 */
-#rlswap .rbg-row.swp .rbg.cur{animation:rbgOut .8s ease-in forwards}
-#rlswap .rbg-row.swp .rbg.nw{animation:rbgIn .8s cubic-bezier(.3,1.4,.5,1) forwards}
-#rlswap .rbg-row.kp .rbg.nw{animation:rbgOut .8s ease-in forwards}
-@keyframes rbgOut{to{opacity:0;transform:translateY(26px) scale(.6) rotate(8deg)}}
-@keyframes rbgIn{40%{transform:translateX(calc(var(--dx,-160px) * .35)) scale(1.14)}to{transform:translateX(var(--dx,-160px)) scale(1.06)}}
-@media (max-height:520px){#rlswap .rbg-box{min-height:0}#rlswap .rbg-in ul{display:none}#rlswap .rbg{flex-direction:row;width:auto;padding:6px 10px}#rlswap .rbg .em{width:40px}}
-@media (max-width:520px){#rlswap .arcs{flex-direction:column!important}#rlswap .rbg-row .rlx i{transform:none}}
-#rlswap .rbg .em{position:relative;aspect-ratio:1;display:grid;place-items:center;flex:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(var(--rg),.35))}
+/* ===== 👑 유물 교체: 클리어 화면과 같은 고급 연출 (테마 배경 · 레터박스 · 금빛 선 · 마름모) ===== */
+#rlswap.lux{position:absolute;inset:0;z-index:15;display:grid;place-items:center;overflow:hidden;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#f3ead7;text-align:center}
+#rlswap.lux[hidden]{display:none!important}
+/* ===== 클리어 화면: 고급스럽고 웅장하게 ===== */
+#rlswap.lux .lx-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 50%,rgba(52,40,20,.82),rgba(5,5,9,.96) 70%);animation:lxfade 1s ease both}
+#rlswap.lux .lx-bar{position:absolute;left:0;right:0;height:9vh;background:#000;border:0 solid rgba(216,180,106,.45);animation:lxbar 1.1s cubic-bezier(.2,.8,.2,1) both}
+#rlswap.lux .lx-bar.t{top:0;border-bottom-width:1px;--y:-100%}#rlswap.lux .lx-bar.b{bottom:0;border-top-width:1px;--y:100%}
+#rlswap.lux .lx-ch i{display:inline-block;width:5px;height:5px;margin:0 1em 2px .6em;background:var(--g);transform:rotate(45deg)}
+#rlswap.lux .lx-line{position:relative;width:min(620px,80vw);height:1px;background:linear-gradient(90deg,transparent,var(--g) 25%,#fff0c8 50%,var(--g) 75%,transparent);animation:lxline 1.4s .4s cubic-bezier(.2,.8,.2,1) both}
+#rlswap.lux .lx-line i{position:absolute;left:50%;top:-3px;width:7px;height:7px;margin-left:-3.5px;background:#f6dfa6;transform:rotate(45deg)}
+#rlswap.lux .lx-title{font:700 min(8vw,11vh,68px)/1.25 'Cinzel','Nanum Myeongjo',serif;white-space:nowrap;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(180deg,#fffaf0 20%,#e6c983 52%,#8d6d35 72%,#e9d29a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.8));animation:lxtitle 1.8s .6s cubic-bezier(.2,.7,.2,1) both}
+#rlswap.lux .lx-sub{font:700 clamp(15px,2.8vh,21px) 'Nanum Myeongjo','Noto Serif KR',serif;letter-spacing:.3em;animation:lxrise 1.2s 1.2s ease both}
+
+/* 클리어 화면: 챕터 테마 색(--g)과 배경 */
+#rlswap.lux .lx-scene{position:absolute;inset:0;background:center bottom/cover no-repeat #05050a;animation:lxscene 6s ease-out both}
+#rlswap.lux .lx-bg{background:radial-gradient(ellipse 75% 60% at 50% 48%,rgba(4,4,10,.78),rgba(4,4,10,.5) 60%,rgba(3,3,7,.88))}
+#rlswap.lux .lx-bar{border-color:color-mix(in srgb,var(--g) 50%,transparent)}
+#rlswap.lux .lx-line{background:linear-gradient(90deg,transparent,var(--g) 25%,#fff 50%,var(--g) 75%,transparent)}
+#rlswap.lux .lx-line i{background:color-mix(in srgb,var(--g) 35%,#fff)}
+#rlswap.lux .lx-title{background-image:linear-gradient(180deg,#fff 22%,color-mix(in srgb,var(--g) 45%,#fff) 50%,color-mix(in srgb,var(--g) 75%,#333) 74%,color-mix(in srgb,var(--g) 40%,#fff))}
+#rlswap.lux .lx-sub{text-shadow:0 2px 8px #000}
+#rlswap.lux .lx-motes{position:absolute;inset:0;pointer-events:none}
+#rlswap.lux .lx-motes i{position:absolute;width:calc(5px * var(--s));height:calc(5px * var(--s));border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);opacity:0;animation:lxrisem linear infinite}
+#rlswap.lux .lx-motes.fall i{animation-name:lxfall}#rlswap.lux .lx-motes.drift i{animation-name:lxdrift}
+#rlswap.lux .m-petal i{width:calc(10px * var(--s));border-radius:100% 0 100% 0;box-shadow:none}
+#rlswap.lux .m-rain i{width:1px;height:calc(18px * var(--s));border-radius:0}
+#rlswap.lux .m-bubble i{background:none;border:1px solid var(--g)}
+#rlswap.lux .m-sand i{width:calc(14px * var(--s));height:1px;border-radius:0}
+#rlswap.lux .m-mist i,#rlswap.lux .m-cloud i{width:calc(120px * var(--s));height:calc(30px * var(--s));filter:blur(14px);box-shadow:none}
+
+#rlswap.lux .lx-title{font-size:min(7vw,10vh,60px);transition:filter .5s}
+#rlswap.lux .lx-title.re{animation:lxtitle 1s cubic-bezier(.2,.7,.2,1) both}
+#rlswap.lux .lx-ch{animation-delay:.1s}
+#rlswap.lux .lx-sub{font-size:clamp(13px,2.3vh,18px);animation-delay:.9s}
+#rlswap.lux.out{opacity:0;transition:opacity .45s}
+#rlswap .rs-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.2vh,12px);width:min(640px,94vw);max-height:100%;padding:10vh 0 9vh}
+#rlswap .rs-note{max-width:min(520px,90vw);font:600 clamp(11px,1.8vh,13px)/1.55 'Noto Sans KR',sans-serif;color:color-mix(in srgb,var(--g) 30%,#cfc8b8);text-shadow:0 1px 6px #000;animation:lxrise 1s 1.1s ease both}
+#rlswap .rs-note b{color:#ffd9a0}
+#rlswap .rbg-row{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,38px);width:100%;margin:clamp(2px,1vh,8px) 0;animation:lxrise 1s 1.2s ease both}
+#rlswap .rbg{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,8px);width:clamp(110px,27vw,160px);padding:8px 4px 6px;background:none;border:0;color:#e8e2d4;cursor:pointer;font-family:inherit;transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .3s,opacity .3s;filter:saturate(.4) brightness(.62)}
+#rlswap .rbg.on{filter:none;transform:translateY(-5px) scale(1.07)}
+#rlswap .rbg-st{display:inline-flex;align-items:center;gap:7px;font:700 clamp(9px,1.4vh,11px) 'Cinzel','Chakra Petch',serif;letter-spacing:.3em;padding-left:.3em;color:color-mix(in srgb,var(--g) 40%,#b9b2a0)}
+#rlswap .rbg-st i{width:5px;height:5px;background:currentColor;transform:rotate(45deg)}
+#rlswap .rbg.nw .rbg-st{color:#ffe0a2;text-shadow:0 0 8px var(--g)}
+#rlswap .rbg-hx{position:relative;display:grid;place-items:center;width:clamp(70px,15vh,100px);aspect-ratio:1}
+#rlswap .rbg-hx .rg1,#rlswap .rbg-hx .rg2{position:absolute;pointer-events:none;opacity:0;transition:opacity .35s}
+#rlswap .rbg-hx .rg1{inset:-16%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--g) 70%,#fff)}
+#rlswap .rbg-hx .rg2{inset:-30%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--g) 50%,transparent) 0,transparent 62%)}
+#rlswap .rbg.on .rg1{opacity:.85;animation:lxspin 16s linear infinite}#rlswap .rbg.on .rg2{opacity:.8;animation:rsbeat 2.4s ease-in-out infinite}
+@keyframes lxspin{to{transform:rotate(360deg)}}@keyframes rsbeat{50%{transform:scale(1.1);opacity:.55}}
+#rlswap .rbg .em{position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 6px 8px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(var(--rg),.4))}
+#rlswap .rbg.on .em{animation:rbgf 2.4s ease-in-out infinite}@keyframes rbgf{50%{transform:translateY(-3px)}}
 #rlswap .rbg .em svg.hx{position:absolute;inset:-2%;width:104%;height:104%;overflow:visible}
 #rlswap .rbg .em .ic{position:relative;z-index:1;display:grid;place-items:center}
 #rlswap .rbg .em .ic span{font-size:clamp(26px,5.8vh,40px);line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.8)) drop-shadow(0 0 6px rgba(var(--rg),.4))}
-#rlswap .rbg-ck{right:-10px;top:-8px;bottom:auto}
+#rlswap .rbg-ck{position:absolute;right:-8px;top:-6px;width:22px;height:22px;display:grid;place-items:center;font:900 11px/1 sans-serif;font-style:normal;color:#2a1700;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.7,.5,1);filter:drop-shadow(0 0 8px var(--g))}
+#rlswap .rbg-ck::before{content:'';position:absolute;inset:3px;background:linear-gradient(135deg,#fff3cf,#e2b765);border-radius:2px;transform:rotate(45deg);z-index:-1}
+#rlswap .rbg.on .rbg-ck{transform:scale(1)}
+#rlswap .rbg-nm{font:700 clamp(12px,2.1vh,15px)/1.3 'Nanum Myeongjo','Noto Serif KR',serif;letter-spacing:.08em;text-align:center;word-break:keep-all;text-shadow:0 2px 6px #000}
+#rlswap .rbg .key{position:absolute;left:4px;top:4px;font:700 10px 'Chakra Petch',sans-serif;color:#9a937f;opacity:.8}
+#rlswap .rlx{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--g);font:900 clamp(14px,2.6vh,20px)/1 serif;text-shadow:0 0 12px var(--g)}
+#rlswap .rlx i{font-style:normal;transform:rotate(0);animation:rlxn 1.8s ease-in-out infinite}@keyframes rlxn{50%{transform:scale(1.35) rotate(90deg)}}
+#rlswap .rlx small{font:700 clamp(8px,1.3vh,10px) 'Cinzel','Chakra Petch',serif;letter-spacing:.3em;padding-left:.3em;color:color-mix(in srgb,var(--g) 45%,#aaa);text-shadow:none}
+#rlswap .rbg-row[data-sel=cur] .rlx{opacity:.4}#rlswap .rbg-row[data-sel=cur] .rlx i{animation:none}
+#rlswap .rbg-box{width:min(520px,92vw);min-height:clamp(60px,14vh,100px);animation:lxrise 1s 1.35s ease both}
+#rlswap .rbg-in{padding:10px 16px;text-align:center;border-top:1px solid color-mix(in srgb,var(--g) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--g) 55%,transparent);background:linear-gradient(90deg,transparent,rgba(4,4,10,.7) 18%,rgba(4,4,10,.7) 82%,transparent);animation:rbgi .3s ease-out}@keyframes rbgi{from{opacity:0;transform:translateY(5px)}}
+#rlswap .rbg-in b{display:block;font:700 clamp(13px,2.4vh,17px) 'Nanum Myeongjo','Noto Serif KR',serif;letter-spacing:.12em;color:#fff3d6;margin-bottom:6px;text-shadow:0 0 10px color-mix(in srgb,var(--g) 60%,transparent)}
+#rlswap .rbg-in ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#rlswap .rbg-in li{font:700 clamp(10.5px,1.9vh,12.5px) 'Noto Sans KR',sans-serif;padding:3px 12px;color:#e9e3d2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#rlswap .rbg-in li:first-child{color:#fff;border-color:color-mix(in srgb,var(--g) 70%,transparent);background:color-mix(in srgb,var(--g) 24%,rgba(8,8,18,.85))}
+#rlswap .rbg-ok{margin-top:clamp(2px,1vh,8px);width:min(300px,84vw);padding:clamp(9px,1.7vh,13px) 16px;cursor:pointer;font:700 clamp(12px,2.1vh,15px) 'Nanum Myeongjo','Noto Serif KR',serif;letter-spacing:.2em;color:#2a1c05;background:linear-gradient(180deg,#fff0c4,#e0b862 55%,#b98a3a);border:1px solid #fff0c4;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);filter:drop-shadow(0 4px 12px color-mix(in srgb,var(--g) 40%,transparent));transition:transform .15s,filter .2s;animation:lxrise 1s 1.5s ease both}
+#rlswap .rbg-ok.cur{color:#e4dfd0;background:linear-gradient(180deg,#4a4a52,#2c2c34);border-color:#7a7a86;filter:none}
+#rlswap .rbg-ok:active{transform:scale(.96)}#rlswap .rbg-ok:disabled{filter:brightness(.8)}
+#rlswap.done .rbg-ok{opacity:0;transition:opacity .3s}#rlswap.done .rbg-in{opacity:0;transition:opacity .3s}#rlswap.done .rs-note{opacity:0;transition:opacity .3s}
+/* 확정 연출: ① 충전(에너지 빔) → ② 낡은 뱃지가 깨짐 → ③ 새 뱃지가 잔상을 끌며 이동 → ④ 자리에 박히며 충격파 */
+#rlswap .rbg-row.swp .rbg.cur{animation:rsBreak .45s .52s steps(1,end) forwards}
+#rlswap .rbg-row.swp .rbg.nw{animation:rsFly .78s .88s cubic-bezier(.5,0,.2,1) both}
+#rlswap .rbg-row.kp .rbg.nw{animation:rsBreak .45s .42s steps(1,end) forwards}
+#rlswap .rbg-row.go .rlx{opacity:0;transition:opacity .25s}
+#rlswap.chg .rbg.on .rbg-hx,#rlswap.chg .rbg.cur .rbg-hx{animation:rsCharge .5s ease-in-out}
+#rlswap.chg .rbg-row.swp .rbg.cur{filter:none}
+@keyframes rsCharge{0%,100%{filter:brightness(1)}50%{filter:brightness(1.9) drop-shadow(0 0 12px var(--rc))}}
+@keyframes rsBreak{0%{opacity:1;filter:brightness(2) saturate(.2);transform:translateX(-3px)}16%{opacity:.1;transform:translateX(3px)}32%{opacity:1;filter:brightness(2.4);transform:translateX(-2px) scale(1.03)}48%{opacity:.25}64%{opacity:1;filter:brightness(3);transform:scale(1.06)}100%{opacity:0;filter:brightness(3) blur(4px);transform:scale(.6)}}
+@keyframes rsFly{0%{filter:none;transform:translateY(-5px) scale(1.07)}35%{transform:translateX(calc(var(--dx,-160px) * .3)) translateY(-16px) scale(1.18)}70%{filter:brightness(1.5)}to{filter:none;transform:translateX(var(--dx,-160px)) translateY(-5px) scale(1.1)}}
+#rlswap .rbg.boot .rbg-hx{animation:rsBoot .9s ease-out}@keyframes rsBoot{0%{filter:brightness(3) saturate(.3)}35%{filter:brightness(1.6)}100%{filter:none}}
+#rlswap .rbg.boot .rbg-hx{position:relative;z-index:2}
+#rlswap .rs-in.hit{animation:rsHit .5s ease-out}@keyframes rsHit{0%,100%{transform:none}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}}
+#rlswap .rs-fx{pointer-events:none;overflow:hidden}
+#rlswap .rs-fx i{position:absolute;width:calc(14px * var(--s));height:calc(14px * var(--s));margin:-7px;opacity:0;clip-path:polygon(50% 0,100% 100%,0 100%);animation:rsShard 1.1s var(--dl,0s) cubic-bezier(.1,.7,.3,1) forwards}
+#rlswap .rs-fx i.mt{background:linear-gradient(135deg,#e8eefc,#6d7898 60%,#2c3452)}
+#rlswap .rs-fx i.ne{background:var(--ac);box-shadow:none;filter:drop-shadow(0 0 5px var(--ac)) brightness(1.2)}
+@keyframes rsShard{0%{opacity:1;transform:translate(0,0) rotate(var(--r0)) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0) + var(--r))) scale(.2)}}
+#rlswap .rs-fx .hxr{position:absolute;transform:translate(-50%,-50%) scale(.6);opacity:0;overflow:visible;filter:drop-shadow(0 0 8px var(--ac));animation:rsRing .85s ease-out forwards}
+@keyframes rsRing{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}to{opacity:0;transform:translate(-50%,-50%) scale(var(--sc,2))}}
+#rlswap .rs-fx .beam{position:absolute;height:3px;margin-top:-1.5px;background:linear-gradient(90deg,transparent,var(--ac) 20%,#fff 50%,var(--ac) 80%,transparent);box-shadow:0 0 12px var(--ac),0 0 4px #fff;opacity:0;animation:rsBeam .6s ease-out forwards}
+#rlswap .rs-fx .beam.l{transform-origin:100% 50%}#rlswap .rs-fx .beam.r{transform-origin:0 50%}
+@keyframes rsBeam{0%{opacity:1;transform:scaleX(0)}55%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+#rlswap .rs-fx .gh{position:absolute;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 10px var(--ac));animation:rsGhost .75s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes rsGhost{0%{opacity:.5;transform:translate(0,-5px) scale(1.07)}100%{opacity:0;transform:translate(var(--dx),-5px) scale(1.1)}}
+@media (max-height:520px){#rlswap .rs-in{padding:6vh 0 5vh;gap:3px}#rlswap .lx-ch,#rlswap .lx-line,#rlswap .rs-note,#rlswap .lx-sub{display:none}#rlswap .rbg-box{min-height:0}#rlswap .rbg-in ul{display:none}#rlswap .rbg-hx{width:56px}#rlswap .rbg-st{display:none}#rlswap .lx-title{font-size:26px}}
+@media (max-width:520px){#rlswap .rbg{width:34vw}}
 
 /* ===== 🏠 로비: 멀티 · AI · 솔로 ===== */
 #lcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
@@ -2978,3 +3040,83 @@ canvas.tkc{height:auto!important;aspect-ratio:152/104}   /* 탱크 그림이 어
 #home .smode2.on{border-color:var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#0c1236),#080d28);box-shadow:0 0 0 1px var(--c) inset,0 10px 34px color-mix(in srgb,var(--c) 28%,transparent);transform:translateY(-3px)}
 #home .smode2.on i{filter:none;animation:smi 1.8s ease-in-out infinite}@keyframes smi{50%{transform:translateY(-3px) scale(1.08)}}
 #home .smode2.on b{color:var(--c)}#home .smode2.on .chk{opacity:1;transform:none}
+
+/* ===== 클리어 화면: 고급스럽고 웅장하게 ===== */
+#aclr.lux{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;color:#f3ead7;text-align:center;background:none;animation:none;--g:#d8b46a}
+#aclr.lux[hidden]{display:none}
+#aclr.lux .lx-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 50%,rgba(52,40,20,.82),rgba(5,5,9,.96) 70%);animation:lxfade 1s ease both}
+#aclr.lux .lx-bar{position:absolute;left:0;right:0;height:9vh;background:#000;border:0 solid rgba(216,180,106,.45);animation:lxbar 1.1s cubic-bezier(.2,.8,.2,1) both}
+#aclr.lux .lx-bar.t{top:0;border-bottom-width:1px;--y:-100%}#aclr.lux .lx-bar.b{bottom:0;border-top-width:1px;--y:100%}
+#aclr.lux .lx-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.8vh;width:92vw}
+#aclr.lux .lx-ch,#aclr.lux .lx-next{font:600 clamp(11px,1.9vh,14px) 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.34em;color:#bda877;animation:lxrise 1.2s .3s ease both}
+#aclr.lux .lx-ch i{display:inline-block;width:5px;height:5px;margin:0 1em 2px .6em;background:var(--g);transform:rotate(45deg)}
+#aclr.lux .lx-line{position:relative;width:min(620px,80vw);height:1px;background:linear-gradient(90deg,transparent,var(--g) 25%,#fff0c8 50%,var(--g) 75%,transparent);animation:lxline 1.4s .4s cubic-bezier(.2,.8,.2,1) both}
+#aclr.lux .lx-line i{position:absolute;left:50%;top:-3px;width:7px;height:7px;margin-left:-3.5px;background:#f6dfa6;transform:rotate(45deg)}
+#aclr.lux .lx-title{font:700 min(8vw,11vh,68px)/1.25 'Chakra Petch','Noto Sans KR',sans-serif;white-space:nowrap;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(180deg,#fffaf0 20%,#e6c983 52%,#8d6d35 72%,#e9d29a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.8));animation:lxtitle 1.8s .6s cubic-bezier(.2,.7,.2,1) both}
+#aclr.lux.big .lx-title{font-size:min(6.4vw,10vh,70px)}
+#aclr.lux .lx-sub{font:700 clamp(15px,2.8vh,21px) 'Noto Sans KR',sans-serif;letter-spacing:.22em;animation:lxrise 1.2s 1.2s ease both}
+#aclr.lux .lx-foe{height:min(20vh,150px);animation:lxrise 1.8s .5s ease both}
+#aclr.lux .lx-flare{position:absolute;left:50%;top:50%;width:min(980px,96vw);height:min(34vh,260px);transform:translate(-50%,-50%) scale(.3,.1);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--g) 55%,#fff) 0,color-mix(in srgb,var(--g) 40%,transparent) 30%,transparent 68%);opacity:0;pointer-events:none;mix-blend-mode:screen;animation:lxflare 2s .7s ease-out both}
+@keyframes lxflare{0%{opacity:0;transform:translate(-50%,-50%) scale(.3,.1)}25%{opacity:.5}100%{opacity:0;transform:translate(-50%,-50%) scale(1.1,.55)}}
+#aclr.lux .lx-foe canvas{height:100%!important;width:auto!important;filter:grayscale(.75) brightness(.55) drop-shadow(0 0 30px rgba(216,180,106,.45))}
+#aclr.lux .lx-marks{display:flex;gap:30px;margin:1vh 0}
+#aclr.lux .lx-marks b{width:8px;height:8px;border:1px solid var(--g);transform:rotate(45deg)}
+#aclr.lux .lx-marks b.on{background:var(--g);animation:lxfade .5s calc(1.5s + var(--k) * .12s) ease both}
+#aclr.lux .lx-marks b.now{box-shadow:0 0 0 4px rgba(216,180,106,.2),0 0 16px var(--g)}
+#aclr.lux .lx-marks b.bs{width:12px;height:12px;margin-top:-2px}
+#aclr.lux .lx-next{animation-delay:2s}#aclr.lux .lx-next span{margin-right:1.2em;color:#776a4e}
+#aclr.lux.out{opacity:0;transition:opacity .4s}
+@keyframes lxfade{from{opacity:0}}
+@keyframes lxbar{from{transform:translateY(var(--y))}}
+@keyframes lxrise{from{opacity:0;transform:translateY(12px)}}
+@keyframes lxline{from{opacity:0;transform:scaleX(0)}}
+@keyframes lxtitle{from{opacity:0;letter-spacing:.34em;filter:blur(8px)}}
+
+/* 클리어 화면: 챕터 테마 색(--g)과 배경 */
+#aclr.lux .lx-scene{position:absolute;inset:0;background:center bottom/cover no-repeat #05050a;animation:lxscene 6s ease-out both}
+#aclr.lux .lx-bg{background:radial-gradient(ellipse 75% 60% at 50% 48%,rgba(4,4,10,.78),rgba(4,4,10,.5) 60%,rgba(3,3,7,.88))}
+#aclr.lux .lx-bar{border-color:color-mix(in srgb,var(--g) 50%,transparent)}
+#aclr.lux .lx-ch,#aclr.lux .lx-next{color:color-mix(in srgb,var(--g) 55%,#e8e2d4);text-shadow:0 1px 6px #000}
+#aclr.lux .lx-next span{color:color-mix(in srgb,var(--g) 45%,#777)}
+#aclr.lux .lx-line{background:linear-gradient(90deg,transparent,var(--g) 25%,#fff 50%,var(--g) 75%,transparent)}
+#aclr.lux .lx-line i{background:color-mix(in srgb,var(--g) 35%,#fff)}
+#aclr.lux .lx-title{background-image:linear-gradient(180deg,#fff 22%,color-mix(in srgb,var(--g) 45%,#fff) 50%,color-mix(in srgb,var(--g) 75%,#333) 74%,color-mix(in srgb,var(--g) 40%,#fff))}
+#aclr.lux .lx-sub{text-shadow:0 2px 8px #000}
+#aclr.lux .lx-marks b.now{box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 20%,transparent),0 0 16px var(--g)}
+#aclr.lux .lx-foe canvas{filter:grayscale(.35) brightness(.65) drop-shadow(0 0 30px color-mix(in srgb,var(--g) 55%,transparent))}
+#aclr.lux .lx-motes{position:absolute;inset:0;pointer-events:none}
+#aclr.lux .lx-motes i{position:absolute;width:calc(5px * var(--s));height:calc(5px * var(--s));border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);opacity:0;animation:lxrisem linear infinite}
+#aclr.lux .lx-motes.fall i{animation-name:lxfall}#aclr.lux .lx-motes.drift i{animation-name:lxdrift}
+#aclr.lux .m-petal i{width:calc(10px * var(--s));border-radius:100% 0 100% 0;box-shadow:none}
+#aclr.lux .m-rain i{width:1px;height:calc(18px * var(--s));border-radius:0}
+#aclr.lux .m-bubble i{background:none;border:1px solid var(--g)}
+#aclr.lux .m-sand i{width:calc(14px * var(--s));height:1px;border-radius:0}
+#aclr.lux .m-mist i,#aclr.lux .m-cloud i{width:calc(120px * var(--s));height:calc(30px * var(--s));filter:blur(14px);box-shadow:none}
+@keyframes lxscene{from{transform:scale(1.1);opacity:0}30%{opacity:1}}
+@keyframes lxrisem{from{transform:translateY(40px)}30%,70%{opacity:.6}to{transform:translate(20px,-90px);opacity:0}}
+@keyframes lxfall{from{transform:translateY(-50px) rotate(0)}30%,70%{opacity:.65}to{transform:translate(-30px,110px) rotate(200deg);opacity:0}}
+@keyframes lxdrift{from{transform:translateX(-70px)}30%,70%{opacity:.4}to{transform:translateX(130px);opacity:0}}
+
+/* 🎨 유물 아이콘: 직접 그린 SVG (이모티콘 대신) */
+svg.ri{display:block;width:100%;height:100%;overflow:visible}
+svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;margin-right:.35em}
+#rlswap .rbg .em .ic{width:74%;height:74%}
+#rlswap .rbg .em .ic svg.ri{filter:drop-shadow(0 3px 3px rgba(0,0,0,.7)) drop-shadow(0 0 6px rgba(var(--rg),.45))}
+#relic .rl-core>span{display:grid;place-items:center}
+#relic .rl-core svg.ri{width:clamp(48px,10.5vmin,74px);height:clamp(48px,10.5vmin,74px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+#relic .rl-core:has(svg.ri){background:radial-gradient(circle at 32% 24%,color-mix(in srgb,var(--rc) 35%,#2b2742) 0,#15122a 55%,#0a0814 100%);box-shadow:0 0 28px var(--rc),0 0 60px color-mix(in srgb,var(--rc) 50%,transparent),inset 0 0 0 2px color-mix(in srgb,var(--rc) 70%,#fff),inset 0 0 18px color-mix(in srgb,var(--rc) 45%,transparent)}
+#relic .rl-core svg.ri{width:clamp(52px,11.5vmin,80px);height:clamp(52px,11.5vmin,80px)}
+
+/* 🛰️ 유물 교체 화면 글꼴: 중세풍 세리프 대신 게임의 하이테크 글꼴(Chakra Petch · Noto Sans KR) + 네온 */
+#rlswap.lux .lx-ch,#rlswap.lux .rbg-st,#rlswap.lux .rlx small{font-family:'Chakra Petch','Noto Sans KR',sans-serif;font-weight:600;letter-spacing:.34em}
+#rlswap.lux .lx-title{font:700 min(7vw,10vh,60px)/1.2 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.14em;padding-left:.14em;background-image:linear-gradient(180deg,#fff 12%,color-mix(in srgb,var(--g) 30%,#eef2ff) 52%,color-mix(in srgb,var(--g) 65%,#5b6690) 100%);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g) 65%,transparent)) drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+#rlswap.lux .lx-title.re{animation:lxtitle .9s cubic-bezier(.2,.7,.2,1) both}
+#rlswap.lux .lx-sub{font:700 clamp(13px,2.3vh,17px) 'Noto Sans KR',sans-serif;letter-spacing:.22em;color:#e6ecff;text-shadow:0 0 10px color-mix(in srgb,var(--g) 55%,transparent),0 2px 6px #000}
+#rlswap.lux .rs-note{color:#b8c2e0}#rlswap.lux .rs-note b{color:color-mix(in srgb,var(--g) 55%,#fff)}
+#rlswap .rbg-nm{font:700 clamp(12px,2.1vh,15px)/1.3 'Noto Sans KR',sans-serif;letter-spacing:.04em}
+#rlswap .rbg-in b{font:700 clamp(13px,2.4vh,17px) 'Noto Sans KR',sans-serif;letter-spacing:.04em;color:#fff}
+#rlswap .rbg-in{border-color:color-mix(in srgb,var(--g) 60%,transparent)}
+#rlswap .rbg-in li{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+#rlswap .rbg.nw .rbg-st{color:color-mix(in srgb,var(--g) 55%,#fff)}
+#rlswap .rbg-ok{font:700 clamp(12px,2.1vh,15px) 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.16em;color:#06101c;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 40%,#fff),var(--g) 55%,color-mix(in srgb,var(--g) 60%,#101830));border:0;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--g) 55%,transparent))}
+#rlswap .rbg-ok.cur{color:#dfe6ff;background:linear-gradient(180deg,#58628a,#2a3150);filter:none}
