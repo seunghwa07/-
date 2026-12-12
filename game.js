@@ -9558,14 +9558,26 @@ function elemBody(an, k, u, now, seed) {
   ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(1.4 * u, -1.8 * u, 1.2 * u, 0, 7); ctx.fill();   // 반짝임
   ctx.restore();
 }
+function fuseMetal(an, kind, col, z) {   // 🧬 융합탄 몸체: 보스탄과 같은 금속 디자인 (BOSS_KIND) + 능력 색 꼬리
+  const idx = Math.min(an.i, an.path.length - 1), pt = ptAt(an.path, idx), q = ptAt(an.path, idx - 1.5);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let j = 22; j >= 1; j--) { const a = ptAt(an.path, idx - j - 1), b = ptAt(an.path, idx - j), f = 1 - j / 23; ctx.strokeStyle = rgba(col, .4 * f * f); ctx.lineWidth = (.5 + 5 * f) * Z * z / 1.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${.55 * f * f * f})`; ctx.lineWidth = 1.1 * f * Z; ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.translate(pt[0], pt[1]); ctx.rotate(Math.atan2(pt[1] - q[1], pt[0] - q[0])); ctx.scale(z * Z, z * Z); ctx.lineJoin = ctx.lineCap = 'round';
+  BOSS_KIND[kind](performance.now(), col, mixHex(col, '#ffffff', .6), an || {});
+  ctx.restore();
+}
 function harmShell(s, A, now, an) {
   const P = s.path, i = Math.min(P.length - 1, Math.floor(A.i));
   const PS = A.pays && A.pays.length ? A.pays : [A.pay], st = s._hs || (s._hs = { seed: Math.random() * 6.28 });
   if (i < 1) { if (an) drawShell(an); return; }
-  const [x, y] = ptAt(P, A.i), [px, py] = P[Math.max(0, i - 3)], ang = Math.atan2(y - py, x - px), bx = -Math.cos(ang), by = -Math.sin(ang), u = Z * (s.small ? .65 : 1) * (PS.includes('heavy') ? 1.15 : 1);
+  const [x, y] = ptAt(P, A.i), [px, py] = P[Math.max(0, i - 3)], ang = Math.atan2(y - py, x - px), bx = -Math.cos(ang), by = -Math.sin(ang), u = Z * (s.small ? .65 : 1) * (PS.includes('heavy') && !A.shr ? 1.15 : 1) * (A.shr ? .8 : 1);   // 여러 발이면 작게
   const c = { x, y, bx, by, u, now, seed: st.seed };
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; PS.forEach(k => { const f = HS_FX[k]; if (f) { ctx.save(); try { f(c); } catch (e) {} ctx.restore(); } }); ctx.restore();   // 꼬리·결정처럼 몸체 뒤에 붙는 것
-  if (an) { if (an.kind === 'splitter' || an.kind === 'burster') harmOrb(an, FZ_COL[an.kind], u); else if (an.kind === 'basic' && PS[0] && FZ_COL[PS[0]]) elemBody(an, PS.find(k => EL_BODY[k]) || PS[0], u, now, st.seed); else drawShell(an); }   // 🔮 기본탄 + 원소(각인 · 유물 · 융합): 원소 색과 모양의 몸체   // 분열·파열: 시한폭탄 모양 대신 깔끔한 빛 구슬
+  const bk = an ? (an.kind !== 'basic' && an.kind !== 'laser' && BOSS_KIND[an.kind] ? an.kind : PS.find(k => k !== 'laser' && BOSS_KIND[k])) : null;   // 몸체: 궤도 탄 (기본탄이면 첫 효과 탄) 의 금속 디자인
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = bk ? .5 : 1; PS.forEach(k => { const f = HS_FX[k]; if (f) { ctx.save(); try { f(c); } catch (e) {} ctx.restore(); } }); ctx.restore();   // 꼬리·결정처럼 몸체 뒤에 붙는 것
+  if (an && bk) { const sp = bk === 'splitter' || bk === 'burster'; fuseMetal(an, bk, FZ_COL[bk] || '#ffd36b', s.small || an.sub ? .8 : A.shr ? (sp ? .8 : 1.05) : sp ? 1.1 : 1.5); }
+  else if (an) { if (an.kind === 'splitter' || an.kind === 'burster') harmOrb(an, FZ_COL[an.kind], u); else if (an.kind === 'basic' && PS[0] && FZ_COL[PS[0]]) elemBody(an, PS.find(k => EL_BODY[k]) || PS[0], u, now, st.seed); else drawShell(an); }   // 🔮 기본탄 + 원소(각인 · 유물 · 융합): 원소 색과 모양의 몸체   // 분열·파열: 시한폭탄 모양 대신 깔끔한 빛 구슬
+  if (bk) return;   // 금속 몸체는 테 없이 깔끔하게
   ctx.save(); ctx.globalCompositeOperation = 'lighter';   // 몸체 위: 두 탄 색이 섞인 얇은 테 (하나의 탄이라는 표시)
   const cc = A.kind === 'basic' && FZ_COL[PS[0]] ? FZ_COL[PS.find(k => EL_BODY[k]) || PS[0]] : mixHex(FZ_COL[A.kind] || '#ffffff', FZ_COL[PS[0]] || '#ffffff', .6); ctx.strokeStyle = fzRgba(cc, .55); ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.arc(x, y, 6.5 * u, 0, 7); ctx.stroke(); ctx.restore();
 }
@@ -10067,6 +10079,7 @@ function draw() {
   if (anim) {
     const A = anim; let maxLen = A.carpet ? A.carpet.total : 0;
     const tail = A.kind === 'laser' ? 36 : A.kind === 'rail' ? 70 : A.kind === 'plasma' && A.plasma ? 60 : A.kind === 'echo' && A.echo ? 45 : 0;   // 레이저·레일건은 머리가 끝난 뒤에도 꼬리가 사라질 때까지 그려요
+    A.shr = !!(st.adv && A.shells.filter(q => !q.frag && !q.lz).length > 1);   // 🗺️ 어드벤처: 한 번에 여러 발이면 큰 탄은 작게
     const GR = DRILL_FR * FMAP.SHOT_SPEED;      // 관통탄이 탱크를 맞히면 그 자리에서 드릴로 갈아요
     if (A.kind === 'pierce') A.shells.forEach(s => drawTunnel(s.path, Math.min(A.i, s.path.length - 1), 1));
     A.shells.forEach(s => {
@@ -10076,6 +10089,7 @@ function draw() {
       if (A.i >= s.path.length + tl) return;
       if (s.tp) { s.tpd = s.tpd || new Set(); s.tp.forEach(j => { if (A.i >= j && !s.tpd.has(j)) { s.tpd.add(j); const p0 = s.path[j - 1], p1 = s.path[j]; [[p0, false], [p1, true]].forEach(([p, o]) => (FX.portals = FX.portals || []).push({ x: p[0], y: p[1] + 26 * TS, t: 0, out: o, c1: '#b06bff', c2: '#3fe0ff' })); SFX.ping && SFX.ping(p1[0], 3); FX.shake = Math.max(FX.shake, 2); } }); }   // 🌀 포탈 통과: 들어간 곳·나온 곳이 번쩍
       const an = { lbn: s.lbn, lzr: A.lzr, tgt: s.tgt, dual: s.dual, hk: s.hk, sub: s.sub, sn0: s.n0, frag: s.frag, n0: A.el && A.el.n0 || 0, path: tpView(s, A.i), i: A.i, by: s.by ?? A.by, kind: A.kind, dud: A.dud, small: A.kind === 'cluster', big: A.kind === 'heavy' || A.kind === 'gravity', lv: A.rail ? A.rail.lv : 0, plasma: A.plasma, echo: A.echo, wmul: A.rail ? A.rail.wid / (RAIL_WF[A.rail.lv] * 20 * TS) : 1, z: s.jumbo ? 1.7 : s.small ? .65 : A.kind === 'bumper' ? [1.7, 1.3, 1][s.splits.filter(q => q <= A.i).length] : A.kind === 'sniper' ? .5 : A.kind === 'explosive' ? 1.25 : 0 };
+      if (A.shr) { const zz = an.z || (an.big ? 1.6 : 1); if (zz > 1 || A.kind === 'bumper') { an.big = false; an.z = zz * .55; } }   // 광폭·점보·범퍼·중력 같은 큰 탄: 여러 발일 땐 작게
       if (pz && !s.frag) pierceFx(A, s, an);
       if (s.lz) { if (A.i >= s.n0 && A.i < s.path.length) drawLzBolt(s.path, A.i, s.n0); return; }   // ⚠ 융합: 착탄 자리에서 쏘아진 레이저
       if (A.mo) an.mo = A.mo;
