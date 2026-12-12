@@ -112,9 +112,31 @@
 
   <!-- 본문 -->
   <div style="flex:1;min-height:0;display:flex;gap:24px">
-    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
-      <div class="hd"><span class="bar" style="background:#5dffb0;align-self:center"></span><span class="sec">열린 방</span><span id="rcnt" class="cp" style="font-size:20px;font-weight:700;color:#5dffb0"></span><span style="font-size:14px;color:#a9b8de">카드를 눌러 참가하거나, 오른쪽 위에 방 코드를 입력하세요</span></div>
-      <div id="rooms"></div>
+    <div id="lcol">
+      <div id="mtabs" role="tablist" aria-label="게임 종류">
+        <button id="tmulti" role="tab" data-t="multi" style="--c:#5dffb0"><i>🌐</i><span><b>멀티</b><small>다른 사람과 온라인 대전</small></span></button>
+        <button id="tai" role="tab" data-t="ai" style="--c:#4dd2ff"><i>🤖</i><span><b>AI</b><small>AI와 개인전</small></span></button>
+        <button id="tsolo" role="tab" data-t="solo" style="--c:#ffd23f"><i>🗺️</i><span><b>솔로</b><small>어드벤처 · 웨이브</small></span></button>
+      </div>
+      <div id="pmulti" class="mpan">
+        <div class="hd"><span class="bar" style="background:#5dffb0;align-self:center"></span><span class="sec">열린 방</span><span id="rcnt" class="cp" style="font-size:20px;font-weight:700;color:#5dffb0"></span><span class="hsub">카드를 눌러 참가하거나, 오른쪽 위에 방 코드를 입력하세요</span></div>
+        <div id="rooms"></div>
+      </div>
+      <div id="pai" class="mpan" hidden>
+        <div class="hd"><span class="bar" style="background:#4dd2ff;align-self:center"></span><span class="sec">AI 대전</span><span class="hsub">AI와 마지막 한 명이 될 때까지 · 대기실에서 AI마다 난이도와 탱크를 바꿀 수 있어요</span></div>
+        <div class="box pbox">
+          <div class="ssec" id="sdrow"><h4>AI 난이도</h4><div class="sdiff" id="sdiff"></div><p id="sddesc" class="sddesc"></p></div>
+          <div class="ssec" id="scrow"><h4>상대 AI 수</h4><div class="cnt" id="scnt"></div></div>
+          <div class="sinfo" id="sinfo"></div>
+        </div>
+      </div>
+      <div id="psolo" class="mpan" hidden>
+        <div class="hd"><span class="bar" style="background:#ffd23f;align-self:center"></span><span class="sec">솔로 모드</span><span class="hsub">혼자서 도전해요 · 난이도와 AI 수는 진행에 맞춰 자동으로 정해져요</span></div>
+        <div class="smodes2" role="radiogroup" aria-label="솔로 모드">
+          <button id="sadv" class="smode2" role="radio" style="--c:#ffd23f"><em class="chk">✔</em><i>🗺️</i><b>어드벤처</b><p>챕터마다 스테이지 5개, 마지막은 거대 보스! 몹을 쓰러뜨리고 보상을 모아 끝없는 챕터에 도전해요.</p><ul><li>👑 5스테이지는 거대 보스</li><li>🧬 증강 · 체력을 이어가요</li><li>🎁 보스를 잡으면 유물 획득</li><li>♾️ 끝없는 챕터</li></ul></button>
+          <button id="swave" class="smode2" role="radio" style="--c:#5dffb0"><em class="chk">✔</em><i>🌊</i><b>웨이브 서바이벌</b><p>AI를 모두 쓰러뜨리면 다음 웨이브! 점점 늘고 강해지는 AI를 내 탱크가 파괴될 때까지 버텨요.</p><ul><li>📈 AI가 점점 늘고 강해져요</li><li>🧬 웨이브마다 증강 이어받기</li><li>🏁 몇 웨이브까지 버티나 도전</li><li>💥 파괴되면 끝</li></ul></button>
+        </div>
+      </div>
     </div>
 
     <div style="width:420px;flex:none;display:flex;flex-direction:column;gap:12px">
@@ -144,21 +166,11 @@
     </div>
     <div style="display:flex;align-items:center;gap:16px">
       <button id="rankbtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"></path></svg>랭크전</button>
-      <button id="solo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 8V4.5M9 13.5h.01M15 13.5h.01M9.5 16.5h5"></path></svg>솔로 플레이</button>
+      <button id="solo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 8V4.5M9 13.5h.01M15 13.5h.01M9.5 16.5h5"></path></svg><span id="sologo">시작</span></button>
       <button id="create"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>방 만들기</button>
     </div>
   </div>
-  <div id="sdlg" hidden>
-    <div class="pn">
-      <div style="display:flex;align-items:center;gap:12px"><span class="bar" style="background:#4dd2ff"></span><span class="sec" style="font-size:26px">솔로 플레이</span><span style="font-size:15px;color:#a9b8de">AI와 개인전으로 싸워요 · 대기실에서 AI마다 난이도와 탱크를 바꿀 수 있어요</span></div>
-      <button id="sadv" class="opt" style="--c:#ffd23f;width:100%"><b>🗺️ 어드벤처</b><span>챕터마다 스테이지 5개 · 몹 전투와 보상을 지나 5스테이지에서 거대 보스와 싸워요 · 증강과 체력을 이어가며 끝없는 챕터에 도전해요</span></button>
-      <button id="swave" class="opt" style="--c:#4dd2ff;width:100%"><b>🌊 웨이브 서바이벌</b><span>AI를 모두 쓰러뜨리면 다음 웨이브 · 웨이브마다 증강을 이어받고 AI는 점점 늘고 강해져요 · 내 탱크가 파괴될 때까지 몇 웨이브를 버티는지 도전해요</span></button>
-      <div class="row3" id="sdiff"></div>
-      <div id="scrow" style="display:flex;align-items:center;gap:16px"><span style="font-size:17px;font-weight:700;color:#cfd9f5;flex:none">상대 AI 수</span><div class="cnt" id="scnt"></div></div>
-      <div style="display:flex;gap:12px"><button id="sx">닫기</button><button id="sgo">대기실로 이동</button></div>
-    </div>
   </div>
-</div>
 </div>
 
 <div id="room" hidden>
@@ -269,6 +281,7 @@
   <div id="augp" hidden></div>
   <div id="fusechip" hidden></div>
   <div id="bossbar" hidden><div class="bt"><span class="bn"></span><span class="bp"></span></div><div class="brow"><span class="be"></span><div class="bb"><s></s><i></i><u></u><span class="bh"></span></div></div></div>
+  <div id="rlswap" hidden><div class="art">👑 유물 교체</div><div class="ars"></div><div class="arcs"></div></div>
   <div id="advtk" hidden><div class="art">🔁 탱크 교체</div><div class="ars"></div><div class="arcs"></div></div>
   <div id="advrw" hidden><div class="art"></div><div class="ars">카드 하나를 골라 가져가요</div><div class="arcs"></div></div>
   <div id="fzbox" hidden><div class="fzhead"><b class="fzt" data-t="⚠ 탄 융합">⚠ 탄 융합</b><small><span id="fzsub">카드 2장을 골라 한 발로 합쳐요</span> · <kbd>1</kbd>~<kbd>5</kbd> 선택 · <kbd>Enter</kbd> 융합</small></div><div id="fzc"></div><div id="fzlab"><div class="fzslot" id="fzsA"><small>🛰 궤도</small><span class="si">?</span><b>날아가는 방식</b></div><div class="fzop">+</div><div class="fzslot" id="fzsB"><small>💥 효과</small><span class="si">?</span><b>터질 때 효과</b></div><div class="fzop" id="fzopC" hidden>+</div><div class="fzslot" id="fzsC" hidden><small>💥 효과 2</small><span class="si">?</span><b>효과 하나 더</b></div><div class="fzop">=</div><div class="fzres" id="fzres"><div class="rn">두 장을 고르면<br>결과가 보여요</div></div></div><div class="fzf"><button id="fzlater">👁 맵 보기</button><button id="fzgo" disabled>⚡ 융합</button></div></div>
