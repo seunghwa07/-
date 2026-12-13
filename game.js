@@ -226,7 +226,8 @@ function onMsg(m) {
       if (m.lift) m.lift.forEach((h, i) => { const q = t.players[i]; if (q) { q.lift = h; if (t.terrain && q.on) q.y = t.terrain[q.x] - h; } });
       if (m.fall) m.fall.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '🌪️-' + f.d, big: false }); SFX.fall(q.x); elFx('dust', q.x, t.terrain ? t.terrain[q.x] : q.y, 14); FX.shake = Math.max(FX.shake, 5); });
     }
-    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.thEv !== undefined) t.thEv = m.thEv; if (m.omen !== undefined) t.omen = m.omen; if (m.cos !== undefined) t.cos = m.cos; if (m.fz !== undefined) t.fz = m.fz; if (m.glLeft !== undefined) t.glLeft = m.glLeft; if (m.bossPat !== undefined) t.bossPat = m.bossPat; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; if (m.turn !== t.turn) t.turnSeqKey = (t.turnSeqKey || 0) + 1; t.tEnd = m.tleft != null ? performance.now() + m.tleft : 0; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; t.apFixed = !!m.apFixed; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
+    if (t && t.players && m.pois) { const pk = JSON.stringify(m.pois) + m.turn; if (window.__pk !== pk) { window.__pk = pk; m.pois.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; FX.floats.push({ x: q.x, y: q.y - 120, t: 0, txt: '☠️-' + f.d, big: false }); FX.shake = Math.max(FX.shake, 2); }); } }   // ☠️ 독극물: 내 차례가 시작될 때 중독 피해
+    if (t && t.players) { if (m.chaosLeft !== undefined) t.chaosLeft = m.chaosLeft; if (m.natLeft !== undefined) t.natLeft = m.natLeft; if (m.thEv !== undefined) t.thEv = m.thEv; if (m.omen !== undefined) t.omen = m.omen; if (m.cos !== undefined) t.cos = m.cos; if (m.wx !== undefined) t.wx = m.wx; if (m.pz !== undefined) t.pz = m.pz; if (m.fz !== undefined) t.fz = m.fz; if (m.glLeft !== undefined) t.glLeft = m.glLeft; if (m.bossPat !== undefined) t.bossPat = m.bossPat; if (m.rings) t.rings = m.rings; t.crate = m.crate || null; if (m.turn !== t.turn) t.turnSeqKey = (t.turnSeqKey || 0) + 1; t.tEnd = m.tleft != null ? performance.now() + m.tleft : 0; t.turn = m.turn; t.wind = m.wind; t.fuel = m.fuel; t.fuelMax = m.fuelMax; t.busy = false; t.frozen = !!m.frozen; if (m.ice) t.ice = m.ice; if (m.water) t.water = m.water; if (m.pools) t.pools = m.pools; if (m.ap) { m.ap.forEach((v, i) => { if (t.players[i]) t.players[i].ap = v; }); t.apCost = m.apCost; t.apFixed = !!m.apFixed; } if (m.dark) t.dark = m.dark; if (m.th) m.th.forEach((z, i) => { if (t.players[i]) t.players[i].th = z; }); if (m.prick) m.prick.forEach(f => { const q = t.players[f.i]; if (!q) return; q.hp = f.hp; prickFx(f, q); }); if (m.frz) m.frz.forEach((z, i) => { if (t.players[i]) t.players[i].frz = z; }); if (m.tk) m.tk.forEach((z, i) => { const q = t.players[i]; if (!q) return; const nt = m.tur && m.tur[i] ? m.tur[i] : null; if (nt && (!q.tur || q.tur.x !== nt.x || q.tur.y !== nt.y) && q.on && q.hp > 0) FX.floats.push({ x: nt.x, y: nt.y - 130, t: 0, txt: '🛡️ 요격 터렛 설치', big: false }); q.ticket = z; q.tur = nt; }); }
     hideRank();
     ui();
   }
@@ -749,6 +750,7 @@ function ui() {
   if (st.mode === 'cosmic' && st.cos && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '🌌 우주 이벤트 중!' : st.cos.next <= 1 ? '🌌 다음 차례에 우주 이벤트!' : '🌌 ' + st.cos.next + '차례 뒤 우주 이벤트'}`;
   if (st.mode === 'disaster' && st.natLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? '🌋 재해 발생 중!' : st.natLeft <= 1 ? '⚠️ 다음 차례에 자연재해!' : '🌋 ' + st.natLeft + '턴 뒤 자연재해'}`;   // 다음 재해까지
   if (st.adv && st.mode !== 'disaster' && st.natLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · ${natFx ? (st.thEv ? '⚡ 이벤트 발생 중!' : '') : st.natLeft <= 1 ? `⚠️ 다음 차례에 ${st.thEv || '테마 이벤트'}!` : `${(st.thEv || '⚡').split(' ')[0]} ${st.natLeft}턴 뒤 ${(st.thEv || '테마 이벤트').split(' ').slice(1).join(' ')}`}`;   // 🗺️ 다음 테마 이벤트까지
+  if (st.wx && st.adv && !ordering && st.winner === -1) $('rd').textContent += ` · ${WX_NAME[st.wx.k] || '🌦️ 날씨'} ${st.wx.left}차례`;   // 🌦️ 지금 날씨
   if (st.mode === 'chaos' && st.chaosLeft != null && !ordering && st.winner === -1) $('rd').textContent += ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스!' : st.chaosLeft + '턴 뒤 카오스'}`;   // 다음 강제 증강까지
   const fp = !ordering && st.turn === me && st.winner === -1 ? Math.max(0, st.fuel) / (st.fuelMax || FMAP.FUEL) * 100 : 0;
   $('fuelf').setAttribute('stroke-dasharray', `${fp} 100`); $('fuelf').style.opacity = fp > 0 ? 1 : 0; $('fuelsvg').classList.toggle('low', fp > 0 && fp <= 20);
@@ -6968,7 +6970,7 @@ function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴
     if (!fc.hidden) { const k = q.tank + '|' + f.join(','); if (fc.dataset.k !== k) { fc.dataset.k = k; const hi = harmInfo([q.tank === 'splitter' && (q.elem | 0) % 2 ? 'burster' : q.tank, ...f]); fc.innerHTML = `🧬 <b>${esc(hi.name)}</b>` + (hi.res.length ? ` <em>✨ ${hi.res.map(x => esc(x[0])).join(' · ')}</em>` : '') + (f.length >= 2 ? ' <em>3중</em>' : ''); fc.title = hi.lines.join(' · '); } } }
   const bi = st && st.players ? st.players.findIndex(q => q && q.on && q.boss && q.hp > 0) : -1;
   bb.hidden = !(st && st.adv && bi >= 0 && st.winner === -1);
-  if (!bb.hidden) { const q = st.players[bi], L = BOSS_LOOK[q.boss] || ['', '#ff3b5c']; bb.style.setProperty('--bc', L[1]); const sp = q.name.indexOf(' '); bb.querySelector('.bn').textContent = q.boss; bb.querySelector('.be').textContent = sp > 0 && q.name.slice(sp + 1) === q.boss ? q.name.slice(0, sp) : '👑'; bb.querySelector('.bh').textContent = `${Math.max(0, Math.ceil(q.hp))} / ${q.maxHp}`; const pf = Math.max(0, q.hp / q.maxHp * 100) + '%'; bb.querySelector('.bb i').style.width = pf; bb.querySelector('.bb s').style.width = pf; { const su = bb.querySelector('.bb u'); if (su) { const sf = Math.min(100 - q.hp / q.maxHp * 100, (q.sh || 0) / q.maxHp * 100); su.style.left = pf; su.style.width = Math.max(0, sf) + '%'; } bb.querySelector('.bp').dataset.ab = BOSS_AB[q.boss] ? BOSS_AB[q.boss][0] : ''; } bb.classList.toggle('low', q.hp / q.maxHp <= .3); bb.classList.toggle('fly', !!anim); if (bb._hp != null && q.hp < bb._hp) { bb.classList.remove('hit'); void bb.offsetWidth; bb.classList.add('hit'); } bb._hp = q.hp;
+  if (!bb.hidden) { const q = st.players[bi], L = BOSS_LOOK[q.boss] || ['', '#ff3b5c']; bb.style.setProperty('--bc', L[1]); const sp = q.name.indexOf(' '); bb.querySelector('.bn').textContent = q.boss; bb.querySelector('.be').textContent = sp > 0 && q.name.slice(sp + 1) === q.boss ? q.name.slice(0, sp) : '👑'; bb.querySelector('.bh').textContent = `${Math.max(0, Math.ceil(q.hp))} / ${q.maxHp}`; const pf = Math.max(0, q.hp / q.maxHp * 100) + '%'; bb.querySelector('.bb i').style.width = pf; bb.querySelector('.bb s').style.width = pf; { const su = bb.querySelector('.bb u'); if (su) { const sf = Math.min(100 - q.hp / q.maxHp * 100, (q.sh || 0) / q.maxHp * 100); su.style.left = pf; su.style.width = Math.max(0, sf) + '%'; } bb.querySelector('.bp').dataset.ab = BOSS_AB[q.boss] ? BOSS_AB[q.boss][0] : ''; } bb.classList.toggle('low', q.hp / q.maxHp <= .3); bb.classList.toggle('p2', !!q.ph2); if (!bb.querySelector('.bgate')) { const e2 = document.createElement('b'); e2.className = 'bgate'; bb.querySelector('.bb').appendChild(e2); } bb.classList.toggle('fly', !!anim); if (bb._hp != null && q.hp < bb._hp) { bb.classList.remove('hit'); void bb.offsetWidth; bb.classList.add('hit'); } bb._hp = q.hp;
     bb.querySelector('.bp').textContent = st.bossPat && st.bossPat.i === bi ? `⚠ ${st.bossPat.name}` : ''; }
   if (st && st.adv && st.phase === 'play' && st.winner === -1) {
     const k = st.adv.n + ':' + (st.gid || ''); if (advIntroKey !== k) { advIntroKey = k; const a = st.adv; showBanner(a.kind === 'boss' ? `👑 ${a.c}-5 보스 · ${a.boss}` : `🗺️ 스테이지 ${a.c}-${a.s}`, a.kind === 'boss' ? '거대 보스가 나타났어요! 차례마다 공격 패턴이 바뀌어요' : a.s === 1 ? `챕터 ${a.c} 시작 · 몹을 모두 쓰러뜨리세요` : '몹을 모두 쓰러뜨리세요'); }
@@ -8644,7 +8646,7 @@ function updateCam() {
     return;
   }
   { // 🌋 재해가 일어나는 동안엔 카메라를 멀리 빼서 맵 전체가 보이게 해요 (끝나면 부드럽게 원래 시점으로)
-    const zf = natZoomMin(), natT = natFx ? zf : 1;
+    const zf = natZoomMin(), natT = natFx || (ultFx && !ultFx.low) ? zf : 1;   // 💥 보스 필살기 중에도 멀리 빼요
     natZ += (natT - natZ) * (1 - Math.pow(1 - .07, FS)); if (Math.abs(natT - natZ) < .003) natZ = natT;
     if (natZ < .999) {
       const bl = clamp((1 - natZ) / Math.max(.01, 1 - zf), 0, 1), ncx = tx + VW / 2, ncy = ty + VH / 2;   // bl: 0 = 평소 카메라 · 1 = 월드 한가운데
@@ -8714,7 +8716,7 @@ function setWind(w) {
   const a = Math.abs(w), el = $('wind'), lv = a >= 7 ? 2 : a >= 4 ? 1 : 0, dir = w < 0 ? -1 : w > 0 ? 1 : 0;
   if (w !== windNow) { windNow = w; el.classList.remove('chg'); void el.offsetWidth; el.classList.add('chg'); }   // 바람이 바뀌면 톡 튀어나와요
   el.dataset.lv = lv; el.dataset.dir = dir;
-  el.style.setProperty('--wv', a / 10); el.style.setProperty('--wsp', (1.7 - a * .12).toFixed(2) + 's');
+  el.style.setProperty('--wv', Math.min(1.2, a / 10)); el.style.setProperty('--wsp', Math.max(.35, 1.7 - a * .12).toFixed(2) + 's');
   $('wt').textContent = a;
 }
 // 바람 줄기: 바람 방향으로 흐르는 얇은 선 (세기가 셀수록 많고 길고 빨라요 · 포탄 뒤에 그려져서 시야를 안 가려요)
@@ -8983,7 +8985,15 @@ const NAT_TXT = {
   portal: ['🌀 차원 포탈!', '허공에 구멍 두 개가 열려요 · 한쪽으로 들어간 포탄은 다른 쪽에서 나와요'],
   tsunami: ['🌊 해일!', '물이 휩쓸고 지나가요 · 휩쓸린 탱크는 옆으로 미끄러져요 · 고인 물속에서는 포탄 50% 불발'],
 };
-const NAT_LEN = { portal: 2400, morph: 1500, glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
+Object.assign(NAT_TXT, {
+  blizzard: ['🌨️ 블리자드!', '눈보라가 몰아쳐요 · 바람이 매우 세지고 이동력 -50%'],
+  heavysnow: ['❄️ 폭설!', '눈이 쌓여 땅이 솟아요 · 이동력 -25%'],
+  sandstorm: ['🏜️ 모래폭풍!', '시야가 가려져요 · 바람이 세지고 이동력 -15%'],
+  drought: ['☀️ 가뭄!', '물이 말라붙고 불길이 오래 타요 · 이동력 -30%'],
+  poison: ['☠️ 독극물!', '독 안개가 깔려요 · 안에서 내 차례를 맞으면 중독 피해'],
+  bossphase: ['🔥 2페이즈 돌입!', '보스가 각성했어요'],
+});
+const NAT_LEN = { bossphase: 3600, blizzard: 3200, heavysnow: 3600, sandstorm: 3000, drought: 3000, poison: 3000, portal: 2400, morph: 1500, glitchmap: 2200, tornado: 2600, quake: 3200, volcano: 6200, meteor: 3600, tsunami: 5200 }, NAT_FLY = { volcano: 700, meteor: 750 };
 function natureFx(m) {
   if (anim) { setTimeout(() => natureFx(m), 120); return; }   // 다른 화면에서 아직 포탄이 날아가는 중이면 끝난 뒤에
   if (!st || st.type !== 'state' || (m.gid && m.gid !== curGid)) return;
@@ -8991,8 +9001,11 @@ function natureFx(m) {
   natFx = { ev, t0: now, done: new Set(), T0: st.terrain.slice(), parts: [], step: -1 };
   if (ev.k === 'cosmic') { showBanner(ev.title, ev.sub || ''); SFX.nature(ev.list && ev.list.length ? 'meteor' : 'tornado'); if (ev.cos) st.cos = ev.cos; if (ev.spawn) (FX.cosSpawn = FX.cosSpawn || []).push({ ...ev.spawn, t0: now + (ev.spawn.t || 0) }); }
   else if (ev.k === 'morph') { bossCall('🌀', '지형 변화', '땅이 꿈틀거려요', '#c78bff', false); SFX.nature('quake'); }   // 매 차례라서 큰 배너 대신 작은 리본
-  else { showBanner(...(ev.tt || NAT_TXT[ev.k])); SFX.nature(ev.k === 'glitchmap' ? 'glitch' : ev.k === 'portal' ? 'tornado' : ev.k); }   // 🗺️ 어드벤처 테마 이벤트는 테마에 맞는 이름으로
-  if (ev.k !== 'morph') FX.flash = Math.max(FX.flash, .25);
+  else { showBanner(...(ev.tt || NAT_TXT[ev.k])); SFX.nature(ev.k === 'glitchmap' ? 'glitch' : ev.k === 'portal' ? 'tornado' : ev.k === 'bossphase' ? 'quake' : ev.k); }   // 🗺️ 어드벤처 테마 이벤트는 테마에 맞는 이름으로
+  if (ev.k !== 'morph' && ev.k !== 'bossphase' && !WX_EV.has(ev.k)) FX.flash = Math.max(FX.flash, .25);   // 날씨 이벤트는 번쩍이지 않아요
+  if (ev.wx !== undefined) st.wx = ev.wx ? { ...ev.wx } : null;   // 🌦️ 날씨는 바로 시작돼요
+  if (ev.k === 'drought') { st.pools = []; st.water = []; st.ice = []; }   // 🏜️ 가뭄: 물과 얼음이 말라요
+  if (ev.k === 'poison') st.pz = (ev.poison || []).map(z => ({ ...z }));   // ☠️ 독 구름이 깔려요
   if (ev.k === 'portal') { st.ports = (ev.portals || []).map(z => ({ ...z, t0: now })); FX.shake = Math.max(FX.shake, 5); }   // 🌀 차원 포탈: 허공이 찢어지며 구멍 두 개가 열려요
   if (ev.k === 'tornado') {   // 바로 생겨나요 (생겨나는 연출은 drawTornado 가 해요)
     st.tor = (st.tor || []).filter(z => z.by >= 0).concat([{ id: 'nat' + ev.n, x: ev.x, y: st.terrain[ev.x], r: ev.r, left: ev.turns, by: -1 }]);
@@ -9008,6 +9021,7 @@ function natFocus() {   // 카메라가 비출 곳: 재해마다 한 곳만 정�
   else if (ev.k === 'tornado') r = [ev.x, st.terrain[ev.x] - 200];             // 깔때기 가운데
   else if (ev.k === 'volcano') r = [ev.v[0], ev.v[1] - 140];              // 분화구 (용암탄이 떨어지는 곳마다 따라가지 않아요)
   else if (ev.k === 'meteor' && ev.list && ev.list.length) { const xs = ev.list.map(b => b.x); r = [(Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...ev.list.map(b => b.y)) - 60]; }   // 운석이 떨어지는 범위 한가운데
+  else if (ev.k === 'bossphase') r = [ev.x, ev.y - 140];   // 🔥 각성하는 보스
   // 지진 · 해일: 지금 보던 화면 그대로 (해일은 물이 화면을 지나가요)
   return (f.focus = r);
 }
@@ -9068,6 +9082,20 @@ function natStep(now) {   // 시간에 맞춰 착탄 · 지형 변화
       st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
       ['fires', 'ice', 'water', 'tor'].forEach(kk => (st[kk] || []).forEach(z => { z.y = yAt(z.x); }));
       for (let j = 0; j < 10; j++) { const x = Math.random() * W; f.parts.push({ x, y: T[Math.round(x)] - 2, vx: (Math.random() - .5) * 1.6, vy: -1 - Math.random() * 2, t: 0, life: 40 + Math.random() * 30, r: 6 + Math.random() * 9, dust: true }); }
+    }
+  }
+  if (ev.k === 'bossphase') {   // 🔥 기를 모으다가(0.9초) → 터지는 순간 쿵
+    if (el > 900 && !f.done.has('boom')) { f.done.add('boom'); const q = st.players[ev.by]; if (q) q.ph2 = 1; spawnBoom(ev.x, ev.y - 40, 1.8, true); SFX.boom && SFX.boom(innerWidth / 2, 1.3); ui(); }
+    if (el > 900 && el < 2400) FX.shake = Math.max(FX.shake, 5 * Math.sin(clamp((el - 900) / 1500, 0, 1) * Math.PI) + 1);
+  }
+  if (ev.k === 'heavysnow' && el >= 500) {   // ❄️ 눈이 쌓여 땅이 솟아요
+    const S = 8, k = Math.min(S, Math.floor((el - 500) / 170) + 1);
+    if (k > f.step) {
+      f.step = k; const u = k / S, e = u * u * (3 - 2 * u), A = f.T0, B = ev.terr, T = new Array(W);
+      for (let x = 0; x < W; x++) T[x] = Math.round(A[x] + (B[x] - A[x]) * e);
+      st.terrain = T; if (k === S && ev.poolsAfter) st.pools = ev.poolsAfter; const yAt = x => T[clamp(Math.round(x), 0, W - 1)];
+      st.players.forEach(q => { if (q && q.on) q.y = T[q.x] - (q.lift || 0); });
+      ['fires', 'ice', 'water', 'tor', 'pz'].forEach(kk => (st[kk] || []).forEach(z => { z.y = yAt(z.x); }));
     }
   }
   if (ev.k === 'quake') {
@@ -9143,6 +9171,30 @@ function drawNatTornado(z, now, front) {   // 🌪️ 재해 토네이도: 땅�
     ctx.strokeStyle = `rgba(225,232,245,${a})`; ctx.lineWidth = (2 + 3 * u) * Z;
     const ph = now / 260 + k;
     ctx.beginPath(); ctx.ellipse(c, y, w, w * .14, 0, front ? 0 + ph % .6 : Math.PI + ph % .6, front ? Math.PI - .4 : Math.PI * 2 - .4); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBossPhase(f, el, now) {   // 🔥 보스 2페이즈 각성: 어두워지며 기가 모이고 (0.9초) → 터지며 충격파 · 빛기둥 → 어둠이 걷혀요
+  const ev = f.ev, q = st.players[ev.by]; if (!q) return;
+  const v = vis[ev.by] || q, bx = v.x, by = v.y - 34 * TS, gy = st.terrain[clamp(Math.round(bx), 0, W - 1)], col = ev.col || '#ff3b5c', rg = ncRgb(col), T = NAT_LEN.bossphase;
+  const vi = clamp(Math.min(el / 700, (T - el) / 900), 0, 1);   // 어둠이 짙어졌다 걷혀요
+  ctx.save();
+  const R0 = Math.max(VX1 - VX0, VY1 - VY0) * .75, dk = ctx.createRadialGradient(bx, by, 140, bx, by, R0);
+  dk.addColorStop(0, 'rgba(0,0,0,0)'); dk.addColorStop(.55, `rgba(${rg},${.1 * vi})`); dk.addColorStop(1, `rgba(6,2,12,${.62 * vi})`);
+  ctx.fillStyle = dk; ctx.fillRect(VX0 - 50, VY0 - 50, VX1 - VX0 + 100, VY1 - VY0 + 100);
+  ctx.globalCompositeOperation = 'lighter';
+  const e = clamp(el / 900, 0, 1), aa = el < 900 ? e * .5 : Math.max(0, 1 - (el - 900) / 1900) * .8, AR = (110 + 60 * Math.sin(now / 110)) * (.35 + .65 * e) * (el > 900 ? 1.5 : 1);
+  const au = ctx.createRadialGradient(bx, by, 0, bx, by, AR * 2); au.addColorStop(0, `rgba(255,255,255,${aa * .7})`); au.addColorStop(.3, `rgba(${rg},${aa})`); au.addColorStop(1, `rgba(${rg},0)`);
+  ctx.fillStyle = au; ctx.beginPath(); ctx.arc(bx, by, AR * 2, 0, 6.283); ctx.fill();
+  if (el < 1000) {   // 기가 빨려 들어와요
+    ctx.fillStyle = `rgba(${rg},${.85 * Math.min(1, e * 1.4)})`;
+    for (let k = 0; k < 28; k++) { const a = k * 2.399 + now / 520, d = (1 - e) * (260 + ((k * .37) % 1) * 360) + 14; ctx.beginPath(); ctx.arc(bx + Math.cos(a) * d, by + Math.sin(a) * d * .7, (2 + (k % 3)) * TS, 0, 6.283); ctx.fill(); }
+  }
+  if (el > 900) {   // 충격파 세 겹 + 빛기둥
+    for (let j = 0; j < 3; j++) { const u = (el - 900 - j * 230) / 1400; if (u <= 0 || u >= 1) continue; const r = 50 + u * Math.max(W / 3, 900); ctx.strokeStyle = `rgba(${rg},${(1 - u) * .85})`; ctx.lineWidth = 16 * (1 - u) + 2; ctx.beginPath(); ctx.ellipse(bx, gy - 6, r, r * .22, 0, 0, 6.283); ctx.stroke(); }
+    const bu = clamp((el - 900) / 1500, 0, 1), bw = 80 * (1 - bu) + 10, bl = ctx.createLinearGradient(0, by - 1000, 0, gy);
+    bl.addColorStop(0, `rgba(${rg},0)`); bl.addColorStop(.7, `rgba(${rg},${.5 * (1 - bu)})`); bl.addColorStop(1, `rgba(255,255,255,${.6 * (1 - bu)})`);
+    ctx.fillStyle = bl; ctx.fillRect(bx - bw, by - 1000, bw * 2, gy - by + 1000);
   }
   ctx.restore();
 }
@@ -9494,12 +9546,12 @@ function drawNature(now, front) {
   const ev = f.ev, el = now - f.t0;
   if (!front) {   // 하늘빛이 재해에 따라 물들어요 (화산·유성: 붉게 · 지진: 흙먼지 · 토네이도: 먹구름)
     const tin = Math.max(0, Math.min(1, el / 400, (NAT_LEN[ev.k] + 300 - el) / 700));
-    if (tin > 0) {
+    if (tin > 0 && !WX_EV.has(ev.k) && ev.k !== 'bossphase') {
       const c = ev.k === 'volcano' ? [255, 70, 20, .22] : ev.k === 'meteor' ? [255, 120, 40, .16] : ev.k === 'quake' ? [150, 110, 70, .2] : ev.k === 'tsunami' ? [40, 90, 140, .26] : [40, 50, 70, .32];
       const g = ctx.createLinearGradient(0, VY0, 0, VY1); g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${c[3] * tin})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},${c[3] * tin * .25})`);
       ctx.fillStyle = g; ctx.fillRect(VX0 - 50, VY0 - 50, VX1 - VX0 + 100, VY1 - VY0 + 100);
     }
-    if (ev.k === 'volcano') natLavaSkin(f, el, now);   // 흘러내린 용암: 이글이글 → 검붉게 식고 → 땅이 돼요
+    if (ev.k === 'volcano') natLavaSkin(f, el, now); if (ev.k === 'bossphase') drawBossPhase(f, el, now);   // 흘러내린 용암: 이글이글 → 검붉게 식고 → 땅이 돼요
     if (ev.k === 'volcano') {   // 분화구 빛 + 연기 기둥
       const vx = ev.v[0], vy = st.terrain[ev.v[0]], E = ev.erupt || 800, gl = (el < E ? .25 + .35 * (el / E) * (.93 + .07 * Math.sin(el / 200)) : 1) * Math.max(0, Math.min(1, (NAT_LEN.volcano + 600 - el) / 1400));   // 분출 전엔 분화구가 깜빡이며 점점 달아올라요
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -10192,6 +10244,7 @@ function draw() {
   drawFires();
   drawIce();
   drawWater();
+  try { drawPoison(now); } catch (e) { console.error('poison', e); }   // ☠️ 독극물 구름
   try { if (st.cos || st.mode === 'cosmic') drawCosmic(now); } catch (e) { console.error('cosmic', e); }
   try { drawFzShards(); } catch (e) {}   // 🌌 블랙홀 · 위성 · 혜성 · 궤도 포격 표적 · 별똥별
   try { drawNature(now, false); } catch (e) { console.error('nature', e); }   // 🌋 재해 (탱크 뒤)
@@ -10338,6 +10391,7 @@ function draw() {
   }
   drawOffscreen();
   try { drawGlitchMap(now); } catch (e) {}
+  try { drawWeather(now); } catch (e) { console.error('weather', e); }   // 🌦️ 날씨 (화면 전체)
 }
 // ⚠ 맵 오류 연출 (화면 좌표): 화면이 가로로 찢겨 밀리고 · 빨강/청록 블록 · 잡음 줄 (눈이 편하도록 약하게)
 function drawGlitchMap(now) {
@@ -10355,6 +10409,68 @@ function drawGlitchMap(now) {
   ctx.fillStyle = `rgba(0,0,0,${.1 * I})`; for (let y = 0; y < Hd; y += 4) ctx.fillRect(0, y, Wd, 1);   // 주사선
   if (Math.random() < .15 * I) { ctx.font = `900 ${Math.round(28 * Hd / 720)}px 'Chakra Petch',monospace`; ctx.fillStyle = Math.random() < .5 ? '#ff3b5c' : '#00f0ff'; ctx.fillText(['ERR_MAP_0x' + (Math.random() * 65535 | 0).toString(16).toUpperCase(), 'TERRAIN.DAT CORRUPTED', 'REWRITING...', 'SEGFAULT', '0xDEADBEEF'][Math.random() * 5 | 0], Math.random() * Wd * .7, Math.random() * Hd); }
   ctx.restore();
+}
+
+// ===== 🌦️ 날씨 이벤트 연출 (어드벤처 테마 이벤트): 🌨️ 블리자드 · ❄️ 폭설 · 🏜️ 모래폭풍(시야 제한) · ☀️ 가뭄 / ☠️ 독극물 구름 =====
+const WX_NAME = { blizzard: '🌨️ 블리자드', snow: '❄️ 폭설', sand: '🏜️ 모래폭풍', drought: '☀️ 가뭄' };
+const WX_EV = new Set(['blizzard', 'heavysnow', 'sandstorm', 'drought', 'poison']);   // 번쩍임 · 하늘색 덧칠 없이 조용히 시작해요
+let wxSeen = { k: null, t0: 0 };   // 날씨가 시작된 시각 (서서히 짙어져요)
+const WXP = Array.from({ length: 240 }, () => ({ a: Math.random(), b: Math.random(), c: Math.random() }));   // 눈송이 · 모래알의 고정된 무작위 값
+function wxFocus() {   // 모래폭풍 시야의 중심: 내 탱크 (관전 중이면 지금 차례인 탱크) 의 화면 좌표
+  if (!st || !st.players) return null;
+  const i = me >= 0 && st.players[me] && st.players[me].on && st.players[me].hp > 0 ? me : st.turn, p = st.players[i]; if (!p) return null;
+  const zz = zm.z, px = vis[i] ? vis[i].x : p.x, py = vis[i] ? vis[i].y : p.y;
+  return [SV * (VW / 2 + (px - cam.x - VW / 2) * zz), SV * (VH / 2 + (py - cam.y - VH / 2) * zz)];
+}
+function drawWeather(now) {
+  const wx = st && st.type === 'state' && st.players ? st.wx : null;
+  if (!wx) { wxSeen.k = null; return; }
+  if (wxSeen.k !== wx.k) wxSeen = { k: wx.k, t0: now };
+  const Wd = cv.width, Hd = cv.height, u = Hd / 720, t = now / 1000, w = st.wind || 0, dir = w < 0 ? -1 : 1, ws = Math.min(1.4, Math.abs(w) / 8);
+  const I = Math.min(1, (now - wxSeen.t0) / 1500) * (wx.left <= 1 ? .65 : 1);   // 서서히 짙어지고 · 마지막 차례엔 옅어져요
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round';
+  if (wx.k === 'blizzard') {   // 🌨️ 하얀 안개 + 바람에 비스듬히 날리는 눈줄기
+    ctx.fillStyle = `rgba(214,230,250,${.18 * I})`; ctx.fillRect(0, 0, Wd, Hd);
+    const gr = ctx.createRadialGradient(Wd / 2, Hd / 2, Hd * .25, Wd / 2, Hd / 2, Hd * .95); gr.addColorStop(0, 'rgba(235,245,255,0)'); gr.addColorStop(1, `rgba(235,245,255,${.36 * I})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, Wd, Hd);
+    ctx.strokeStyle = `rgba(255,255,255,${.55 * I})`; ctx.lineWidth = Math.max(1, 1.6 * u); ctx.beginPath();
+    const n = Math.round(200 * I);
+    for (let k = 0; k < n; k++) { const p = WXP[k], x = (((p.a + t * (.5 + p.c * .9) * .55 * dir * (1 + ws)) % 1) + 1) % 1 * (Wd + 60) - 30, y = ((p.b + t * (.35 + p.c * .5)) % 1) * Hd, L = (14 + p.c * 30) * u; ctx.moveTo(x, y); ctx.lineTo(x + dir * L * (1 + ws), y + L * .28); }
+    ctx.stroke();
+  } else if (wx.k === 'snow') {   // ❄️ 크고 느린 함박눈
+    ctx.fillStyle = `rgba(230,240,255,${.07 * I})`; ctx.fillRect(0, 0, Wd, Hd);
+    ctx.fillStyle = `rgba(255,255,255,${.8 * I})`;
+    const n = Math.round(140 * I);
+    for (let k = 0; k < n; k++) { const p = WXP[k], x = ((((p.a + Math.sin(t * .7 + p.b * 20) * .02 + t * .03 * dir * (.5 + p.c)) % 1) + 1) % 1) * Wd, y = ((p.b + t * (.05 + p.c * .07)) % 1) * Hd; ctx.beginPath(); ctx.arc(x, y, (1.2 + p.c * 2.6) * u, 0, 6.283); ctx.fill(); }
+  } else if (wx.k === 'sand') {   // 🏜️ 누런 모래 안개 + 내 탱크 둘레만 보이는 시야 제한 + 가로로 휘날리는 모래알
+    ctx.fillStyle = `rgba(205,160,92,${.2 * I})`; ctx.fillRect(0, 0, Wd, Hd);
+    const f = !spectating() ? wxFocus() : null;
+    if (f) { const gr = ctx.createRadialGradient(f[0], f[1], Hd * .34, f[0], f[1], Hd * 1.0); gr.addColorStop(0, 'rgba(176,132,76,0)'); gr.addColorStop(.55, `rgba(176,132,76,${.5 * I})`); gr.addColorStop(1, `rgba(150,108,60,${.8 * I})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, Wd, Hd); }
+    ctx.strokeStyle = `rgba(240,210,150,${.5 * I})`; ctx.lineWidth = Math.max(1, 1.4 * u); ctx.beginPath();
+    const n = Math.round(170 * I);
+    for (let k = 0; k < n; k++) { const p = WXP[k], x = (((p.a + t * (.7 + p.c) * .6 * dir * (1 + ws)) % 1) + 1) % 1 * (Wd + 80) - 40, y = (p.b * .95 + .03) * Hd + Math.sin(t * 2 + k) * 4 * u, L = (16 + p.c * 34) * u; ctx.moveTo(x, y); ctx.lineTo(x + dir * L, y + (p.c - .5) * 5 * u); }
+    ctx.stroke();
+  } else if (wx.k === 'drought') {   // ☀️ 따가운 햇살 + 달아오른 하늘 + 아지랑이
+    const gh = ctx.createLinearGradient(0, 0, 0, Hd); gh.addColorStop(0, `rgba(255,176,70,${.2 * I})`); gh.addColorStop(1, `rgba(255,120,40,${.06 * I})`); ctx.fillStyle = gh; ctx.fillRect(0, 0, Wd, Hd);
+    const sg = ctx.createRadialGradient(Wd * .82, Hd * .08, 0, Wd * .82, Hd * .08, Hd * .7); sg.addColorStop(0, `rgba(255,240,170,${.4 * I})`); sg.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = sg; ctx.fillRect(0, 0, Wd, Hd);
+    ctx.strokeStyle = `rgba(255,236,190,${.1 * I})`; ctx.lineWidth = Math.max(1, 2 * u);
+    for (let j = 0; j < 9; j++) { const y0 = Hd * (.46 + j * .055); ctx.beginPath(); for (let x = 0; x <= Wd; x += 24) { const y = y0 + Math.sin(x * .012 + t * 1.6 + j) * 5 * u; if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+  }
+  ctx.restore();
+}
+const pzSeen = new Map();
+function drawPoison(now) {   // ☠️ 독극물 구름: 초록 독 안개 + 보글보글 올라오는 거품 (월드 좌표 · 탱크 뒤)
+  if (!st || !st.pz || !st.pz.length) return;
+  st.pz.forEach(z => {
+    if (z.x + z.r * 1.4 < VX0 || z.x - z.r * 1.4 > VX1) return;
+    if (!pzSeen.has(z.id)) pzSeen.set(z.id, now);
+    const g0 = Math.min(1, (now - pzSeen.get(z.id)) / 900), e = 1 - Math.pow(1 - g0, 3), R = z.r * (.25 + .75 * e), fade = z.left <= 1 ? .6 : 1, cy = z.y - z.r * .28;
+    ctx.save();
+    const gr = ctx.createRadialGradient(z.x, cy, R * .1, z.x, cy, R * 1.15); gr.addColorStop(0, `rgba(150,255,90,${.42 * fade})`); gr.addColorStop(.6, `rgba(70,190,60,${.28 * fade})`); gr.addColorStop(1, 'rgba(40,120,40,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, cy, R * 1.15, R * .8, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = `rgba(200,255,150,${.55 * fade * e})`; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 7; k++) { const u = (now / 2600 + k / 7) % 1, bx = z.x + Math.sin(k * 2.4 + u * 5) * R * .7, by = z.y - u * R * .9, br = (3 + (k % 3) * 2.5) * (1 - u * .4); ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.stroke(); }
+    ctx.restore();
+  });
 }
 // 프레임 시간을 재서 애니메이션 속도를 맞추고, 계속 느리면 화면 해상도를 한 단계씩 낮춰요
 let lastT = 0, dtAvg = 0, slow = 0, qLock = 0, drawErr = 0, wdA = null, wdT = 0, lastErrMsg = '';
