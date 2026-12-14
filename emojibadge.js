@@ -58,7 +58,7 @@
 
   // ----- DOM -----
   const NO_TAG = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'OPTION', 'SELECT', 'TITLE', 'CANVAS', 'NOSCRIPT', 'SVG', 'TEMPLATE', 'IFRAME']);
-  const SKIP_SEL = '.eb,[data-noeb],[contenteditable="true"],.nc .ic';   // .nc .ic: 이미 육각 틀 안에 들어 있는 증강 아이콘
+  const SKIP_SEL = '.eb,[data-noeb],[contenteditable="true"],.nc .ic,.setbtn,#conn';   // .nc .ic: 이미 육각 틀 안에 들어 있는 증강 아이콘 · .setbtn: 설정(⚙️) 버튼 · #conn: 연결 신호등(🔴🟡🟢)은 뱃지 없이 그대로
   let busy = false;
   function makeBadge(em) {
     const b = document.createElement('span'), i = document.createElement('span');
