@@ -75,7 +75,8 @@ const wss = new WebSocketServer({ server, maxPayload: 8 * 1024,
 const { K, W, H, TS, FUEL, STEP } = FMAP;
 const G = 500 * K, CRATER = 60, HIT_R = 20 * TS, MAX = 6, RANDOM_MAP = FMAP.PUBLIC;   // 일반 맵 개수 = '랜덤' 번호 (레이저·스나이퍼 전용 맵은 그 뒤 번호라 선택·랜덤에 안 나와요)
 const SPAWN = [100, 260, 420, 580, 740, 900].map(x => Math.round(x * W / 1000));   // 월드 폭에 비례해서 흩어 놓아요
-const ICONS = ['🪖', '🐸', '🚀', '🐱', '🤖', '🦖'];
+const ICONS = ['🪖', '🛡️', '🚀', '⚙️', '🤖', '💣'];
+const OLD_ICON = { '🐸': '🛡️', '🐱': '⚙️', '🦖': '💣' }, fixIcon = e => OLD_ICON[e] || e;   // 예전 동물 아이콘 → 사물 아이콘
 const rooms = new Map();
 
 // ---------- 탱크(포탄) 종류 ----------
@@ -3329,7 +3330,7 @@ async function accountMsg(ws, m) {
     return resumeSeat(ws, a);
   }
   if (!ws.acc) return err(m.type, '계정 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요');
-  if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, ICONS.includes(m.icon) ? m.icon : '');
+  if (m.type === 'prof') return ACC.saveProfile(ws.acc, m.nick, ICONS.includes(fixIcon(m.icon)) ? fixIcon(m.icon) : '');
   if (m.type === 'logoutall') {   // 이 기기만 남기고 다른 기기의 로그인을 모두 풀어요
     await ACC.logoutOthers(ws.acc, ws.token); kickOthers(ws);
     return send(ws, { type: 'account', acc: ACC.pub(ws.acc), op: 'logoutall' });
@@ -3425,7 +3426,7 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'rqjoin') {   // 랭크전 대기열에 들어가요
       if (ws.room || !ws.acc) return send(ws, { type: 'error', msg: ws.room ? '방에서 나온 뒤 랭크전을 할 수 있어요' : '계정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요' });
       if (roomsFull()) return send(ws, { type: 'error', msg: FULL_MSG });
-      return rankVsBot({ ws, acc: ws.acc.id, name: ACC.cleanText(m.name || ws.acc.nick || '', 8) || '플레이어', icon: ICONS.includes(m.icon) ? m.icon : ICONS[0], at: Date.now() });   // 랭크전은 언제나 내 티어에 맞는 AI 와 1:1 (기다리지 않고 바로)
+      return rankVsBot({ ws, acc: ws.acc.id, name: ACC.cleanText(m.name || ws.acc.nick || '', 8) || '플레이어', icon: ICONS.includes(fixIcon(m.icon)) ? fixIcon(m.icon) : ICONS[0], at: Date.now() });   // 랭크전은 언제나 내 티어에 맞는 AI 와 1:1 (기다리지 않고 바로)
     }
     if (m.type === 'rqleave') return send(ws, { type: 'rq', n: 0, cancel: true });   // (대기열이 없어서 그냥 닫아요)
     if (ws.room && ws.room.ranked && ['mode', 'map', 'bot', 'start', 'team'].includes(m.type)) return;   // 랭크전 방: 모드 · 맵 · AI · 팀은 바꿀 수 없고, 시간이 되면 자동으로 시작해요
@@ -3439,7 +3440,7 @@ wss.on('connection', (ws, req) => {
     const lm = r0 && r0.tour && liveMatchOf(r0, ws.slot);
     const r = lm ? lm.room : r0;
     const name = ACC.cleanText(m.name, 8) || '플레이어';
-    const icon = ICONS.includes(m.icon) ? m.icon : ICONS[0];
+    const icon = ICONS.includes(fixIcon(m.icon)) ? fixIcon(m.icon) : ICONS[0];
 
     if ((m.type === 'create' || m.type === 'solo') && !r && roomsFull()) return send(ws, { type: 'error', msg: FULL_MSG });
     if (m.type === 'create' && !r) {

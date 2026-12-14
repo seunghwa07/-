@@ -395,7 +395,7 @@
     { id: 'd_waterproof', tank: null, disaster: true, rarity: 'common',    icon: '☂️', name: '방수 장갑',    desc: '해일 피해 ×0.6 · 해일 웅덩이 속 불발 확률 ×0.5',   mods: { natKind: { tsunami: .6 }, poolDud: .5 }, b3: { fuel: 1.1 } },
     { id: 'd_radar',      tank: null, disaster: true, rarity: 'rare',      icon: '🛰️', name: '운석 경보',    desc: '운석 피해 ×0.6 · 모든 자연재해 피해 ×0.9',         mods: { natKind: { meteor: .6 }, natTaken: .9 }, b3: { natKind: { volcano: .85 } } },
     { id: 'd_barrier',    tank: null, disaster: true, rarity: 'rare',      icon: '🚧', name: '재난 방벽',    desc: '모든 자연재해 피해 ×0.7',                          mods: { natTaken: .7 }, b3: { fuel: 1.1 } },
-    { id: 'd_amphibious', tank: null, disaster: true, rarity: 'rare',      icon: '🐸', name: '수륙양용',     desc: '해일 웅덩이 속 불발 확률 ×0.4 · 해일 피해 ×0.8',    mods: { poolDud: .4, natKind: { tsunami: .8 } }, b3: { fuel: 1.15 } },
+    { id: 'd_amphibious', tank: null, disaster: true, rarity: 'rare',      icon: '🌊', name: '수륙양용',     desc: '해일 웅덩이 속 불발 확률 ×0.4 · 해일 피해 ×0.8',    mods: { poolDud: .4, natKind: { tsunami: .8 } }, b3: { fuel: 1.15 } },
     { id: 'd_stabilizer', tank: null, disaster: true, rarity: 'epic',      icon: '⚓', name: '지각 안정화',  desc: '지진 피해 ×0.6 · 화산 피해 ×0.75 · 모든 자연재해 피해 ×0.85', mods: { natTaken: .85, natKind: { quake: .6, volcano: .75 } }, b3: { fuel: 1.15 } },
     { id: 'd_immune',     tank: null, disaster: true, rarity: 'legendary', icon: '🔰', name: '재난 면역',    desc: '모든 자연재해 피해 ×0.6 · 토네이도 낙하 피해 ×0.65', mods: { natTaken: .6, natKind: { tornado: .65 } }, b3: { natKind: { meteor: .7, volcano: .7 } } },
     // ----- 저주 (카오스 서든데스 모드에서만 강제로 붙어요 · 일반 선택지에는 안 나와요) -----

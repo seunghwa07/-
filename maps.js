@@ -184,7 +184,7 @@
     crystal: { name: '수정 동굴',   icon: '💎', neon: '#c58bff', sky: ['#080412', '#22103c'], maps: [10, 4], fx: 'sparkle' },
     night:   { name: '별빛 고원',   icon: '🌌', neon: '#ff5ac8', sky: ['#080312', '#280a38'], maps: [11, 0], fx: 'star' },
     jungle:  { name: '밀림 유적',   icon: '🌴', neon: '#3dffb0', sky: ['#03120e', '#0e3a2c'], maps: [0, 10], fx: 'firefly' },
-    swamp:   { name: '독안개 늪',   icon: '🐸', neon: '#a6ff3d', sky: ['#0a0c06', '#26300e'], maps: [1, 9, 19],  fx: 'bubble' },
+    swamp:   { name: '독안개 늪',   icon: '🫧', neon: '#a6ff3d', sky: ['#0a0c06', '#26300e'], maps: [1, 9, 19],  fx: 'bubble' },
     neon:    { name: '네온 도시',   icon: '🌃', neon: '#ff3dd8', sky: ['#0a0214', '#2a0840'], maps: [11, 4, 13], fx: 'rain' },
     deep:    { name: '깊은 바다',   icon: '🐙', neon: '#2e8bff', sky: ['#010614', '#06204a'], maps: [7, 2],  fx: 'bubble' },
     sakura:  { name: '벚꽃 산사',   icon: '🌸', neon: '#ff9ad5', sky: ['#140612', '#3e1438'], maps: [0, 12, 22, 25], fx: 'petal' },

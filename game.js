@@ -2,7 +2,8 @@ const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d', { alpha: false }), W = FMAP.W, H = FMAP.H, K = FMAP.K, TS = FMAP.TS, Z = 1.6, TGS = 1.9, MPP = 10;   // VW×VH: 카메라가 비추는 월드 범위, MPP: 1m = 10px
 let VW = 2000, VH = 1200;   // 📐 카메라가 비추는 범위 · 화면 비율에 맞춰 바뀌어요 (넓은 화면은 옆으로 더 · 좁은 화면은 위아래로 더 보여서 검은 띠가 안 생겨요)
 const COLORS = ['#3d8bff', '#ff3b5c', '#2fe86a', '#ffb41f', '#b86bff', '#2fe0d8'];   // 네온 배경에서 잘 보이는 밝은 색
-const ICONS = [['🪖', '탱크'], ['🐸', '개구리'], ['🚀', '우주선'], ['🐱', '고양이'], ['🤖', '로봇'], ['🦖', '공룡']];
+const ICONS = [['🪖', '탱크'], ['🛡️', '방패'], ['🚀', '우주선'], ['⚙️', '톱니'], ['🤖', '로봇'], ['💣', '폭탄']];
+const OLD_ICON = { '🐸': '🛡️', '🐱': '⚙️', '🦖': '💣' };   // 예전 동물 아이콘으로 저장해 둔 사람은 사물 아이콘으로 이어 줘요
 const MAPS = FMAP.MAPS, RANDOM = FMAP.PUBLIC;   // 일반 맵 개수 = '랜덤' 번호 (그 뒤는 레이저·스나이퍼 전용 맵)
 let ws = null, wsUrl = '', pending = null, retry = null;
 let me = -1, st = null, anim = null, boom = null, fresh = true, rooms = [], curGid = null, tourSt = null;
@@ -55,7 +56,7 @@ setTheme(ls.get('theme') === 'light');
 
 ICONS.forEach(([e, n]) => { const o = el('option', `${e} ${n}`, $('icon')); o.value = e; });
 $('name').value = ls.get('nick') || '여행자';
-$('icon').value = ls.get('icon') || ICONS[0][0];
+{ const sv = ls.get('icon'); $('icon').value = OLD_ICON[sv] || sv || ICONS[0][0]; }
 $('url').value = ls.get('url') || (location.protocol.startsWith('http') ? location.origin : '');
 // ---------- 프로필 카드: 닉네임 · 탱크 아이콘 · 배너 (이 기기에 저장돼요) ----------
 const BANNERS = [
@@ -8353,6 +8354,23 @@ function fitAdvIntro(v) {   // ✂️ 낮은 화면에서 위아래 글씨가 �
   v.style.padding = `6px 0 ${bottom}px`;
   box.style.scale = Math.min(1, (H - bottom - 6) / h, (W - 8) / box.offsetWidth);
 }
+// 🛡️ 스테이지 문장(紋章): 어두운 금속 판 + 네온관 테두리(번지는 빛 → 색 선 → 하얀 속심) + 리벳 · 보스는 왕관 가시와 회전하는 빛살이 더해져요 (증강 뱃지와 같은 재질)
+function agCrest(boss, c, s) {
+  const cx = 200, cy = 75, hex = k => [[72, 20], [328, 20], [388 - (1 - k) * 20, 75], [328, 130], [72, 130], [12 + (1 - k) * 20, 75]].map(([x, y]) => (cx + (x - cx) * k).toFixed(1) + ',' + (cy + (y - cy) * k).toFixed(1)).join(' ');
+  const rv = [[72, 20], [328, 20], [328, 130], [72, 130]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" class="cr-rv"/>`).join('');
+  const wing = (sx) => `<path d="M${cx + sx * 190} ${cy} L${cx + sx * 214} ${cy - 22} L${cx + sx * 206} ${cy} L${cx + sx * 214} ${cy + 22}Z" class="cr-mt"/><path d="M${cx + sx * 190} ${cy} L${cx + sx * 214} ${cy - 22} L${cx + sx * 206} ${cy} L${cx + sx * 214} ${cy + 22}Z" class="cr-ln thin"/>`;
+  const crown = boss ? `<path d="M104 22 L118 2 L136 22 M158 22 L200 -10 L242 22 M264 22 L282 2 L296 22" class="cr-mt"/><path d="M104 22 L118 2 L136 22 M158 22 L200 -10 L242 22 M264 22 L282 2 L296 22" class="cr-ln thin" fill="none"/>` : '';
+  const rays = boss ? `<polygon class="cr-rays" points="${Array.from({ length: 24 }, (_, i) => { const a = Math.PI * 2 * i / 24, r = i % 2 ? 62 : 118; return (cx + r * 1.6 * Math.cos(a)).toFixed(1) + ',' + (cy + r * 0.9 * Math.sin(a)).toFixed(1); }).join(' ')}"/>` : '';
+  const d1 = hex(1), d2 = hex(.93), d3 = hex(.86);
+  return `<div class="ag-crest${boss ? ' bs' : ''}"><svg viewBox="-20 0 440 150" aria-hidden="true"><defs><linearGradient id="agcm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f5ff"/><stop offset=".4" stop-color="#7b87a6"/><stop offset=".75" stop-color="#2d3550"/><stop offset="1" stop-color="#aab5d0"/></linearGradient><linearGradient id="agcb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171c38"/><stop offset="1" stop-color="#070914"/></linearGradient><filter id="agcb" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter><clipPath id="agcc"><polygon points="${d2}"/></clipPath></defs>
+    ${rays}${wing(-1)}${wing(1)}${crown}
+    <polygon points="${d1}" class="cr-mt" stroke="#080a18" stroke-width="2" stroke-linejoin="round"/><polygon points="${d2}" fill="url(#agcb2)"/>
+    <polygon points="${d3}" class="cr-ln glow" fill="none" filter="url(#agcb)"/><polygon points="${d3}" class="cr-ln" fill="none"/><polygon points="${d3}" class="cr-core" fill="none"/>
+    ${boss ? `<polygon points="${hex(.8)}" class="cr-ln thin" fill="none"/>` : ''}
+    <path d="M96 40 Q200 22 304 40" class="cr-hl"/><rect class="cr-sh" x="-10" y="10" width="30" height="130" clip-path="url(#agcc)"/>${rv}
+    <path d="M${cx - 9} 138 L${cx} 148 L${cx + 9} 138Z" class="cr-ln thin" fill="var(--gc)"/></svg>
+    <div class="cr-txt"><small>${boss ? 'BOSS' : 'STAGE'}</small><b>${c}<em>-</em>${s}</b></div></div>`;
+}
 function startAdvIntro() {
   const a = st.adv, boss = a.kind === 'boss', look = boss ? BOSS_LOOK[a.boss] || ['heavy', '#ffd36b'] : null, tht = FMAP.ADV_TH[a.th] || null, col = boss ? look[1] : tht ? tht.neon : '#7df3ff';
   let v = $('advgo'); if (!v) { v = document.createElement('div'); v.id = 'advgo'; document.body.appendChild(v); }
@@ -8366,7 +8384,7 @@ function startAdvIntro() {
   const tk = a.th || 'meadow', TXT = AG_TXT[tk] || AG_TXT.meadow, bgu = agBgUrl(tk), fx = (tht && tht.fx) || 'firefly';
   v.innerHTML = `<div class="ag-scene" style="${bgu ? `background-image:url(${bgu})` : ''}"></div><div class="ag-fx fx-${fx}">${agFx(fx)}</div><div class="ag-bg"></div><div class="ag-grid"></div><div class="ag-load"><span class="lt">${TXT[1][0]}</span><div class="lb"><i></i></div></div><div class="ag-in">
     <div class="ag-ch">CHAPTER ${a.c}${a.loop ? ` <em>· ${a.loop + 1}회차</em>` : ''}</div>
-    <div class="ag-t">${boss ? '<i>👑</i> BOSS' : 'STAGE'} <b>${a.c}-${a.s}</b></div>
+    ${agCrest(boss, a.c, a.s)}
     ${tht ? `<div class="ag-th"><i></i><span>${tht.icon} ${esc(tht.name)}</span><i></i></div><div class="ag-tag">${esc(TXT[0])}</div>` : ''}
     <div class="ag-prog"><div class="pl"><i style="--p:${((a.s - 1) / 4 * 100).toFixed(1)}%"></i></div>${nodes}</div>
     ${foeHtml}
