@@ -3146,3 +3146,10 @@ svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;
 @keyframes augfloat { 50% { transform: translateY(-4px) scale(1.04); } }
 @keyframes augspin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .nc .em > .augb, .nc .augb .rays { animation: none; } }
+
+/* 🎖️ 이모지 뱃지 (emojibadge.js): 증강 뱃지처럼 어두운 금속 틀 + 네온 테두리 + 광택 */
+.eb{--c:#4dd2ff;--hx:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%);position:relative;display:inline-block;flex:none;width:1.7em;height:1.7em;margin:0 .08em;vertical-align:-.45em;isolation:isolate;font-style:normal;font-weight:400;line-height:1;letter-spacing:0;text-indent:0;text-shadow:none;white-space:nowrap;-webkit-text-fill-color:initial;user-select:none}
+.eb::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--hx);background:linear-gradient(135deg,#f1f5ff,#7b87a6 40%,#2d3550 75%,#aab5d0)}
+.eb::after{content:"";position:absolute;inset:9%;z-index:-1;clip-path:var(--hx);background:radial-gradient(circle at 50% 40%,#fff 0,var(--c) 38%,var(--c) 100%);opacity:.92}
+.eb .ebi{position:absolute;inset:15%;display:flex;align-items:center;justify-content:center;clip-path:var(--hx);font-size:0;color:transparent;line-height:1;text-shadow:none;background:linear-gradient(180deg,rgba(255,255,255,.2) 0,rgba(255,255,255,0) 46%),radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 30%,#0b0e22),#0b0e22 74%)}
+.eb .ebs{position:relative;width:86%;height:86%;display:block;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 .06em var(--c))}
