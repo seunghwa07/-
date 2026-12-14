@@ -3134,3 +3134,15 @@ svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;
 #rlswap .rbg-ok{font:700 clamp(12px,2.1vh,15px) 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.16em;color:#06101c;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 40%,#fff),var(--g) 55%,color-mix(in srgb,var(--g) 60%,#101830));border:0;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--g) 55%,transparent))}
 #rlswap .rbg-ok.cur{color:#dfe6ff;background:linear-gradient(180deg,#58628a,#2a3150);filter:none}
 
+
+/* 증강 뱃지 */
+.nc .em > .augb { width: 100%; height: 100%; }
+#augp .ag .i { border: 0; background: none; }
+#augp .ag .i .augb, .ag .i .augb { width: 34px; height: 34px; display: block; }
+#aown i .augb { width: 100%; height: 100%; display: block; }
+.nc .em { width: clamp(60px, 14.5vh, 104px); }
+.nc .em > .augb { overflow: visible; animation: augfloat 3s ease-in-out infinite; }
+.nc .augb .rays { transform-origin: 50px 50px; animation: augspin 18s linear infinite; }
+@keyframes augfloat { 50% { transform: translateY(-4px) scale(1.04); } }
+@keyframes augspin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .nc .em > .augb, .nc .augb .rays { animation: none; } }

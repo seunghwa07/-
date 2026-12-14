@@ -300,8 +300,10 @@ let soloLv = LV[ls.get('soloLv')] ? ls.get('soloLv') : 'normal', soloN = Math.mi
 // 🏠 로비: 멀티 · AI · 솔로 세 가지로 나눠요 (멀티: 온라인 방 · AI: AI 개인전 · 솔로: 어드벤처 / 웨이브)
 let lobTab = ['multi', 'ai', 'solo'].includes(ls.get('lobTab')) ? ls.get('lobTab') : 'multi';
 const SOLO_INFO = ['🎯 마지막 한 명이 이겨요', '🤖 AI 1~5명', '🎚️ 난이도 직접 선택', '🛠️ 대기실에서 AI마다 바꿀 수 있어요'];
+// ⚠ id="mtabs"가 두 군데예요: 로비의 멀티·AI·솔로 탭(첫째)과 대기실의 모드 버튼 줄(둘째). 대기실 코드가 첫째를 숨겨서, 솔로를 하고 로비로 돌아오면 탭이 사라지던 버그가 있었어요
+const roomTabs = () => document.querySelectorAll('#mtabs')[1] || document.createElement('div');
 function paintLobTab() {
-  const T = lobTab;
+  const T = lobTab; $('mtabs').style.display = '';
   [['tmulti', 'multi'], ['tai', 'ai'], ['tsolo', 'solo']].forEach(([id, k]) => { const b = $(id); b.className = k === T ? 'on' : ''; b.setAttribute('aria-selected', k === T ? 'true' : 'false'); });
   $('pmulti').hidden = T !== 'multi'; $('pai').hidden = T !== 'ai'; $('psolo').hidden = T !== 'solo';
   $('rankbtn').style.display = $('create').style.display = $('jbox').style.visibility = '';
@@ -518,7 +520,7 @@ function renderRoom() {
   $('rc').textContent = solo ? 'SOLO' : st.code;
   $('copy').style.display = solo ? 'none' : 'flex';
   { const pb = $('privb'), hostNow = me === st.host, canP = hostNow && !solo && !st.ranked; pb.style.display = solo || st.ranked ? 'none' : 'flex'; pb.classList.toggle('on', !!st.priv); pb.classList.toggle('ro', !canP);
-    pb.innerHTML = st.priv ? '<i>🔒</i><span>비공개</span>' : '<i>🔓</i><span>공개</span>'; pb.onclick = () => { if (canP) sendMsg({ type: 'priv', on: !st.priv }); }; } $('mtabs').style.display = solo ? 'none' : 'flex';   // 솔로는 방 코드 · 팀전이 없어요
+    pb.innerHTML = st.priv ? '<i>🔒</i><span>비공개</span>' : '<i>🔓</i><span>공개</span>'; pb.onclick = () => { if (canP) sendMsg({ type: 'priv', on: !st.priv }); }; } roomTabs().style.display = solo ? 'none' : 'flex';   // 솔로는 방 코드 · 팀전이 없어요
   const team = !solo && TM(st), isHost = me === st.host, filled = st.names.map((n, i) => n ? i : -1).filter(i => i >= 0), cnt = filled.length;
   // 모드 전환
   const fixm = !solo && (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper') ? st.mode : null, escm = !!fixm || (!solo && (st.mode === 'mirror' || st.mode === 'bomb')), two = !solo && (st.mode === 'mirror' || st.mode === 'banpick'), tour = !solo && st.mode === 'tournament', chaos = !solo && st.mode === 'chaos', nm3 = !solo && ['zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch'].includes(st.mode) ? st.mode : null, mdn = nm3 || (chaos ? 'chaos' : team ? 'team' : fixm === 'escalation' ? 'esc' : fixm === 'laser' ? 'laser' : fixm === 'sniper' ? 'sniper' : tour ? 'tour' : 'ffa');
@@ -582,7 +584,7 @@ function renderRoom() {
     : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffb15c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>';
   if (notReady && cnt >= 2 && !bad && !few && !badTwo) $('rmsg').textContent = isHost ? `참가자 ${notReady}명이 아직 준비 중이에요 · 모두 준비 완료를 누르면 시작할 수 있어요` : (st.ready && st.ready[me] ? '준비 완료! 방장이 시작하길 기다리는 중이에요' : '탱크를 고르고 준비를 눌러 주세요');
   if (st.ranked) {   // 랭크전 방: 시작 버튼 · 모드 · 맵 대신 자동 시작 안내
-    $('start').hidden = true; $('mtabs').style.display = 'none';
+    $('start').hidden = true; roomTabs().style.display = 'none';
     $('rmsg').textContent = `🏆 랭크전 · ${Math.max(0, Math.ceil((st.rankAt - Date.now()) / 1000))}초 뒤 자동으로 시작해요 · 탱크를 골라 두세요 (맵은 무작위)`;
   } else if (st.rated && !solo) $('rmsg').textContent += ' · 🏆 티어 점수가 걸린 판이에요';
   else if (st.rated && solo) $('rmsg').textContent += ' · 🏆 hard 이상이라 티어 점수가 걸려요';
@@ -5765,7 +5767,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     const lvc = lv >= 5 ? ' l5' : lv >= 4 ? ' l4' : lv >= 3 ? ' l3' : lv >= 2 ? ' l2' : '';
     return `<button class="nc ${rk}${sp ? ' sp' : ''}${lvc}" data-id="${id}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}"><div class="bd"><div class="in">
       <div class="art">${ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${R[ri].name}</span><span class="key ak">${n + 1}</span>
-      <div class="top"><div class="em">${ncHex(col, uid)}<span class="ic"><span>${a.icon}</span></span></div><div class="meta"><span class="nm an">${esc(FAUG.nameAt(a, lv))}</span>
+      <div class="top"><div class="em">${augSvg(id) || ncHex(col, uid) + `<span class="ic"><span>${a.icon}</span></span>`}</div><div class="meta"><span class="nm an">${esc(FAUG.nameAt(a, lv))}</span>
       <span class="tag"><span class="tg">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
       <ul class="fx ad">${lines.map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + ncCmp(t, prev) + '</li>').join('')}</ul>${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}
       <span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
@@ -5815,7 +5817,7 @@ function markAug() {   // 고른 카드는 커지고, 나머지는 흐려져요
 }
 function renderOwn() {   // 지금까지 모은 내 증강
   const box = $('aown'), p = st && st.players && me >= 0 ? st.players[me] : null, R = FAUG.RARITY;
-  box.innerHTML = p && p.aug ? augGroups(p.aug).map(([id, n]) => { const a = FAUG.byId[id], r = R.find(x => x.id === (a.rarity || 'common')) || R[0]; return `<i style="--rc:${r.color}" class="${n >= lvCap() ? 'mx' : ''}${n >= 4 ? ' tr' : ''}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') : '';
+  box.innerHTML = p && p.aug ? augGroups(p.aug).map(([id, n]) => { const a = FAUG.byId[id], r = R.find(x => x.id === (a.rarity || 'common')) || R[0]; return `<i style="--rc:${r.color}" class="${n >= lvCap() ? 'mx' : ''}${n >= 4 ? ' tr' : ''}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n))}">${augSvg(id)}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') : '';
 }
 function updAug() {
   if (!augState) return;
@@ -5930,7 +5932,7 @@ function augCard(id, lv = 1) {
   const a = FAUG.byId[id]; if (!a) return '';
   const R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0];
   const lvTag = a.curse ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : ''}</em>`;
-  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${a.icon}</div><div><b>${esc(FAUG.nameAt(a, lv))}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
+  return `<div class="ag${a.curse ? ' cu' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${augSvg(id)}</div><div><b>${esc(FAUG.nameAt(a, lv))}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
 }
 function renderAugPop() {
   const box = $('augp'), p = st && st.players && me >= 0 ? st.players[me] : null;
