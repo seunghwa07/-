@@ -236,7 +236,7 @@ function onMsg(m) {
   else if (m.type === 'advReward') showAdvReward(m);
   else if (m.type === 'advTank') showAdvTank(m);
   else if (m.type === 'advSwapped') { if (m.fz && fuseAniPend) { const p = fuseAniPend; fuseAniPend = null; setTimeout(() => { $('advtk').hidden = true; showFuseAni(p); }, 450); } else setTimeout(() => { $('advtk').hidden = true; }, 700); }   // 🧬 융합: 두 탱크가 하나로 합쳐지는 연출
-  else if (m.type === 'advPicked') { setTimeout(() => { $('advrw').hidden = true; }, 700); }
+  else if (m.type === 'advPicked') { setTimeout(() => { if (augState && augState.reward) closeAug(); }, 700); }
   else if (m.type === 'nature') natureFx(m);   // 🌋 자연재해
   else if (m.type === 'burn') {   // 불길 틱: 체력/불길 갱신 (애니메이션 중이면 끝난 뒤 적용될 상태에 반영)
     const t = anim ? anim.pending : st;
@@ -401,8 +401,8 @@ function fitLobby() {   // 무대를 화면에 맞춰 키워요 (세로로 들�
   $('lobby').style.transform = rot ? `translate(${ox + SH * sc}px,${oy}px) rotate(90deg) scale(${sc})` : `translate(${ox}px,${oy}px) scale(${sc})`;
 }
 addEventListener('resize', fitLobby); addEventListener('orientationchange', fitLobby);
-const tankSvg = (w, h, col, kind, style = '') => `<canvas class="tkc" data-k="${kind}" data-c="${col}" width="304" height="208" style="width:${w}px;height:${Math.round(w * 104 / 152)}px;${style}"></canvas>`;   // 게임 안의 탱크 그림(paintTank)을 그대로 써요
-const drawTanks = root => root.querySelectorAll('canvas.tkc').forEach(c => tankThumb(c, c.dataset.k, c.dataset.c, 4));
+const tankSvg = (w, h, col, kind, style = '', fz = '') => `<canvas class="tkc" data-fz="${fz || ''}" data-k="${kind}" data-c="${col}" width="304" height="208" style="width:${w}px;height:${Math.round(w * 104 / 152)}px;${style}"></canvas>`;   // 게임 안의 탱크 그림(paintTank)을 그대로 써요
+const drawTanks = root => root.querySelectorAll('canvas.tkc').forEach(c => tankThumb(c, c.dataset.k, c.dataset.c, 4, c.dataset.fz));
 const tankChip = (name, acc, css) => `<span style="display:flex;align-items:center;gap:8px;${css}"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:${acc};box-shadow:0 0 8px ${acc}"></span>${esc(name)}</span>`;
 
 // 내 탱크 / 맵 버튼은 한 번만 만들고, 선택 표시만 바꿔요
@@ -1447,7 +1447,8 @@ $('fire').onclick = () => {
   if (!canAct()) return;
   if (st.mode === 'glitch' && !supUsing() && !(st.fz && st.fz.by === me && st.fz.pick)) { fzReopen = true; fzHide = false; ui(); const b = $('fzbox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }   // ⚠ 두 장을 골라야 쏠 수 있어요
   if (st.mode !== 'glitch' && st.players[me].tank === 'rail' && !(st.players[me].charge > 0) && !supUsing()) return;   // 충전 전에는 발사 불가 (보급탄을 쓰면 충전 없이도 쏠 수 있어요)
-  sendMsg({ type: 'fire', angle: my.angle, power: my.power, sup: supUsing() });
+  sendMsg({ type: 'fire', angle: my.angle, power: my.power, sup: supUsing(), ult: ultArm });
+  ultArm = false; $('ultbtn').classList.remove('arm'); ultGlow(false);
   $('fire').disabled = true;
 };
 
@@ -3967,61 +3968,16 @@ TPK.cactus = { hull: new Path2D('M-21 -7L-21 -12.5L-16 -16L15 -16L22 -11L22 -7Z'
 })();
 function paintTank(kind, o) {
   o.k = TK[kind]; o.tp = TPK[kind];
-  C.save(); C.rotate(o.tilt); C.lineJoin = 'round'; C.lineCap = 'round';
-  C.save(); C.translate(8 * o.dir, -19.5); C.rotate(-o.a - o.tilt); if (o.dir < 0) C.scale(1, -1); BARREL[kind](o); C.restore();   // 포신 (왼쪽을 볼 땐 위아래를 다시 뒤집어 장식이 위에 오게)
-  C.save(); C.scale(o.dir, 1); BODY[kind](o); C.restore();
-  C.restore();
+  const draw = g => {
+    const prev = C; C = g;
+    C.save(); C.rotate(o.tilt); C.lineJoin = 'round'; C.lineCap = 'round';
+    C.save(); C.translate(8 * o.dir, -19.5); C.rotate(-o.a - o.tilt); if (o.dir < 0) C.scale(1, -1); BARREL[kind](o); C.restore();   // 포신 (왼쪽을 볼 땐 위아래를 다시 뒤집어 장식이 위에 오게)
+    C.save(); C.scale(o.dir, 1); BODY[kind](o); C.restore();
+    C.restore(); C = prev;
+  };
+  if (o.fz && window.FSKIN) FSKIN.paint(C, o.fz, o, draw); else draw(C);   // 🧬 어드벤처 융합 외형
 }
 
-const FZL = [];
-function fzLayer(n, w, h) { for (let k = 0; k < n; k++) { if (!FZL[k]) FZL[k] = document.createElement('canvas'); if (FZL[k].width !== w || FZL[k].height !== h) { FZL[k].width = w; FZL[k].height = h; } } return FZL; }
-function paintFused(kinds, o, cols) {   // 🧬 융합 탱크: 뒤쪽 내 차체 → 앞쪽 새 차체로 색과 모양이 부드럽게 녹아들어요 · 포신은 새 탱크 것 + 내 탱크 포신이 보조로 · 가운데에 두 색이 섞인 융합 코어
-  const [b, f1, f2] = kinds, hx = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#8fa4ff');
-  const c0 = hx(cols[0]), c1 = hx(cols[1]), mk = (k, c, tpK) => Object.assign({}, o, { col: c, lite: shade(c, .6), edge: shade(c, .35), k: TK[k], tp: TPK[tpK || k] });
-  const now = o.now || 0, pul = .5 + .5 * Math.sin(now / 320);
-  const ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  // 🎨 한 몸처럼 보이게: 포신·차체를 따로 그려 두었다가 '한 가족 색'으로 색감을 맞춘 뒤 화면에 얹어요 (명암·디테일은 그대로, 색상만 통일)
-  const OUT = C, tf0 = OUT.getTransform(), Sx = Math.max(.2, Math.hypot(tf0.a, tf0.b)), R0 = 78, SZ = Math.min(1600, Math.ceil(2 * R0 * Sx));
-  const PF = paintFused.cv || (paintFused.cv = [document.createElement('canvas'), document.createElement('canvas')]);
-  PF.forEach(c => { if (c.width !== SZ || c.height !== SZ) { c.width = SZ; c.height = SZ; } });
-  const gO = PF[0].getContext('2d'); gO.setTransform(1, 0, 0, 1, 0, 0); gO.globalCompositeOperation = 'source-over'; gO.globalAlpha = 1; gO.clearRect(0, 0, SZ, SZ); gO.setTransform(tf0.a, tf0.b, tf0.c, tf0.d, SZ / 2, SZ / 2);
-  C = gO;
-  C.save(); C.rotate(o.tilt); C.lineJoin = 'round'; C.lineCap = 'round';
-  // 포신: 뒤에 보조 포신(3중이면 세 번째 탱크 · 아니면 내 탱크) → 앞에 새 탱크의 주 포신
-  const sub = f2 && BARREL[f2] ? f2 : b, subC = f2 ? hx(cols[2]) : c0;
-  C.save(); C.translate(5 * o.dir, -24.5); C.rotate(-o.a - o.tilt); if (o.dir < 0) C.scale(1, -1); C.scale(.62, .62); BARREL[sub](mk(sub, mixHex(subC, c1, .25))); C.restore();
-  C.save(); C.translate(8 * o.dir, -19.5); C.rotate(-o.a - o.tilt); if (o.dir < 0) C.scale(1, -1); BARREL[f1](mk(f1, mixHex(c1, c0, .15))); C.restore();
-  // 차체: 한 대의 탱크로 — 아래(차체·궤도·옆 장식)는 내 탱크 · 위(포탑·위 장식)는 새 탱크 · 색은 두 탱크 색을 섞은 한 가족 색 (포탑과 차체 경계는 살짝 겹쳐 부드럽게)
-  C.save(); C.scale(o.dir, 1);
-  const tf = C.getTransform(), S = Math.max(1, Math.min(8, Math.hypot(tf.a, tf.b))), OX = 44, OY = 64, WW = 88, HH = 90;
-  const cv = fzLayer(2, Math.ceil(WW * S), Math.ceil(HH * S)), keep = C;
-  const layer = (n, kind, oo) => { const g = cv[n].getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv[n].width, cv[n].height); g.setTransform(S, 0, 0, S, OX * S, OY * S); C = g; try { BODY[kind](oo); } finally { C = keep; } return g; };
-  const vmask = (g, y0, y1, up) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, up ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)'); gr.addColorStop(1, up ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(-OX, -OY, WW, HH); g.globalCompositeOperation = 'source-over'; };
-  const hullC = mixHex(c0, c1, .22), topC = mixHex(c0, c1, .78);
-  const gH = layer(0, b, mk(b, hullC)); vmask(gH, -21, -16.8, false);   // 내 탱크: 포탑 위는 지우고 차체만
-  const gT = layer(1, f1, mk(f1, topC)); vmask(gT, -16.2, -14.6, true);  // 새 탱크: 차체는 지우고 포탑만
-  BODY[b](mk(b, hullC)); BODY[f1](mk(f1, topC));   // 뒤: 두 탱크의 몸 전체 (튀어나온 장식 — 톱날·연료통·가시·안테나 — 가 함께 보여요)
-  C.drawImage(cv[0], -OX, -OY, WW, HH); C.drawImage(cv[1], -OX, -OY, WW, HH);   // 앞: 내 차체 + 새 포탑이 한 몸으로
-  { const k1 = TK[f2 || f1] || TK.basic; C.save(); C.globalCompositeOperation = f2 ? 'source-over' : 'lighter'; C.strokeStyle = rgba(hx(f2 ? cols[2] : k1.acc), f2 ? 1 : .55); C.shadowColor = f2 ? hx(cols[2]) : 'transparent'; C.shadowBlur = f2 ? 4 : 0; C.lineWidth = f2 ? 1.8 : 1.1; C.beginPath(); C.moveTo(-17, -12.5); C.lineTo(16, -12.5); C.stroke(); if (f2) { C.lineWidth = .9; C.beginPath(); C.moveTo(-15, -9.6); C.lineTo(14, -9.6); C.stroke(); } C.restore(); }   // 차체 옆줄: 새 탱크 포인트 색
-  C.restore(); C.restore();   // (차체 · 포신 그리기 끝)
-  C = OUT;
-  { const famC = mixHex(c0, c1, .3), t = PF[1].getContext('2d');
-    t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, SZ, SZ); t.drawImage(PF[0], 0, 0);
-    t.globalCompositeOperation = 'color'; t.fillStyle = famC; t.fillRect(0, 0, SZ, SZ);   // 색상·채도는 가족 색으로 · 밝기는 원래 그림 그대로
-    t.globalCompositeOperation = 'destination-in'; t.drawImage(PF[0], 0, 0); t.globalCompositeOperation = 'source-over';
-    OUT.save(); OUT.setTransform(1, 0, 0, 1, tf0.e - SZ / 2, tf0.f - SZ / 2); OUT.drawImage(PF[0], 0, 0); OUT.globalAlpha = .62; OUT.drawImage(PF[1], 0, 0); OUT.restore(); }
-  C.save(); C.rotate(o.tilt); C.save(); C.scale(o.dir, 1);
-  // 융합 코어: 두 탱크의 포인트 색이 소용돌이치는 작은 구
-  const k0 = TK[b] || TK.basic, k1 = TK[f1] || TK.basic, k2 = f2 ? TK[f2] || TK.basic : null, cx = 1, cy = -16;   // 3중: 코어 빛은 세 번째 탱크 색
-  C.save(); C.globalCompositeOperation = 'lighter';
-  const g = C.createRadialGradient(cx, cy, 0, cx, cy, 4.5 + 1.5 * pul); g.addColorStop(0, `rgba(255,255,255,${.18 + .14 * pul})`); g.addColorStop(.4, rgba(k2 ? hx(cols[2]) : mixHex(hx(k0.acc), hx(k1.acc), .5), k2 ? .5 : .3)); g.addColorStop(1, 'rgba(0,0,0,0)');
-  C.fillStyle = g; C.beginPath(); C.arc(cx, cy, 4.5 + 1.5 * pul, 0, 7); C.fill();
-  const orb = k2 ? [hx(k0.acc), hx(k1.acc), hx(cols[2])] : [hx(k0.acc), hx(k1.acc)];
-  for (let n = 0; n < orb.length; n++) { const an = now / 380 + n * Math.PI * 2 / orb.length; C.fillStyle = rgba(orb[n], .9); C.beginPath(); C.arc(cx + Math.cos(an) * 2.6, cy + Math.sin(an) * 1, .7, 0, 7); C.fill(); }
-  C.restore();
-  C.restore(); C.restore();
-}
-const fuseKinds = p => (p && p.fuse && p.fuse.length && !p.boss && st && st.mode !== 'glitch' ? p.fuse.filter(k => BODY[k] && BARREL[k]).slice(0, 2) : null);
 function drawTank(p, i, deg, active) {
   const kind = p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][0] : st.mode === 'glitch' ? 'glitch' : TK[looksAs(p, i)] ? looksAs(p, i) : 'basic', k = TK[kind];   // ⚠ 시스템:오류: 모두 오류 탱크 · 🗺️ 보스는 고정된 모습
   const p2 = bossP2(p), col = p2 ? p2[0] : p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][1] : pc(i), a = deg * Math.PI / 180, dir = deg <= 90 ? 1 : -1, T = st.terrain, now = performance.now(), bcol = p2 ? p2[0] : p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][1] : bodyCol(i, kind);
@@ -4040,9 +3996,10 @@ function drawTank(p, i, deg, active) {
   if (active) { ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 32 + 5 * Math.sin(now / 240), 0, 7); ctx.stroke(); }   // 내 차례 링
   ctx.restore();
   const to = { col: bcol, lite: shade(bcol, .6), edge: shade(bcol, .35), dir, a, tilt, now, i, charge: p.charge || 0, ticket: p.ticket || 0, rv: phxLit(p, i, now) ? 1 : 0 };
+  if (!p.boss) to.fz = (myTrait(p) || {}).id;   // 🧬 융합한 보스 특성
   if (p.boss) bossAura(col, now, !p2);
   if (p2) bossDeco(p2, now, false);   // 👑 보스: 뒤에서 일렁이는 기운 + 왕관
-  { const fk = fuseKinds(p); if (fk && fk.length && BODY[kind]) { paintFused([kind, ...fk], to, [bcol, ...fk.map(k => bodyCol(i, k))]); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const fg = ctx.createRadialGradient(0, -14, 0, 0, -14, 34); fg.addColorStop(0, `rgba(255,106,213,${.12 + .08 * Math.sin(now / 300)})`); fg.addColorStop(1, 'rgba(255,106,213,0)'); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, -14, 34, 0, 7); ctx.fill(); ctx.restore(); } else { const bp = p.boss && BPOL_KEY[kind]; if (bp) { C.save(); C.rotate(tilt); C.scale(dir, 1); try { polishPre(kind, bcol, now); } catch (e) {} C.restore(); } paintTank(kind, to); if (bp) { C.save(); C.rotate(tilt); C.scale(dir, 1); try { polishPost(kind, bcol, now, i); } catch (e) { console.error('bpol', e); } C.restore(); } } }
+  { const bp = p.boss && BPOL_KEY[kind]; if (bp) { C.save(); C.rotate(tilt); C.scale(dir, 1); try { polishPre(kind, bcol, now); } catch (e) {} C.restore(); } paintTank(kind, to); if (bp) { C.save(); C.rotate(tilt); C.scale(dir, 1); try { polishPost(kind, bcol, now, i); } catch (e) { console.error('bpol', e); } C.restore(); } }
   if (p2) bossDeco(p2, now, true);
   if (kind === 'glitch' && ((now + i * 977) % 2600) < 90) {   // 아주 가끔: 차체 한 줄이 옆으로 살짝 밀렸다 돌아와요
     const yb = -24 + ((now / 90 | 0) * 7 + i * 5) % 16;
@@ -4073,7 +4030,7 @@ function bodyCol(i, kind) {   // 탱크 차체 색: 팀전은 팀 색 · 나머�
   if (kind === 'glitch') return pc(i);   // 오류 탱크는 모두 같은 모양이라 윤곽을 플레이어 색으로
   return TANKC[kind] || pc(i);
 }
-function tankThumb(cnv, kind, col, k = 2) {
+function tankThumb(cnv, kind, col, k = 2, fz = '') {
   const g = cnv.getContext('2d'); g.clearRect(0, 0, cnv.width, cnv.height);
   if (kind === 'random') {   // 랜덤: 기본 탱크 실루엣을 어두운 그림자로 칠하고 가운데에 ?
     C = g; C.save(); C.translate(cnv.width * (k > 2 ? .46 : .4), cnv.height - 7 * k); C.scale(k, k);
@@ -4089,8 +4046,8 @@ function tankThumb(cnv, kind, col, k = 2) {
   C.save(); C.scale(1, .26);
   const ug = C.createRadialGradient(0, 0, 0, 0, 0, 40); ug.addColorStop(0, rgba(col, .6)); ug.addColorStop(1, rgba(col, 0));
   C.fillStyle = ug; C.beginPath(); C.arc(0, 0, 40, 0, 7); C.fill(); C.restore();
-  const ks = String(kind).split('+'), bo = { col, lite: shade(col, .6), edge: shade(col, .35), dir: 1, a: .5, tilt: 0, now: 700, i: 0, th: true };
-  if (ks.length > 1 && ks.every(x => BODY[x] && BARREL[x])) paintFused(ks, bo, [col, ...ks.slice(1).map(x => TANKC[x] || col)]); else paintTank(kind, bo);
+  const bo = { col, lite: shade(col, .6), edge: shade(col, .35), dir: 1, a: .5, tilt: 0, now: 700, i: 0, th: true, fz };
+  paintTank(kind, bo);
   C.restore(); C = ctx;
 }
 
@@ -5778,7 +5735,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
   if (!augState) return;
   const R = FAUG.RARITY; let top = -1;
   $('acards').innerHTML = augState.offers.map((id, n) => {
-    const a = FAUG.byId[id] || { icon: '❔', name: id, desc: '', tank: null }, sp = a.tank !== null, lv = a.curse ? 0 : Math.max(1, Math.min(lvCap(), (augState.lvs && augState.lvs[n]) | 0 || 1));   // lv: 이 카드를 고르면 되는 단계 (2 이상이면 강화)
+    const su = augState.reward && augState.reward.sup[id], a = su || FAUG.byId[id] || { icon: '❔', name: id, desc: '', tank: null }, sp = a.tank !== null, lv = a.curse || su ? 0 : Math.max(1, Math.min(lvCap(), (augState.lvs && augState.lvs[n]) | 0 || 1));   // lv: 이 카드를 고르면 되는 단계 (2 이상이면 강화)
     const ri = Math.max(0, R.findIndex(r => r.id === (a.rarity || 'common'))); top = Math.max(top, ri);
     const rk = a.curse ? 'r4' : 'r' + Math.min(3, ri), col = (R[ri] || R[0]).color, cap = lvCap(), uid = 'nc' + (++ncN);
     const prev = lv >= 2 && !augState.glx ? String(FAUG.describe(id, lv - 1, augAmp())).split(' · ') : null;
@@ -5786,9 +5743,9 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     const gems = lv ? `<span class="lv"><em>LV</em>${Array.from({ length: cap }, (_, k) => `<b class="${k < lv - 1 ? 'on' : k === lv - 1 ? 'nw' : ''}${k >= 3 ? ' x' : ''}"></b>`).join('')}</span>` : '';
     const lvc = lv >= 5 ? ' l5' : lv >= 4 ? ' l4' : lv >= 3 ? ' l3' : lv >= 2 ? ' l2' : '';
     return `<button class="nc ${rk}${sp ? ' sp' : ''}${lvc}" data-id="${id}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}"><div class="bd"><div class="in">
-      <div class="art">${ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${R[ri].name}</span><span class="key ak">${n + 1}</span>
+      <div class="art">${ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${su ? '보급품' : R[ri].name}</span><span class="key ak">${n + 1}</span>
       <div class="top"><div class="em">${augSvg(id) || ncHex(col, uid) + `<span class="ic"><span>${a.icon}</span></span>`}</div><div class="meta"><span class="nm an">${esc(FAUG.nameAt(a, lv))}</span>
-      <span class="tag"><span class="tg">${sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
+      <span class="tag"><span class="tg">${su ? '🎁 보상' : sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
       <ul class="fx ad">${lines.map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + ncCmp(t, prev) + '</li>').join('')}</ul>${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}
       <span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
   }).join('');
@@ -5808,8 +5765,8 @@ function augExtra() {   // 🎲 다시 뽑기 버튼 · 지금 내 능력치 요
   const b = $('areroll'), ok = augState && augState.rr > 0 && !augState.picked && !augState.draft;
   b.hidden = !(augState && (augState.rr > 0 || augState.rrUsed)) || !!augState.draft; b.disabled = !ok; b.querySelector('b').textContent = augState ? `${augState.rr}회` : '';
   const p = st && st.players && me >= 0 ? st.players[me] : null, box = $('astat');
-  if (!p || !p.aug || !p.aug.length || (st && st.mode === 'glitch')) { box.innerHTML = ''; return; }
-  const m = FAUG.calc(p.aug), x = v => '×' + (Math.round(v * 100) / 100), it = [];
+  if (!p || !p.aug || !p.aug.length) { box.innerHTML = ''; return; }
+  const gl = st && st.mode === 'glitch', m = FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), x = v => '×' + (Math.round(v * 100) / 100), it = [];
   it.push(['❤️', '체력', `${Math.round(p.hp)}/${p.maxHp || '?'}`]);
   if (Math.abs(m.dmg - 1) > .005) it.push(['💥', '피해', x(m.dmg)]);
   if (Math.abs(m.taken - 1) > .005) it.push(['🛡️', '받는 피해', x(m.taken)]);
@@ -5848,6 +5805,7 @@ function updAug() {
     $('apl').innerHTML = d.order.map(i => { const q = st && st.players && st.players[i], done = Object.values(d.taken).includes(i); return q ? `<span class="pl${done ? ' dn' : ''}" style="--c:${pc(i)}">${d.turn === i ? '▶ ' : ''}${esc(q.icon || '')} ${i === me ? '나' : esc(q.name)} <em>${done ? '✔' : '…'}</em></span>` : ''; }).join('');
     return;
   }
+  if (augState.reward) { $('await').textContent = augState.picked ? '선택 완료!' : '카드 하나를 골라 가져가요' + (matchMedia('(hover:hover)').matches ? ' (1~' + augState.offers.length + ' 키로도 선택)' : ''); $('apl').innerHTML = ''; return; }
   const total = augState.n || (st && st.players ? st.players.filter(p => p.on && p.hp > 0).length : 0), keys = matchMedia('(hover:hover)').matches;
   const wn = (augState.who || []).map(i => st && st.players && st.players[i] ? st.players[i].name : '').filter(Boolean).join(', ');
   $('await').textContent = !augState.offers.length ? (wn ? `${wn}님이 증강을 고르는 중…` : '다른 플레이어가 고르는 중…') : augState.picked ? `다른 플레이어를 기다리는 중 (${augGot.size}/${total})` : '증강 하나를 골라주세요' + (keys ? ' (1~' + augState.offers.length + ' 키로도 선택)' : '');
@@ -5868,7 +5826,9 @@ function pickAug(id, sub) {
     try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
     return;
   }
-  augState.picked = id; if (me >= 0) augGot.add(me); sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id }); if (sub) { const cb = document.querySelector(`#acards .nc[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
+  augState.picked = id; if (me >= 0) augGot.add(me);
+  if (augState.reward) sendMsg({ type: 'advPick', k: augState.offers.indexOf(id), sub }); else sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id });
+  if (sub) { const cb = document.querySelector(`#acards .nc[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
   const a = FAUG.byId[id]; try { navigator.vibrate && navigator.vibrate(a && a.rarity === 'legendary' ? [30, 40, 70] : 20); } catch (e) {}
 }
 addEventListener('keydown', e => {   // 숫자 키로 증강 선택
@@ -5941,7 +5901,7 @@ function updAugBtn() {
   if (b.innerHTML !== html) b.innerHTML = html;
   b.classList.toggle('curse', cur > 0);
   placeHB();
-  if (!$('augp').hidden) renderAugPop();
+  if (!$('augp').hidden) renderAugPop();   // 내용이 같으면 다시 그리지 않아요 (renderAugPop 안에서 비교)
 }
 function placeHB() {   // 🎒·🏆 버튼 줄을 왼쪽 체력 카드 바로 아래에 (카드 수가 바뀌면 다시)
   const hp = $('hpl').getBoundingClientRect(), gm = $('game').getBoundingClientRect();
@@ -5954,23 +5914,42 @@ function augCard(id, lv = 1) {
   const lvTag = a.curse ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : ''}</em>`;
   return `<div class="ag${a.curse ? ' cu' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : R.color}"><div class="i">${augSvg(id)}</div><div><b>${esc(FAUG.nameAt(a, lv))}<em>${a.curse ? '😈 저주' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
 }
+const GL_STAT_ROWS = [['❤️', '체력', m => (m.hp ? '+' + m.hp : null)], ['💥', '피해', m => (Math.abs(m.dmg - 1) > .005 ? m.dmg : null), 'x'], ['🛡️', '받는 피해', m => (Math.abs(m.taken - 1) > .005 ? m.taken : null), 'x'], ['◎', '폭발 범위', m => (Math.abs(m.rad - 1) > .005 ? m.rad : null), 'x'], ['⛽', '연료', m => (Math.abs(m.fuel - 1) > .005 ? m.fuel : null), 'x'], ['🔧', '턴 회복', m => (m.regen ? '+' + m.regen : null)], ['🎯', '명중 범위', m => (Math.abs(m.hitr - 1) > .005 ? m.hitr : null), 'x'], ['🔁', '추가 반사', m => (m.bounce ? '+' + m.bounce : null)], ['🧨', '탄 수', m => (Math.abs(m.shells - 1) > .005 ? m.shells : null), 'x'], ['🩸', '처치 회복', m => (m.killHeal ? '+' + m.killHeal : null)]];
+function augStatHtml(p) {   // 📊 지금 내 능력치 요약 (⚠ 시스템:오류: 폭주한 수치 + 버그 효과까지 합쳐서)
+  if (!p || !p.aug || !p.aug.length) return '';
+  const gl = st && st.mode === 'glitch', m = FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), x = v => '×' + (Math.round(v * 100) / 100), it = [];
+  GL_STAT_ROWS.forEach(([ic, nm, f, kind]) => { const v = f(m); if (v !== null) it.push(`<span><em>${ic}</em>${nm} <b>${kind === 'x' ? x(v) : v}</b></span>`); });
+  const bugs = gl && p.gx && p.gx.length ? `<div class="gbugs"><h6>👾 BUG 효과 ${p.gx.length}개</h6>${p.gx.map(o => `<span>${augHl(FAUG.describeMods(o))}</span>`).join('')}</div>` : '';
+  return (it.length ? `<div class="sts"><h6>📊 내 능력치${gl ? ' <small>(폭주 ×' + FAUG.GL_AMP + ' + 버그 합산)</small>' : ''}</h6><div class="stg">${it.join('')}</div></div>` : '') + bugs;
+}
+let augPopSig = '';
 function renderAugPop() {
   const box = $('augp'), p = st && st.players && me >= 0 ? st.players[me] : null;
   if (!p) { box.hidden = true; return; }
   const tn = TN[p.tank] || '', extra = p.tank === 'element' ? ` · 지금 원소 ${ELEM[elemOf(me)].e}${ELEM[elemOf(me)].n}` : p.tank === 'splitter' ? ` · 지금 모드 ${SMODE[smodeOf(me)].e}${SMODE[smodeOf(me)].n}` : p.tank === 'rail' ? ` · 충전 ${p.charge | 0}/${RAIL_MAX}` : p.tank === 'escalation' ? ' · 조준 점선은 기본탄 기준' : p.tank === 'phoenix' ? (p.rv ? ' · 🔥 부활했어요 — 화염탄 사용 중' : ' · 🪶 부활 대기 (1회) — 지금은 기본탄') : '';
   const chaos = st.mode === 'chaos' && st.chaosLeft != null ? ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스 증강!' : st.chaosLeft + '턴 뒤 카오스 증강'}` : '';
-  const mine = augGroups(p.aug).map(([id, n]) => augCard(id, n)).join('');
+  const tr = st.adv ? myTrait(p) : null, bsl = !!st.adv;   // 🏅 어드벤처: 내가 융합한 보스 특성(뱃지)
+  const trHtml = tr ? `<div class="trt" style="--tc:${relicAcc(tr)}"><div><h6>🏅 적용 중인 보스 특성</h6><b>${esc(tr.name)}</b><span>${esc(FAUG.describe(tr.id, 1))}</span>${p.ult != null ? `<small>⚡ 필살기 게이지 ${p.ult | 0}%</small>` : ''}</div></div>` : '';
+  const mine = augGroups(p.aug).filter(([id]) => !(tr && FAUG.byId[id] && FAUG.byId[id].relic)).map(([id, n]) => augCard(id, n)).join('');
   const others = st.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.on && i !== me).map(({ q, i }) =>
     `<div class="op" style="--pc:${pc(i)}"><span class="dt"></span><b>${esc(q.name)}</b> <small style="color:#8e9bc4">${esc(TN[q.tank] || '')}</small>${augGroups(q.aug).map(([id, n]) => { const a = FAUG.byId[id], R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0]; return `<i style="--rc:${a.curse ? '#ff4d8a' : R.color}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n) + ' · ' + (a.curse ? a.desc : FAUG.describe(id, n, augAmp())))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') || '<small style="color:#5a6aa0">증강 없음</small>'}</div>`).join('');
-  box.innerHTML = `<div class="tp"><button class="x" aria-label="닫기">✕</button><h4>🎒 내 증강</h4><div class="sub">${esc(tn)}${extra}${chaos}</div>
+  const html = `<div class="tp">${bsl ? `<div class="bslot${tr ? ' on' : ''}" style="--tc:${tr ? relicAcc(tr) : '#5a6aa0'}" title="${tr ? esc(tr.name) : '보스 특성 뱃지 칸'}">${tr ? traitBadge(tr, 'apb') : '<i>🏅</i>'}<small>${tr ? esc(tr.name) : '뱃지'}</small></div>` : ''}<button class="x" aria-label="닫기">✕</button><h4>🎒 내 증강</h4><div class="sub">${esc(tn)}${extra}${chaos}</div>
     <div class="me"><canvas width="96" height="60" data-k="${p.tank}" data-c="${pc(me)}"></canvas><div><b>${esc(p.name)}</b><small>${esc(tn)} · 증강 ${(p.aug || []).length}개</small></div></div>
+    ${trHtml}
+    ${augStatHtml(p)}
     ${mine ? `<div class="grid">${mine}</div>` : '<div class="none">아직 고른 증강이 없어요</div>'}
     ${others ? `<h5>다른 플레이어</h5>${others}` : ''}</div>`;
+  const sig = html + '|' + p.tank + '|' + pc(me);
+  if (sig === augPopSig && box.firstChild) return;   // 🔕 바뀐 게 없으면 그대로 둬요 (상대가 움직일 때마다 깜빡이던 문제)
+  const old = box.querySelector('.tp'), sy = old ? old.scrollTop : 0;   // 다시 그려야 할 때도 스크롤 위치는 지켜요
+  augPopSig = sig;
+  box.innerHTML = html;
+  const tp = box.querySelector('.tp'); if (tp && sy) tp.scrollTop = sy;
   const cv = box.querySelector('canvas'); try { tankThumb(cv, p.tank, pc(me), 1.6); } catch (e) {}
   box.querySelector('.x').onclick = () => { box.hidden = true; };
   box.onclick = e => { if (e.target === box) box.hidden = true; };
 }
-$('augbtn').onclick = () => { $('augp').hidden = false; renderAugPop(); };
+$('augbtn').onclick = () => { $('augp').hidden = false; augPopSig = ''; renderAugPop(); };
 
 function hideVictory(now) { const v = $('victory'); if (v) v.hidden = true; hideWaveClear(now); }
 function hideWaveClear(now) {   // 다음 웨이브가 시작되면: 닫혀 있던 철문이 그 자리에서 열리며 사라져요 (now: 바로 숨기기)
@@ -6000,7 +5979,7 @@ let aclrT = [];
 function advNodes(a) { return [1, 2, 3, 4, 5].map(k => (k === 5 ? 'boss' : k === a.rws ? 'reward' : 'mob')); }
 const ADV_NI = { mob: '⚔️', reward: '🎁', boss: '👑' }, ADV_NL = { mob: '전투', reward: '보상', boss: '보스' };
 function showAdvClear(a) {
-  if (a.kind === 'boss' && a.relic && !a._d) { relicWait = true; clearTimeout(relicWaitT); relicWaitT = setTimeout(() => { relicWait = false; relicFlush(); }, 14000); }   // 유물 화면이 끝날 때까지 탱크 교체 창은 기다려요
+  if (a.kind === 'boss' && !a._d) { traitWait = true; clearTimeout(traitWaitT); traitWaitT = setTimeout(traitFlush, 8200); }   // 클리어 화면이 끝날 때까지 융합·교체 창은 기다려요
   if (!a._d) { aclrT.forEach(clearTimeout); aclrT = [setTimeout(() => showAdvClear({ ...a, _d: 1 }), a.kind === 'boss' ? 2200 : 900)]; return; }   // 마지막 폭발이 가라앉을 때까지 잠깐 쉬어요 (보스는 최후 연출을 충분히 보여주고)
   hideDefeat(); hideVictory(true); aclrT.forEach(clearTimeout); aclrT = []; softFx(a.kind === 'boss' ? 9000 : 6000);
   let v = $('aclr'); if (!v) { v = document.createElement('div'); v.id = 'aclr'; document.body.appendChild(v); }
@@ -6011,7 +5990,7 @@ function showAdvClear(a) {
   const fx = cth.fx, move = /snow|petal|ash|rain/.test(fx) ? 'fall' : /sand|dust|mist|cloud/.test(fx) ? 'drift' : 'rise';
   const bg = agBgUrl(a.th), R = Math.random, motes = Array.from({ length: a.kind === 'boss' ? 36 : 10 }, () => `<i style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 100).toFixed(1)}%;--s:${(.5 + R()).toFixed(2)};animation-duration:${(5 + R() * 5).toFixed(1)}s;animation-delay:${(-R() * 9).toFixed(1)}s"></i>`).join('');
   const marks = [1, 2, 3, 4, 5].map(n => `<b class="${n <= cur ? 'on' : ''}${n === cur ? ' now' : ''}${n === 5 ? ' bs' : ''}" style="--k:${n - 1}"></b>`).join('');
-  const next = boss ? `챕터 ${a.c + 1} · ${a.c % 2 === 1 ? '탱크 융합' : '탱크 교체'}` : `${a.c}-${cur + 1}${a.next === 'boss' ? ' · 보스전' : a.next === 'reward' ? ' · 보상 스테이지' : ''}`;
+  const next = boss ? `챕터 ${a.c + 1} · ${[a.trait ? '특성 융합' : '', a.c % 2 === 0 ? '탱크 교체' : ''].filter(Boolean).join(' · ') || '다음 전장'}` : `${a.c}-${cur + 1}${a.next === 'boss' ? ' · 보스전' : a.next === 'reward' ? ' · 보상 스테이지' : ''}`;
   v.removeAttribute('style'); v.className = 'lux' + (boss ? ' big' : '');
   v.style.setProperty('--g', cth.neon);
   v.innerHTML = `<div class="lx-scene" style="background-image:url(${bg})"></div><div class="lx-bg"></div><div class="lx-motes ${move} m-${fx}">${motes}</div><div class="lx-bar t"></div><div class="lx-bar b"></div><div class="lx-in">
@@ -6029,8 +6008,6 @@ function showAdvClear(a) {
   const end = boss ? 5400 : 2700;
   T(() => v.classList.add('out'), end);
   T(() => { v.hidden = true; v.className = ''; }, end + 400);
-  const rel = boss && a.relic && FAUG.byId[a.relic];
-  if (rel) T(() => showRelic(a, rel), end + 50);   // 💎 보스 유물 획득 화면
 }
 
 let bossCallT = 0;
@@ -6041,105 +6018,13 @@ function bossCall(icon, tag, name, col, sig) {   // 👑 보스 차례 알림: �
   void el.offsetWidth; el.classList.add('on'); clearTimeout(bossCallT); bossCallT = setTimeout(() => el.classList.remove('on'), 2400);
 }
 
-// ----- 💎 보스 유물 획득: 빛 입자가 모여들어 터지고 · 회전하는 문양 고리 속 보석 문장 · 유물 이름 · 효과 칩 -----
-let relicWait = false, relicWaitT = 0, relicOn = false, relicTk = null, relicT = [];
-function relicFlush() { if (relicWait || relicOn || !relicTk) return; const m = relicTk; relicTk = null; showAdvTank(m); }
-const relicAcc = x => { const m = typeof relicHex === 'function' && /stroke="(#[0-9a-f]{6})" stroke-width="1.7"/i.exec(relicHex(x.id, '', 'q')); return m ? m[1] : '#ffd36b'; };   // 유물의 대표 색
+// ----- 🧬 보스 특성 -----
+let traitWait = false, traitWaitT = 0, traitTk = null;
+function traitFlush() { clearTimeout(traitWaitT); traitWait = false; const m = traitTk; traitTk = null; if (m) showAdvTank(m); }
 const relicIc = (x, uid, small) => { const s = typeof relicSvg === 'function' && relicSvg(x.id, '', uid); return s ? (small ? s.replace('class="ri"', 'class="ri sm"') : s) : `<span>${x.icon || '💎'}</span>`; };   // 유물 그림 (직접 그린 SVG · 없으면 이모티콘)
-function showRelicSwap(a, rel, cur) {   // 👑 유물 교체: 클리어 화면과 같은 고급 연출 (테마 배경 · 레터박스 · 금빛 선) · 뱃지를 눌러 고르고 '장착' 으로 확정 → 낡은 뱃지는 빛 조각으로 흩어지고 새 뱃지가 자리에 들어와요
-  const box = $('rlswap'), R = FAUG.RARITY, col = (R.find(r => r.id === 'legendary') || R[R.length - 1]).color, rg = ncRgb(col);
-  const cth = FMAP.ADV_TH[a.th] || { neon: '#d8b46a', fx: 'sparkle' }, look = BOSS_LOOK[a.boss] || ['heavy', '#d8b46a'], fx = cth.fx, g = cth.neon || look[1];
-  const move = /snow|petal|ash|rain/.test(fx) ? 'fall' : /sand|dust|mist|cloud/.test(fx) ? 'drift' : 'rise', Rn = Math.random, bg = a.th ? agBgUrl(a.th) : '';
-  const motes = Array.from({ length: 18 }, () => `<i style="left:${(Rn() * 100).toFixed(1)}%;top:${(Rn() * 100).toFixed(1)}%;--s:${(.5 + Rn()).toFixed(2)};animation-duration:${(5 + Rn() * 5).toFixed(1)}s;animation-delay:${(-Rn() * 9).toFixed(1)}s"></i>`).join('');
-  const badge = (x, kind, n) => { const uid = 'nc' + (++ncN);
-    return `<button class="rbg ${kind}" data-t="${kind}"><span class="rbg-st"><i></i>${kind === 'cur' ? 'EQUIPPED' : 'NEW'}</span><span class="rbg-hx"><b class="rg1"></b><b class="rg2"></b><span class="em" style="--rg:${ncRgb(relicAcc(x))}">${(typeof relicHex === 'function' && relicHex(x.id, '', uid)) || ncHex(col, uid)}<span class="ic">${relicIc(x, uid + 'r')}</span></span><i class="rbg-ck">✔</i></span><span class="rbg-nm">${esc(x.name)}</span><span class="key">${n}</span></button>`; };
-  const info = x => `<div class="rbg-in"><b>${relicIc(x, 'ri' + (++ncN), 1)}${esc(x.name)}</b><ul>${String(x.desc || '').split(' · ').map(t => '<li>' + esc(t) + '</li>').join('')}</ul></div>`;
-  box.className = 'lux'; box.style.cssText = `--g:${g};--rc:${col};--rg:${rg}`;
-  box.innerHTML = `<div class="lx-scene" style="background-image:url(${bg})"></div><div class="lx-bg"></div><div class="lx-motes ${move} m-${fx}">${motes}</div><div class="lx-bar t"></div><div class="lx-bar b"></div><div class="rs-in">
-    <div class="lx-ch">CHAPTER ${a.c || ''}<i></i>BOSS RELIC</div>
-    <div class="lx-line"><i></i></div><div class="lx-title">RELIC EXCHANGE</div><div class="lx-line"><i></i></div>
-    <div class="lx-sub">${esc(a.boss || '보스')}의 유물</div>
-    <div class="rs-note">유물은 <b>한 개만</b> 장착할 수 있어요 · 교체하면 기존 유물은 <b>사용 불가</b>가 돼요</div>
-    <div class="rbg-row">${badge(cur, 'cur', 1)}<div class="rlx"><i>◆</i><small>SWAP</small></div>${badge(rel, 'nw', 2)}</div>
-    <div class="rbg-box"></div><button class="rbg-ok"></button></div><div class="rs-fx"></div>`;
-  const row = box.querySelector('.rbg-row'), ib = box.querySelector('.rbg-box'), ok = box.querySelector('.rbg-ok'), bs = box.querySelectorAll('.rbg'), ttl = box.querySelector('.lx-title'), fxl = box.querySelector('.rs-fx');
-  let sel = 'nw';
-  const paint = () => {   // 고른 뱃지는 밝게 · 안 고른 뱃지는 어둡게 · 효과 설명과 확정 버튼 글자도 같이 바뀌어요
-    bs.forEach(b => b.classList.toggle('on', b.dataset.t === sel)); row.dataset.sel = sel;
-    ib.innerHTML = info(sel === 'nw' ? rel : cur);
-    ok.textContent = sel === 'nw' ? '◆  이 유물로 교체' : '◆  지금 유물 유지'; ok.className = 'rbg-ok ' + sel;
-  };
-  paint();
-  delete box.dataset.picked; box.hidden = false; box.classList.remove('done'); SFX.card && SFX.card(3);
-  const pos = el => { const r = el.querySelector('.rbg-hx').getBoundingClientRect(), br = box.getBoundingClientRect(); return { x: r.left + r.width / 2 - br.left, y: r.top + r.height / 2 - br.top, w: r.width, l: r.left - br.left, t: r.top - br.top }; };
-  const shards = (el, n, ac, dxx = 0) => {   // 뱃지가 있던 자리에서 금속 · 네온 삼각 조각이 사방으로 튀어요
-    const q = pos(el); q.x += dxx;
-    fxl.insertAdjacentHTML('beforeend', Array.from({ length: n }, (_, k) => { const an = Rn() * 6.283, d = 50 + Rn() * 110;
-      return `<i class="${k % 3 ? 'ne' : 'mt'}" style="left:${q.x.toFixed(0)}px;top:${q.y.toFixed(0)}px;--ac:${ac};--dx:${(Math.cos(an) * d).toFixed(0)}px;--dy:${(Math.sin(an) * d - 24).toFixed(0)}px;--s:${(.6 + Rn() * 1.2).toFixed(2)};--r:${Math.round(Rn() * 720 - 360)}deg;--r0:${Math.round(Rn() * 360)}deg;--dl:${(Rn() * .1).toFixed(2)}s"></i>`; }).join(''));
-  };
-  const ring = (el, ac, sc, dxx = 0) => {   // 육각 충격파 고리
-    const q = pos(el); q.x += dxx; const hp = Array.from({ length: 6 }, (_, i) => { const a2 = Math.PI / 3 * i - Math.PI / 2; return (50 + 46 * Math.cos(a2)).toFixed(1) + ',' + (50 + 46 * Math.sin(a2)).toFixed(1); }).join(' ');
-    fxl.insertAdjacentHTML('beforeend', `<svg class="hxr" viewBox="0 0 100 100" style="left:${q.x.toFixed(0)}px;top:${q.y.toFixed(0)}px;width:${(q.w * 1.05).toFixed(0)}px;height:${(q.w * 1.05).toFixed(0)}px;--ac:${ac};--sc:${sc}"><polygon points="${hp}" fill="none" stroke="${ac}" stroke-width="3" stroke-linejoin="round"/><polygon points="${hp}" fill="none" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/></svg>`);
-  };
-  const beam = (from, to, ac) => { const f = pos(from), t = pos(to), x0 = Math.min(f.x, t.x), w = Math.abs(f.x - t.x); fxl.insertAdjacentHTML('beforeend', `<b class="beam ${f.x > t.x ? 'l' : 'r'}" style="left:${x0.toFixed(0)}px;top:${f.y.toFixed(0)}px;width:${w.toFixed(0)}px;--ac:${ac}"></b>`); };
-  const ghosts = (el, dx, ac) => { const q = pos(el), hp = Array.from({ length: 6 }, (_, i) => { const a2 = Math.PI / 3 * i - Math.PI / 2; return (50 + 48 * Math.cos(a2)).toFixed(1) + ',' + (50 + 48 * Math.sin(a2)).toFixed(1); }).join(' ');
-    [1, 2, 3].forEach(k => fxl.insertAdjacentHTML('beforeend', `<svg class="gh" viewBox="0 0 100 100" style="left:${q.l.toFixed(0)}px;top:${q.t.toFixed(0)}px;width:${q.w.toFixed(0)}px;height:${q.w.toFixed(0)}px;--dx:${dx};--ac:${ac};animation-delay:${(k * .06).toFixed(2)}s;opacity:0"><polygon points="${hp}" fill="${ac}" fill-opacity="${(.34 - k * .07).toFixed(2)}" stroke="${ac}" stroke-width="2.5"/></svg>`)); };
-  const shake = () => { const si = box.querySelector('.rs-in'); si.classList.remove('hit'); void si.offsetWidth; si.classList.add('hit'); };
-  const done = () => {
-    if (box.dataset.picked) return; box.dataset.picked = '1'; const swap = sel === 'nw';
-    const c = box.querySelector('.rbg.cur'), n = box.querySelector('.rbg.nw'), acO = relicAcc(cur), acN = relicAcc(rel);
-    const dxp = Math.round((c.getBoundingClientRect().left - n.getBoundingClientRect().left) / 2);   // 두 자리의 가운데에 새 뱃지가 놓여요
-    if (swap) row.style.setProperty('--dx', dxp + 'px');
-    row.classList.add('go', swap ? 'swp' : 'kp'); ok.disabled = true; box.classList.add('done', 'chg'); SFX.stamp && SFX.stamp();
-    sendMsg({ type: 'relicpick', take: swap });
-    const T2 = (f, ms) => setTimeout(f, ms);
-    if (swap) {
-      beam(n, c, acN); SFX.card && SFX.card(2);   // ① 충전: 새 뱃지의 에너지가 낡은 뱃지로 흘러가요
-      T2(() => { box.classList.remove('chg'); shards(c, 18, acO); ring(c, acO, 1.9); shake(); FX.flash = Math.max(FX.flash, .25); SFX.boom && SFX.boom(innerWidth / 2, .5); }, 520);   // ② 낡은 뱃지가 깨져요
-      T2(() => { ghosts(n, dxp + 'px', acN); }, 880);   // ③ 새 뱃지가 잔상을 끌며 날아와요
-      T2(() => { n.classList.add('boot'); ttl.textContent = 'RELIC EQUIPPED'; ttl.classList.add('re'); ring(n, acN, 2.7); shards(n, 24, acN); n.querySelector('.rbg-st').lastChild.textContent = 'EQUIPPED'; shake(); SFX.win && SFX.win(); SFX.stamp && SFX.stamp(); FX.flash = Math.max(FX.flash, .4); }, 1650);   // ④ 자리에 박히며 충격파
-    } else { beam(c, n, acO); T2(() => { box.classList.remove('chg'); shards(n, 14, acN); ring(n, acN, 1.7); ttl.textContent = 'RELIC KEPT'; ttl.classList.add('re'); }, 420); }
-    T2(() => box.classList.add('out'), swap ? 2700 : 1500);
-    T2(() => { box.hidden = true; box.className = ''; box.removeAttribute('style'); row.classList.remove('go', 'swp', 'kp'); relicOn = false; relicWait = false; clearTimeout(relicWaitT); relicFlush(); }, swap ? 3150 : 1950);
-  };
-  bs.forEach(b => b.onclick = () => { if (box.dataset.picked || b.dataset.t === sel) return; sel = b.dataset.t; paint(); SFX.card && SFX.card(1); });
-  ok.onclick = done;
-  relicKeys = e => { if (box.hidden || box.dataset.picked || e.repeat) return; if (e.key === '1' || e.key === '2') { const b = box.querySelector('.rbg.' + (e.key === '1' ? 'cur' : 'nw')); b && b.click(); e.preventDefault(); } else if (e.key === 'Enter') { done(); e.preventDefault(); } };
-}
-let relicKeys = null; addEventListener('keydown', e => { if (relicKeys) relicKeys(e); });
-function showRelic(a, rel) {
-  let v = $('relic'); if (!v) { v = document.createElement('div'); v.id = 'relic'; document.body.appendChild(v); }
-  relicT.forEach(clearTimeout); relicT = []; relicOn = true; softFx(8000);
-  const cur = a.relicCur && FAUG.byId[a.relicCur], look = BOSS_LOOK[a.boss] || ['heavy', '#ffd36b'], col = look[1], seg = String(rel.desc || '').split(' · '), first = seg.length > 1 ? seg[0] : '', rest = seg.length > 1 ? seg.slice(1) : seg;
-  const R = Math.random, parts = Array.from({ length: 34 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 34 + R() * 8)}deg;--r0:${Math.round(34 + R() * 26)}vmin;--d:${(.55 + R() * .35).toFixed(2)}s;--dl:${(R() * .35).toFixed(2)}s;--s:${(.6 + R() * .9).toFixed(2)}"></i>`).join('');
-  const sparks = Array.from({ length: 26 }, () => `<i style="--a:${Math.round(R() * 360)}deg;--r1:${Math.round(18 + R() * 30)}vmin;--d:${(.9 + R() * .8).toFixed(2)}s;--s:${(.5 + R()).toFixed(2)}"></i>`).join('');
-  const ticks = Array.from({ length: 36 }, (_, k) => `<u style="--a:${k * 10}deg"></u>`).join('');
-  v.style.setProperty('--rc', col);
-  v.innerHTML = `<div class="rl-bg"></div><div class="rl-glow"></div><div class="rl-parts">${parts}</div><div class="rl-flash"></div><div class="rl-sparks">${sparks}</div>
-    <div class="rl-in">
-      <div class="rl-from">${tankSvg(58, 0, col, look[0])}<span>${esc(a.boss || '보스')}의 힘이 깃들어요</span></div>
-      <div class="rl-gem"><div class="rl-ring r1">${ticks}</div><div class="rl-ring r2"></div><div class="rl-ring r3"></div><div class="rl-core"><span>${relicIc(rel, 'rlc')}</span><i class="sh"></i></div></div>
-      <div class="rl-tag"><i></i>BOSS RELIC<i></i></div>
-      <div class="rl-name">${[...(rel.name || '')].map((ch, k) => `<b style="--k:${k}">${ch === ' ' ? '&nbsp;' : esc(ch)}</b>`).join('')}</div>
-      ${first ? `<div class="rl-sub">${esc(first)}</div>` : ''}
-      <div class="rl-chips">${rest.map((x, k) => `<b style="--k:${k}">${esc(x)}</b>`).join('')}</div>
-      <div class="rl-tap">화면을 누르면 계속</div>
-    </div>`;
-  v.hidden = true; void v.offsetWidth; v.hidden = false; v.className = 'in'; drawTanks(v);
-  const T = (f, ms) => relicT.push(setTimeout(f, ms));
-  SFX.card && SFX.card(3);
-  T(() => { v.classList.add('burst'); FX.flash = Math.max(FX.flash, .4); SFX.boom && SFX.boom(innerWidth / 2, 1.4); SFX.stamp && SFX.stamp(); }, 750);
-  T(() => { v.classList.add('name'); SFX.win(); }, 1150);
-  T(() => v.classList.add('chips'), 1650);
-  T(() => { v.classList.add('tap'); v.onclick = next; }, 2300);
-  T(next, 6200);
-  function next() {   // 👑 이미 유물이 있으면 연출 뒤에 '교체' 카드 화면으로 (고를 때까지 다음 화면은 기다려요)
-    if (!relicOn) return; if (!cur) return close();
-    v.onclick = null; v.classList.add('out'); relicT.forEach(clearTimeout); relicT = [setTimeout(() => { v.hidden = true; v.className = ''; showRelicSwap(a, rel, cur); }, 450)];
-  }
-  function close() { if (!relicOn) return; v.onclick = null; v.classList.add('out'); relicT.forEach(clearTimeout); relicT = [setTimeout(() => { v.hidden = true; v.className = ''; relicOn = false; relicWait = false; clearTimeout(relicWaitT); relicFlush(); }, 450)]; }
-}
-
+const relicAcc = x => { const m = typeof relicHex === 'function' && /stroke="(#[0-9a-f]{6})" stroke-width="1.7"/i.exec(relicHex(x.id, '', 'q')); return m ? m[1] : '#ffd36b'; };
+const traitBadge = (x, uid) => `<span class="tb">${relicHex(x.id, '', uid)}<em>${relicIc(x, uid + 'i')}</em></span>`;   // 🏅 보스 특성 배지
+const myTrait = q => { const id = q && (q.aug || []).find(x => FAUG.byId[x] && FAUG.byId[x].relic); return id ? FAUG.byId[id] : null; };
 function showVictory(sub, small = 'VICTORY', big = '승리') {
   hideDefeat(); SFX.win(); BGM.play('win');
   $('victory').querySelector('small').textContent = small; $('victory').querySelector('.vt b').textContent = big;
@@ -7311,12 +7196,17 @@ function bossAura(col, now, crown = true) {   // 탱크 좌표계(×2 배율) �
   ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.arc(0, -2, 1.2, 0, 7); ctx.fill();
   ctx.restore();
 }
-let bossPatKey = null, advIntroKey = null;
+let bossPatKey = null, advIntroKey = null, ultArm = false;
+function ultGlow(on, x) { document.body.classList.toggle('ultarm', !!on); if (on && x) document.body.style.setProperty('--uc', relicAcc(x)); }   // 장전하면 조이스틱이 속성 색으로 빛나요
+$('ultbtn').onclick = () => { if ($('ultbtn').classList.contains('full')) { ultArm = !ultArm; $('ultbtn').classList.toggle('arm', ultArm); $('ultbtn').querySelector('b').textContent = ultArm ? '장전 완료' : '필살기'; ultGlow(ultArm, myTrait(st.players[me])); SFX.card && SFX.card(3); } };
 function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴 배너 · 스테이지 시작 배너
   const bb = $('bossbar'); if (!bb) return;
-  { const fc = $('fusechip'), q = st && st.players && me >= 0 ? st.players[me] : null, f = q && q.fuse; fc.hidden = !(st && st.adv && f && f.length && st.winner === -1);   // 🧬 융합 중인 탱크 표시
-    if (!fc.hidden) fc.style.top = '100px';
-    if (!fc.hidden) { const k = q.tank + '|' + f.join(','); if (fc.dataset.k !== k) { fc.dataset.k = k; const hi = harmInfo([q.tank === 'splitter' && (q.elem | 0) % 2 ? 'burster' : q.tank, ...f]); fc.innerHTML = `🧬 <b>${esc(hi.name)}</b>` + (hi.res.length ? ` <em>✨ ${hi.res.map(x => esc(x[0])).join(' · ')}</em>` : '') + (f.length >= 2 ? ' <em>3중</em>' : ''); fc.title = hi.lines.join(' · '); } } }
+  { const fc = $('fusechip'); if (fc) { fc.hidden = true; fc.innerHTML = ''; delete fc.dataset.k; } }   // 화면 중앙 상단의 융합 특성 뱃지는 없앴어요 (필살기 버튼에는 그대로 있어요)
+  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); u.hidden = !(st && st.adv && x && q.hp > 0 && st.winner === -1);   // ⚡ 필살기 게이지
+    if (!u.hidden) { const v = q.ult | 0, full = v >= 100; if (!full) ultArm = false; u.classList.toggle('full', full); u.classList.toggle('arm', ultArm); u.style.setProperty('--v', v); u.style.setProperty('--uc', relicAcc(x));
+      if (u.dataset.k !== x.id) { u.dataset.k = x.id; u.innerHTML = `<i class="ug-ring"></i>${traitBadge(x, 'ugb')}<b></b>`; }
+      u.querySelector('b').textContent = ultArm ? '장전 완료' : full ? '필살기' : v + '%'; }
+    ultGlow(!u.hidden && ultArm, x); }
   const bi = st && st.players ? st.players.findIndex(q => q && q.on && q.boss && q.hp > 0) : -1;
   bb.hidden = !(st && st.adv && bi >= 0 && st.winner === -1);
   if (!bb.hidden) { const q = st.players[bi], L = BOSS_LOOK[q.boss] || ['', '#ff3b5c']; bb.style.setProperty('--bc', L[1]); { const G = BOSS_BAR[q.boss], P2 = bossP2(q); ['--g1', '--g2', '--g3'].forEach((k, n) => G ? bb.style.setProperty(k, G[n]) : bb.style.removeProperty(k)); if (P2) bb.style.setProperty('--p2', P2[0]); } const sp = q.name.indexOf(' '); bb.querySelector('.bn').textContent = q.boss; bb.querySelector('.be').textContent = sp > 0 && q.name.slice(sp + 1) === q.boss ? q.name.slice(0, sp) : '👑'; bb.querySelector('.bh').textContent = `${Math.max(0, Math.ceil(q.hp))} / ${q.maxHp}`; const pf = Math.max(0, q.hp / q.maxHp * 100) + '%'; bb.querySelector('.bb i').style.width = pf; bb.querySelector('.bb i').style.backgroundSize = (100 / Math.max(.02, q.hp / q.maxHp)) + '% 100%'; bb.querySelector('.bb s').style.width = pf; { const su = bb.querySelector('.bb u'); if (su) { const sf = Math.min(100 - q.hp / q.maxHp * 100, (q.sh || 0) / q.maxHp * 100); su.style.left = pf; su.style.width = Math.max(0, sf) + '%'; } bb.querySelector('.bp').dataset.ab = BOSS_AB[q.boss] ? BOSS_AB[q.boss][0] : ''; } bb.classList.toggle('low', q.hp / q.maxHp <= .3); bb.classList.toggle('p2', !!q.ph2); if (!bb.querySelector('.bgate')) { const e2 = document.createElement('b'); e2.className = 'bgate'; bb.querySelector('.bb').appendChild(e2); } bb.classList.toggle('fly', !!anim); if (bb._hp != null && q.hp < bb._hp) { bb.classList.remove('hit'); void bb.offsetWidth; bb.classList.add('hit'); } bb._hp = q.hp;
@@ -7326,56 +7216,53 @@ function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴
     const bp = st.bossPat; if (!bp || st.turn !== bp.i || anim) { if (!anim) bossPatKey = null; } else if (!bossPatKey) { bossPatKey = 1; const bl = BOSS_LOOK[bp.boss]; bossCall(bp.icon, bp.sig ? '필살탄' : '패턴', bp.name.replace('💥 ', ''), bl ? bl[1] : '#ff6a7a', !!bp.sig); if (bp.sig) { FX.flash = Math.max(FX.flash, .25); FX.shake = Math.max(FX.shake, 10); } else FX.shake = Math.max(FX.shake, 5); }   // 보스 차례가 시작될 때 한 번
   }
 }
-function showAdvReward(m) {   // 🎁 보상 스테이지: 카드 3장 중 하나
+function showAdvReward(m) {   // 🎁 보상 스테이지: 평소 증강 선택 화면을 그대로 써요 (증강 + 보급품 카드)
   hideWaveClear(true); hideAdvClear();
-  const box = $('advrw'); box.hidden = false;
-  box.querySelector('.art').textContent = `🎁 보상 스테이지 ${m.c}-${m.s}`;
-  const RC = { common: '#c9d3f2', rare: '#4dd2ff', epic: '#c06bff', legendary: '#ffb62e' };
-  const R = FAUG.RARITY, arcs = box.querySelector('.arcs'); arcs.classList.add('acs');   // 증강 화면과 같은 카드 모양으로
-  arcs.innerHTML = m.cards.map((c, k) => {
-    const isA = c.t === 'aug', a = isA && FAUG.byId[c.id] || {}, ri = isA ? Math.max(0, R.findIndex(r => r.id === (c.rarity || 'common'))) : 2, sp = isA && a.tank != null, lv = isA ? (c.lv | 0) || 1 : 0;
-    return `<button class="acard rwa r${ri}${sp ? ' sp' : ''}${!isA ? ' sup' : ''}${lv >= 2 ? ' lv' + Math.min(3, lv) : ''}" data-k="${k}" style="--i:${k}"><span class="ak">${k + 1}</span><span class="rk">${isA ? R[ri].name : '보급품'}</span><span class="ic"><span>${c.icon}</span></span><span class="an">${esc(c.name)}</span><span class="atr"><span class="at">${isA ? (sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통') : '🎁 보상'}</span>${isA ? `<span class="lvt${lv > 1 ? ' up' : ''}">${lv > 1 ? '⬆ 강화 ' : ''}${lvStars(lv)} Lv.${lv}</span>` : ''}</span><ul class="ad">${String(c.desc).split(' · ').map(t => '<li>' + esc(t) + '</li>').join('')}</ul></button>`;
-  }).join('');
-  box.querySelectorAll('.acard').forEach(b => b.onclick = () => { if (box.dataset.picked) return; box.dataset.picked = '1'; b.classList.add('sel'); box.querySelectorAll('.acard').forEach(x => { if (x !== b) x.classList.add('off'); }); SFX.stamp && SFX.stamp(); sendMsg({ type: 'advPick', k: +b.dataset.k }); });
-  delete box.dataset.picked; SFX.card && SFX.card(3);
+  if (anim) return setTimeout(() => showAdvReward(m), 200);
+  SFX.card && SFX.card(3);
+  hideRank();
+  const sup = {}, ids = m.cards.map((c, k) => { if (c.t === 'aug') return c.id; const id = 'rw:' + k; sup[id] = { icon: c.icon, name: c.name, desc: c.desc, tank: null, rarity: 'legendary' }; return id; });
+  augState = { cap: FAUG.LV_EXT, rr: 0, glx: null, offers: ids, lvs: m.cards.map(c => c.lv | 0), picked: null, end: performance.now() + 60000, total: 60000, n: 1, who: [], why: 'reward', reward: { sup } };   // 60초: 서버의 자동 선택 시간과 같아요
+  $('aug').querySelector('.ah span').textContent = `🎁 보상 스테이지 ${m.c}-${m.s} · 증강 선택`;
+  $('aug').classList.remove('glitch');
+  $('aug').hidden = false; renderAug(); renderOwn();
+  clearInterval(augTick); augTick = setInterval(tickAug, 100); tickAug();
 }
 function hideAdvClear() { const v = $('aclr'); if (v) { aclrT.forEach(clearTimeout); aclrT = []; v.hidden = true; v.className = ''; } }
-function showAdvTank(m) {   // 👑 보스 처치 보상: 홀수 챕터 = 🧬 융합 턴 · 짝수 챕터 = 🔁 교체 턴
-  if (relicWait || relicOn) { relicTk = m; return; }
+function showAdvTank(m) {   // 👑 보스 처치 보상: 🧬 보스 특성 융합 · (짝수 챕터) 🔁 탱크 교체
+  if (traitWait) { traitTk = m; return; }
   hideWaveClear(true); hideAdvClear();
   const box = $('advtk'), TD = Object.fromEntries(TANKS.map(t => [t[0], t[2]])); box.hidden = false; delete box.dataset.picked;
-  const fu = m.fuse || [], fz = m.turn === 'fuse', N = k => esc(TN[k] || k), now = [m.cur, ...fu];
+  const fz = m.turn === 'fuse', N = k => esc(TN[k] || k), B = m.fboss || {}, nw = fz ? FAUG.byId[m.trait] : null, old = m.curTrait ? FAUG.byId[m.curTrait] : null;
+  const look = BOSS_LOOK[B.name] || ['heavy', B.col || '#f472b6'];
   box.classList.toggle('fz', fz);
-  box.querySelector('.art').textContent = fz ? `🧬 챕터 ${m.c} 정복! 탱크 융합` : `🔁 챕터 ${m.c} 정복! 탱크 교체`;
-  const FB = m.fboss, fromBoss = fz && FB && m.fpool.some(k => FB.pn && FB.pn[k]);
-  box.querySelector('.ars').innerHTML = fz ? (fromBoss ? `<span class="fbt" style="--bc:${FB.col}">${FB.icon} ${esc(FB.name)}이(가) 쏜 탄의 힘을 흡수해요</span><br>` : '') + `지금 탱크 <b>${now.map(N).join(' + ')}</b>에 ${fromBoss ? '보스가 쏜 탄 중 하나를' : '새 탱크를 하나'} 융합해요 · 탱크·증강은 그대로, 쏠 때마다 두 탱크의 특성이 함께`
-    : (m.fell === 'max' ? '이미 3중 융합이라 이번엔 교체 턴이에요 · ' : m.fell === 'no' ? `${N(m.cur)}은(는) 융합할 수 없어서 이번엔 교체 턴이에요 · ` : '') + (m.lost || fu.length ? `바꾸면 ${m.lost ? `전용 증강 <b>${m.lost}개</b>는 공통 증강으로` : ''}${m.lost && fu.length ? ' · ' : ''}${fu.length ? '융합은 풀려요' : ''}` : '다음 챕터에서 쓸 탱크를 골라요');
+  box.querySelector('.art').textContent = fz ? `🧬 챕터 ${m.c} 정복! 특성 융합` : `🔁 챕터 ${m.c} 정복! 탱크 교체`;
+  box.querySelector('.ars').innerHTML = fz ? `<span class="fbt" style="--bc:${look[1]}">${B.icon || '👑'} ${esc(B.name || '보스')}의 힘을 흡수해요</span><br>특성은 <b>한 개만</b> 지닐 수 있어요${old ? ` · 융합하면 <b>${esc(old.name)}</b>은 사라져요` : ''}`
+    : (m.lost ? `바꾸면 전용 증강 <b>${m.lost}개</b>는 공통 증강으로` : '다음 챕터에서 쓸 탱크를 골라요');
   const card = (k, kind, n) => {   // 🃏 증강 카드와 같은 디자인: 그대로 = 강철 · 융합 = 분홍 성운 · 교체 = 청록 회로
-    const keep = kind === 'keep', col = keep ? '#9fb3d9' : kind === 'fuse' ? '#f472b6' : '#5eead4', cls = keep ? 'r0' : kind === 'fuse' ? 'fu' : 'sw', uid = 'nc' + (++ncN);
-    const look = kind === 'fuse' ? [...now, k].slice(0, 1).concat([...fu, k].slice(-2)).join('+') : keep && fu.length ? now.join('+') : k;   // 융합 미리보기: 내 차체 + 새 탱크 앞쪽·포신
-    const name = kind === 'fuse' ? `${now.map(N).join(' + ')} <u>+ ${N(k)}</u>` : keep && fu.length ? now.map(N).join(' + ') : N(k);
-    const hi = kind === 'fuse' ? harmInfo([...now, k]) : null;
-    const lines = kind === 'fuse' ? [`<li class="hmn">「${esc(hi.name)}」</li>`, ...hi.res.map(([n2, e]) => `<li class="b3">✨ 공명 · ${esc(n2)}: ${esc(e)}</li>`), ...hi.lines.map(l => `<li>${esc(l)}</li>`)] : [`<li>${keep ? (fz ? '이번엔 융합하지 않아요' : '지금 탱크로 계속 싸워요') : esc(TD[k] || '')}</li>`];
-    const pn = kind === 'fuse' && m.fboss && m.fboss.pn && m.fboss.pn[k] ? `<span class="tg fbp" style="--bc:${m.fboss.col}">${m.fboss.icon} ${esc(m.fboss.pn[k])}</span>` : '';
-    return `<button class="nc tkc ${cls}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}" data-k="${keep ? '' : k}" data-f="${kind === 'fuse' ? 1 : ''}" data-look="${esc(look)}"><div class="bd"><div class="in">
-      <div class="art">${ncArt(kind === 'fuse' ? 'fuse' : keep ? 'r0' : 'r1', uid)}</div><span class="rb rk">${keep ? '✔ 그대로' : kind === 'fuse' ? '🧬 융합' : '🔁 교체'}</span><span class="key">${n + 1}</span>
-      <div class="top"><div class="tkv">${tankSvg(150, 0, TANKC[String(look).split('+')[0]] || pc(me), look)}</div><div class="meta"><span class="nm">${name}</span><span class="tag">${pn}</span></div></div>
+    const keep = kind === 'keep', fuse = kind === 'fuse', col = keep ? '#9fb3d9' : fuse ? look[1] : '#5eead4', cls = keep ? 'r0' : fuse ? 'fu' : 'sw', uid = 'nc' + (++ncN);
+    const tk = keep || fuse ? m.cur : k, x = fuse ? nw : keep && fz ? old : null;
+    const name = fuse ? esc(nw.name) : keep && fz ? (old ? esc(old.name) : N(m.cur)) : N(tk);
+    const lines = x ? String(x.desc || '').split(' · ').map(t => `<li>${esc(t)}</li>`) : [`<li>${keep ? (fz ? '융합한 특성이 없어요' : '지금 탱크로 계속 싸워요') : esc(TD[k] || '')}</li>`];
+    return `<button class="nc tkc ${cls}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}" data-k="${keep ? '' : k}"><div class="bd"><div class="in">
+      <div class="art">${ncArt(fuse ? 'fuse' : keep ? 'r0' : 'r1', uid)}</div><span class="rb rk">${keep ? '✔ 그대로' : fuse ? '🧬 융합' : '🔁 교체'}</span><span class="key">${n + 1}</span>
+      <div class="top"><div class="tkv">${tankSvg(150, 0, TANKC[tk] || pc(me), tk, '', x ? x.id : ((st && st.players[me] && myTrait(st.players[me])) || {}).id)}</div><div class="meta"><span class="nm">${x ? relicIc(x, uid + 't', 1) : ''}${name}</span><span class="tag"></span></div></div>
       <ul class="fx">${lines.join('')}</ul><span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
   };
-  const opts = [m.cur, ...(fz ? m.fpool : m.pool)];
-  box.querySelector('.arcs').innerHTML = `<div class="tkr ncs${opts.length === 4 ? ' n4' : ''}">${card(m.cur, 'keep', 0)}${(fz ? m.fpool : m.pool).map((k, n) => card(k, fz ? 'fuse' : 'swap', n + 1)).join('')}</div>`;
+  const list = fz ? [m.trait] : m.pool;
+  box.querySelector('.arcs').innerHTML = `<div class="tkr ncs${list.length === 3 ? ' n4' : ''}">${card(m.cur, 'keep', 0)}${list.map((k, n) => card(k, fz ? 'fuse' : 'swap', n + 1)).join('')}</div>`;
   drawTanks(box); ncTilt(box);
   box.querySelectorAll('.nc').forEach(b => b.onclick = () => { if (box.dataset.picked) return; box.dataset.picked = '1'; b.classList.add('sel'); box.querySelectorAll('.nc').forEach(x => { if (x !== b) x.classList.add('off'); }); SFX.stamp && SFX.stamp();
-    if (b.dataset.f && b.dataset.k) fuseAniPend = { from: now.join('+'), add: b.dataset.k, look: b.dataset.look, hi: harmInfo([...now, b.dataset.k]), col: TANKC[now[0]] || pc(me), names: [now.map(N).join(' + '), N(b.dataset.k)] };
-    sendMsg({ type: 'advSwap', k: b.dataset.k || null, fz: !!b.dataset.f }); });
+    if (fz && b.dataset.k) fuseAniPend = { cur: m.cur, boss: look[0], col: TANKC[m.cur] || pc(me), colB: look[1], trait: nw, names: [TN[m.cur] || m.cur, nw.name] };
+    sendMsg({ type: 'advSwap', k: b.dataset.k || null }); });
   SFX.card && SFX.card(4);
 }
-// ----- 🧬 탱크 융합 연출 (약 5초): 홀로그램 받침대 위 두 탱크 → 빛 입자 강이 가운데로 흘러 핵이 충전 · 번개가 튀고 → 두 탱크가 입자로 풀려 빨려 들어 핵 붕괴 · 충격파 → 거대한 문장 고리가 펼쳐지고 빛기둥 속에서 융합 탱크가 형상화 -----
+// ----- 🧬 보스 특성 융합 연출 (약 5초 · 21버전 연출): 홀로그램 받침대 위 내 탱크와 보스 특성 뱃지 → 빛 입자 강이 가운데로 흘러 핵이 충전 · 번개가 튀고 → 두 탱크가 입자로 풀려 빨려 들어 핵 붕괴 · 충격파 → 거대한 문장 고리가 펼쳐지고 빛기둥 속에서 융합 탱크가 형상화 -----
 let fuseAniPend = null, fuseAniT = [], fuseArcT = null;
 function showFuseAni(p) {
   let v = $('fuseani'); if (!v) { v = document.createElement('div'); v.id = 'fuseani'; ($('game') || document.body).appendChild(v); }
   fuseAniT.forEach(clearTimeout); fuseAniT = []; clearInterval(fuseArcT);
-  const cA = p.col || '#7fe3ff', cB = TANKC[p.add] || '#f472b6', R = Math.random;
+  const cA = p.col || '#7fe3ff', cB = (typeof relicAcc === 'function' && p.trait && relicAcc(p.trait)) || p.colB || '#ffd36b', R = Math.random;
   const PA = ['M190 205 C 300 110, 420 140, 500 200', 'M190 215 C 310 300, 420 270, 500 200', 'M190 210 C 330 200, 430 180, 500 200'], PB = PA.map(d => d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (m, x, y) => `${1000 - x} ${y}`));
   const stream = (paths, col) => paths.map((d, j) => `<path id="fpth${j}${col === cA ? 'a' : 'b'}" d="${d}" class="fa-tr"/>` + Array.from({ length: 22 }, (_, k) => `<ellipse rx="${(3 + R() * 5).toFixed(1)}" ry="${(.8 + R() * .9).toFixed(1)}" fill="${k % 4 ? col : '#fff'}" class="fa-pt" opacity="${(.55 + R() * .45).toFixed(2)}"><animateMotion dur="${(1 + R() * .5).toFixed(2)}s" begin="-${(k * .09 + R() * .05).toFixed(2)}s" repeatCount="indefinite" rotate="auto"><mpath href="#fpth${j}${col === cA ? 'a' : 'b'}"/></animateMotion></ellipse>`).join('')).join('');
   const sig = `<svg viewBox="-100 -100 200 200"><circle r="96" class="s1" pathLength="100"/><circle r="90" class="s2"/><circle r="70" class="s3" pathLength="100"/><circle r="56" class="s7" pathLength="100"/>${Array.from({ length: 36 }, (_, k) => `<path d="M0 -96v${k % 3 ? 4 : 9}" transform="rotate(${k * 10})" class="s4"/>`).join('')}${Array.from({ length: 6 }, (_, k) => `<path d="M0 -84l3 5-3 5-3-5z" transform="rotate(${k * 60 + 30})" class="s5"/>`).join('')}<path d="M0 -70L60.6 35H-60.6z" class="s6"/><path d="M0 70L-60.6 -35H60.6z" class="s6"/></svg>`;
@@ -7388,13 +7275,13 @@ function showFuseAni(p) {
       <div class="fa-pulse"><b></b><b></b><b></b></div>
       <div class="fa-sig">${sig}</div>
       <svg class="fa-flow" viewBox="0 0 1000 400" preserveAspectRatio="none"><defs><filter id="fabloom" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#fabloom)">${stream(PA, cA)}${stream(PB, cB)}</g></svg>
-      <div class="fa-t l"><div class="fa-ped"><b></b></div><div class="fa-holo">${tankSvg(210, 0, cA, p.from)}<span class="fa-scan"></span></div><div class="fa-cap"><small>BASE</small>${p.names[0]}</div></div>
-      <div class="fa-t r"><div class="fa-ped"><b></b></div><div class="fa-holo">${tankSvg(210, 0, cB, p.add)}<span class="fa-scan"></span></div><div class="fa-cap"><small>INFUSE</small>${p.names[1]}</div></div>
+      <div class="fa-t l"><div class="fa-ped"><b></b></div><div class="fa-holo">${tankSvg(210, 0, cA, p.cur)}<span class="fa-scan"></span></div><div class="fa-cap"><small>BASE</small>${esc(p.names[0])}</div></div>
+      <div class="fa-t r"><div class="fa-ped"><b></b></div><div class="fa-holo fb-hb"><div class="fb-bdg"><i class="fb-halo"></i><i class="fb-ring"></i>${traitBadge(p.trait, 'fb')}</div><span class="fa-scan"></span></div><div class="fa-cap"><small>INFUSE</small>${esc(p.names[1])}</div></div>
       <div class="fa-core"><span class="fa-glow"></span><span class="fa-plasma"></span><b class="o1"></b><b class="o2"></b><b class="o3"></b><i></i><svg class="fa-arc" viewBox="-60 -60 120 120"><defs><filter id="faarc" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g class="ag"></g></svg></div>
       <div class="fa-streak"></div><div class="fa-flare">${[-.42, -.22, .18, .34].map((x, k) => `<i style="--x:${x};--s:${[14, 26, 18, 10][k]}px"></i>`).join('')}</div><div class="fa-shock a"></div><div class="fa-shock b"></div><div class="fa-spark">${Array.from({ length: 24 }, (_, k) => `<i style="--a:${(k * 15 + R() * 8).toFixed(0)}deg;--l:${(60 + R() * 140).toFixed(0)}px;--c:${k % 2 ? cA : cB}"></i>`).join('')}</div>
-      <div class="fa-new"><div class="fa-beam"></div><div class="fa-plat"></div><div class="fa-rise">${rise}</div><div class="fa-mat">${tankSvg(290, 0, cA, p.look)}<span class="fa-holo2"></span><span class="fa-scan up"></span></div></div>
+      <div class="fa-new"><div class="fa-beam"></div><div class="fa-plat"></div><div class="fa-rise">${rise}</div><div class="fa-mat">${tankSvg(290, 0, cA, p.cur, '', p.trait.id)}<span class="fa-holo2"></span><span class="fa-scan up"></span></div></div>
     </div></div>
-    <div class="fa-grain"></div><div class="fa-name"><small class="fa-ok">FUSION COMPLETE</small><div class="fa-nmw"><b>「${esc(p.hi.name)}」</b><i class="fa-blade"></i></div><small class="fa-sub">${esc(p.names[0])}<em>×</em>${esc(p.names[1])}</small>${p.hi.res.length ? `<div class="fa-res">${p.hi.res.map(([n]) => `<span>공명 · ${esc(n)}</span>`).join('')}</div>` : ''}</div><div class="fa-flash"></div>`;
+    <div class="fa-grain"></div><div class="fa-name"><small class="fa-ok">FUSION COMPLETE</small><div class="fa-nmw"><b>「${esc(p.trait.name)}」</b><i class="fa-blade"></i></div><small class="fa-sub">${esc(p.names[0])}<em>×</em>${esc(p.names[1])}</small><div class="fa-res">${relicIc(p.trait, 'fa', 1)}</div></div><div class="fa-flash"></div>`;
   v.hidden = false; v.className = ''; void v.offsetWidth; v.className = 'on'; drawTanks(v);
   const arc = () => { const s = v.querySelector('.fa-arc .ag'); if (!s) return; const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     s.innerHTML = Array.from({ length: 3 }, () => { let a = R() * 6.28, r = 16, d = 'M' + P(Math.cos(a) * r, Math.sin(a) * r), br = ''; for (let k = 0; k < 6; k++) { a += (R() - .5) * .7; r += 3 + R() * 4; const x = Math.cos(a) * r, y = Math.sin(a) * r; d += ' L' + P(x, y); if (k === 2 && R() < .7) { const b2 = a + (R() < .5 ? -.5 : .5); br = `M${P(x, y)} L${P(x + Math.cos(b2) * 8, y + Math.sin(b2) * 8)} L${P(x + Math.cos(b2 + .3) * 14, y + Math.sin(b2 + .3) * 14)}`; } } const c = R() < .5 ? cA : cB;
@@ -8371,21 +8258,31 @@ function agCrest(boss, c, s) {
     <path d="M${cx - 9} 138 L${cx} 148 L${cx + 9} 138Z" class="cr-ln thin" fill="var(--gc)"/></svg>
     <div class="cr-txt"><small>${boss ? 'BOSS' : 'STAGE'}</small><b>${c}<em>-</em>${s}</b></div></div>`;
 }
+// 🏔️ 스테이지 테마 뱃지: 증강 뱃지와 같은 금속 틀 + 테마 색 네온 (테마별 그림: [모양, 새 그림인지])
+const TH_FRAME = "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><defs><linearGradient id=\"@U\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f1f5ff\"/><stop offset=\".4\" stop-color=\"#7b87a6\"/><stop offset=\".75\" stop-color=\"#2d3550\"/><stop offset=\"1\" stop-color=\"#aab5d0\"/></linearGradient><radialGradient id=\"@Ug\"><stop offset=\"0\" stop-color=\"@C\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"@C\" stop-opacity=\"0\"/></radialGradient><filter id=\"@Uf\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"1\" result=\"b\"/><feMerge><feMergeNode in=\"b\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><polygon points=\"50.0,1.0 99.0,50.0 50.0,99.0 1.0,50.0\" fill=\"url(#@U)\" stroke=\"#080a18\" stroke-linejoin=\"round\"/><polygon points=\"50.0,7.9 92.1,50.0 50.0,92.1 7.9,50.0\" fill=\"#0b0e22\"/><polygon points=\"50.0,12.3 87.7,50.0 50.0,87.7 12.3,50.0\" fill=\"@C\" fill-opacity=\".08\"/><g filter=\"url(#@Uf)\"><polygon points=\"50.0,12.3 87.7,50.0 50.0,87.7 12.3,50.0\" fill=\"none\" stroke=\"@C\" stroke-width=\"2.4\" stroke-opacity=\".18\" stroke-linejoin=\"round\"/><polygon points=\"50.0,12.3 87.7,50.0 50.0,87.7 12.3,50.0\" fill=\"none\" stroke=\"@C\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></g><polygon points=\"50.0,12.3 87.7,50.0 50.0,87.7 12.3,50.0\" fill=\"none\" stroke=\"@T\" stroke-opacity=\".6\" stroke-width=\".4\" stroke-linejoin=\"round\"/><circle cx=\"50\" cy=\"50\" r=\"27\" fill=\"url(#@Ug)\"/>@A<path d=\"M28 36Q50 20 72 36\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".16\" stroke-width=\"1.2\" stroke-linecap=\"round\"/></svg>";
+const TH_ART = {"meadow": ["<circle cx=\"36\" cy=\"11\" r=\"4\"/><path d=\"M3 41Q19 17 35 41Z\" fill=\"@C\" fill-opacity=\"0.18\"/><path d=\"M15 41Q31 25 45 41Z\" fill=\"@C\" fill-opacity=\"0.55\"/><path d=\"M19 29V21M3 41H45\"/><path d=\"M19 6a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17z\" fill=\"@C\" stroke=\"none\"/>", 1], "desert": ["<circle cx=\"37\" cy=\"11\" r=\"5\"/><path d=\"M21 13L5 37H24Z\" fill=\"@C\" stroke=\"none\"/><path d=\"M21 13L37 37H24Z\" fill=\"@C\" fill-opacity=\"0.25\"/><path d=\"M32 29L36 24L44 37H37M4 43q11-5 21 0t19-1\"/>", 1], "snow": ["<path d=\"M24 5V43M8 14L40 34M8 34L40 14M19 8L24 13L29 8M19 40L24 35L29 40M9 21L15 18L14 11M39 21L33 18L34 11M9 27L15 30L14 37M39 27L33 30L34 37\"/>", 0], "volcano": ["<path d=\"M5 40L18 20H30L43 40Z\"/><path d=\"M20 20l2 9 3-5 2 8 2-12z\" fill=\"@C\" stroke=\"none\"/><path d=\"M24 14V5M17 14L12 8M31 14L36 8\"/>", 0], "coast": ["<path d=\"M19 35Q24 24 22 15\"/><path d=\"M22 15Q14 9 7 16Q15 13 22 15ZM22 15Q19 6 10 7Q19 9 22 15ZM22 15Q25 5 35 6Q27 9 22 15ZM22 15Q33 10 39 19Q30 14 22 15Z\" fill=\"@C\" stroke=\"none\"/><circle cx=\"37\" cy=\"29\" r=\"4\"/><path d=\"M7 38q4-4 8.5 0t8.5 0t8.5 0t8.5 0M13 45q5-4 11 0t11 0\"/>", 1], "canyon": ["<path d=\"M3 42V11H14L16 18L14 21L19 29L17 33L20 42Z\" fill=\"@C\" fill-opacity=\"0.5\"/><path d=\"M45 42V15H34L32 22L35 26L29 33L31 36L28 42Z\" fill=\"@C\" fill-opacity=\"0.5\"/><path d=\"M6 25H14M34 29H42M24 42q5-5 0-9t0-8\"/><circle cx=\"24\" cy=\"11\" r=\"4\"/>", 1], "crystal": ["<path d=\"M24 4L33 17L28 41H20L15 17ZM15 17H33M24 4V41M11 22L5 30L11 41H18M37 22L43 30L37 41H30\"/>", 0], "night": ["<path d=\"M27 8a15 15 0 1 0 13 22a12 12 0 0 1-13-22z\" fill=\"@C\" stroke=\"none\"/><path d=\"M36 7l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM10 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1z\" fill=\"@C\" stroke=\"none\"/>", 0], "jungle": ["<path d=\"M5 42V35H11V28H16V21H32V28H37V35H43V42Z\" fill=\"@C\" fill-opacity=\"0.3\"/><path d=\"M17 21V13H31V21M15 13H33\"/><path d=\"M20 42V33a4 4 0 0 1 8 0V42Z\" fill=\"@C\" stroke=\"none\"/><path d=\"M8 6q2 9 0 18\"/><path d=\"M8 12q7-1 7 5q-6 1-7-5zM8 19q-6-1-6 5q5 1 6-5z\" fill=\"@C\" stroke=\"none\"/>", 1], "swamp": ["<path d=\"M5 36q9-6 19 0t19 0M9 42q8-4 15 0t15 0\"/><circle cx=\"18\" cy=\"22\" r=\"7\"/><circle cx=\"32\" cy=\"14\" r=\"5\"/><circle cx=\"33\" cy=\"27\" r=\"3\"/>", 0], "neon": ["<path d=\"M5 42H43M9 42V20H18V42M18 42V7H30V42M30 42V16H39V42\"/><path d=\"M22 12h4v4h-4zM22 21h4v4h-4zM22 30h4v4h-4zM12 26h3v4h-3zM33 23h3v4h-3z\" fill=\"@C\" stroke=\"none\"/>", 0], "deep": ["<path d=\"M14 22a10 11 0 0 1 20 0v6H14z\" fill=\"@C\" stroke=\"none\"/><path d=\"M16 28q0 9-8 9M21 28q1 8-4 14M27 28q-1 8 4 14M32 28q0 9 8 9\"/>", 0], "sakura": ["<path d=\"M24 23C15 17 17 6 22 5L24 9L26 5C31 6 33 17 24 23Z\" fill=\"@C\" stroke=\"none\" transform=\"rotate(0 24 24)\"/><path d=\"M24 23C15 17 17 6 22 5L24 9L26 5C31 6 33 17 24 23Z\" fill=\"@C\" stroke=\"none\" transform=\"rotate(72 24 24)\"/><path d=\"M24 23C15 17 17 6 22 5L24 9L26 5C31 6 33 17 24 23Z\" fill=\"@C\" stroke=\"none\" transform=\"rotate(144 24 24)\"/><path d=\"M24 23C15 17 17 6 22 5L24 9L26 5C31 6 33 17 24 23Z\" fill=\"@C\" stroke=\"none\" transform=\"rotate(216 24 24)\"/><path d=\"M24 23C15 17 17 6 22 5L24 9L26 5C31 6 33 17 24 23Z\" fill=\"@C\" stroke=\"none\" transform=\"rotate(288 24 24)\"/><circle cx=\"24\" cy=\"24\" r=\"3\" fill=\"@C\" stroke=\"none\"/>", 0], "grave": ["<path d=\"M13 41V18a11 11 0 0 1 22 0V41M7 41H41M24 15V29M18 20H30\"/><path d=\"M39 6q6 8 0 11q-6-3 0-11z\" fill=\"@C\" stroke=\"none\"/>", 0], "ruins": ["<path d=\"M4 42H44M8 42V14L13 18L17 9L20 17V42M27 42V24L31 27L35 20L40 25V42M12 24h4M12 32h4M31 33h5\"/><path d=\"M22 42l3-6 3 6z\" fill=\"@C\" stroke=\"none\"/>", 0], "sky": ["<path d=\"M9 24H39L32 33L28 31L24 43L20 33L15 34Z\" fill=\"@C\" stroke=\"none\"/><path d=\"M19 24V14M14 15q5-11 11 0M29 24v-5h7v5\"/><path d=\"M31 8h9a4 4 0 0 0-7-3\"/>", 0], "steel": ["<circle cx=\"24\" cy=\"24\" r=\"6\"/><circle cx=\"24\" cy=\"24\" r=\"13\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(0 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(45 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(90 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(135 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(180 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(225 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(270 24 24)\"/><path d=\"M21 11V5h6v6\" transform=\"rotate(315 24 24)\"/>", 0], "lava": ["<path d=\"M15 29V9L20 14L24 3L28 14L33 9V29Z\" fill=\"@C\" stroke=\"none\"/><path d=\"M8 21H14V29H34V21H40V36H8Z\" fill=\"@C\" stroke=\"none\"/><path d=\"M13 36V43M35 36V43\"/><path d=\"M24 16q6 7 0 11q-6-4 0-11z\" fill=\"#0b0e22\" stroke=\"none\"/>", 1], "abyss": ["<path d=\"M24 24c3 0 3 5-1 5c-6 0-8-9-1-12c10-4 17 7 10 15c-9 10-27 4-25-10c2-16 25-21 34-6\"/><circle cx=\"24\" cy=\"23\" r=\"2.5\" fill=\"@C\" stroke=\"none\"/>", 0], "storm": ["<path d=\"M13 23a8 8 0 0 1 2-15a11 11 0 0 1 20 3a6 6 0 0 1-1 12M5 41q5-5 10 0M33 41q5-5 10 0\"/><path d=\"M27 16L17 31h7l-4 13 13-19h-7l5-9z\" fill=\"@C\" stroke=\"none\"/>", 0]};
+function thBadge(k, col) {
+  const e = TH_ART[k]; if (!e || !/^#[0-9a-f]{6}$/i.test(col)) return '';
+  const tube = '#' + [1, 3, 5].map(i => { const x = parseInt(col.slice(i, i + 2), 16); return Math.round(x + (255 - x) * .72).toString(16).padStart(2, '0'); }).join(''), u = 'thb-' + k;
+  const art = (c, s) => `<g transform="translate(${(50 - 24 * s).toFixed(1)} ${(50 - 24 * s).toFixed(1)}) scale(${s})" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${e[0].replaceAll('@C', c)}</g>`;
+  const mid = `<g filter="url(#${u}f)">${art(col, e[1] ? .78 : .95)}</g>` + (e[1] ? '' : `<g opacity=".3">${art('#fff', .65)}</g>`);
+  return TH_FRAME.replaceAll('@C', col).replaceAll('@T', tube).replaceAll('@U', u).replace('@A', () => mid);
+}
 function startAdvIntro() {
   const a = st.adv, boss = a.kind === 'boss', look = boss ? BOSS_LOOK[a.boss] || ['heavy', '#ffd36b'] : null, tht = FMAP.ADV_TH[a.th] || null, col = boss ? look[1] : tht ? tht.neon : '#7df3ff';
   let v = $('advgo'); if (!v) { v = document.createElement('div'); v.id = 'advgo'; document.body.appendChild(v); }
   introT.forEach(clearTimeout); introT = []; $('intro').hidden = true;
   const foes = st.players.map((q, i) => (q.on && i !== me ? q : null)).filter(Boolean), mine = st.players[me] || {};
   const nodes = [1, 2, 3, 4, 5].map(n => { const k = n === 5 ? 'boss' : n === a.rws ? 'reward' : 'mob'; return `<b class="${k}${n < a.s ? ' done' : n === a.s ? ' now' : ''}" style="--k:${n - 1}"></b>`; }).join('');
-  const fu = mine.fuse && mine.fuse.length ? harmInfo([mine.tank, ...mine.fuse]).name : null;
+  const fu = (myTrait(mine) || {}).name || null;
   const foeHtml = boss ? `<div class="ag-boss">${tankSvg(150, 0, col, look[0])}<div><div class="ag-bn">${esc(a.boss)}</div><div class="ag-bp">${(BOSS_PATS[a.boss] || []).map(x => `<span>${esc(x)}</span>`).join('')}</div>${BOSS_AB[a.boss] ? `<div class="ag-ab"><b>✨ ${esc(BOSS_AB[a.boss][0])}</b><span>${esc(BOSS_AB[a.boss][1])}</span></div>` : ''}${BOSS_SIGD[a.boss] ? `<div class="ag-ab sg"><b>💥 ${esc(BOSS_SIGD[a.boss][0])}</b><span>${esc(BOSS_SIGD[a.boss][1])}</span></div>` : ''}<div class="ag-sh">🛡️ 보호막 · 한 발에 체력의 18%가 넘는 피해는 크게 줄어요</div></div></div>`
     : `<div class="ag-foes">${foes.map(q => `<div class="ag-f">${tankSvg(86, 0, '#ff6a7a', q.tank || 'basic')}<small>${esc(TN[q.tank] || q.tank || '')}</small></div>`).join('')}</div><div class="ag-fc">적 ${foes.length}대 · 모두 쓰러뜨리면 클리어</div>`;
   v.className = boss ? 'boss' : ''; v.style.setProperty('--gc', col);
   const tk = a.th || 'meadow', TXT = AG_TXT[tk] || AG_TXT.meadow, bgu = agBgUrl(tk), fx = (tht && tht.fx) || 'firefly';
   v.innerHTML = `<div class="ag-scene" style="${bgu ? `background-image:url(${bgu})` : ''}"></div><div class="ag-fx fx-${fx}">${agFx(fx)}</div><div class="ag-bg"></div><div class="ag-grid"></div><div class="ag-load"><span class="lt">${TXT[1][0]}</span><div class="lb"><i></i></div></div><div class="ag-in">
     <div class="ag-ch">CHAPTER ${a.c}${a.loop ? ` <em>· ${a.loop + 1}회차</em>` : ''}</div>
-    ${agCrest(boss, a.c, a.s)}
-    ${tht ? `<div class="ag-th"><i></i><span>${tht.icon} ${esc(tht.name)}</span><i></i></div><div class="ag-tag">${esc(TXT[0])}</div>` : ''}
+    <div class="ag-t">${boss ? '<i>👑</i> BOSS' : 'STAGE'} <b>${a.c}-${a.s}</b></div>
+    ${tht ? `<div class="ag-badge">${thBadge(tk, tht.neon)}</div><div class="ag-th"><i></i><span>${esc(tht.name)}</span><i></i></div><div class="ag-tag">${esc(TXT[0])}</div>` : ''}
     <div class="ag-prog"><div class="pl"><i style="--p:${((a.s - 1) / 4 * 100).toFixed(1)}%"></i></div>${nodes}</div>
     ${foeHtml}
     <div class="ag-me">❤️ ${Math.round(mine.hp || 0)} <span>·</span> 🎒 증강 ${(mine.aug || []).length}${fu ? ` <span>·</span> 🧬 ${esc(fu)}` : ''}</div>

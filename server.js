@@ -30,13 +30,13 @@ app.use((req, res, next) => {
   next();
 });
 // 밖으로 내보내는 파일은 화면이 실제로 쓰는 것만 (서버 코드 · 계정 저장 파일 · package.json 등은 절대 내보내지 않아요)
-const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js', '/relicicons.js': 'relicicons.js', '/augicons.js': 'augicons.js', '/ebicons.js': 'ebicons.js', '/emojibadge.js': 'emojibadge.js', '/game.js': 'game.js', '/style.css': 'style.css',
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/maps.js': 'maps.js', '/augments.js': 'augments.js', '/fusionskins.js': 'fusionskins.js', '/relicicons.js': 'relicicons.js', '/augicons.js': 'augicons.js', '/ebicons.js': 'ebicons.js', '/emojibadge.js': 'emojibadge.js', '/game.js': 'game.js', '/style.css': 'style.css',
   '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/icon-maskable-512.png': 'icon-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };   // 앱으로 설치(전체화면)에 필요한 파일들
-const PUBLIC_TYPES = { '/style.css': 'text/css; charset=utf-8', '/game.js': 'application/javascript; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8', '/sw.js': 'application/javascript; charset=utf-8' };
+const PUBLIC_TYPES = { '/fusionskins.js': 'application/javascript; charset=utf-8', '/style.css': 'text/css; charset=utf-8', '/game.js': 'application/javascript; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8', '/sw.js': 'application/javascript; charset=utf-8' };
 // 글자 파일(화면 · 스크립트 · 스타일)은 시작할 때 한 번 압축해 두고(brotli / gzip), 브라우저가 지원하면 그걸 보내요: 약 1MB 가 200KB 안쪽으로 줄어서 처음 열 때와 모바일에서 훨씬 빨라요.
 // 'no-cache' + ETag: 열 때마다 "바뀌었나요?"만 물어보고, 그대로면 304(본문 없음)로 끝나요. 새로 배포하면 바로 새 버전이 돌아서 서버와 안 맞는 옛 화면이 남지 않아요.
 const zlib = require('zlib'), fsx = require('fs'), cryptoX = require('crypto'), MIN = require('./minify'), MINIFY = process.env.MINIFY !== '0';   // MINIFY=0 이면 원본 그대로 보내요 (디버깅용)
-const TEXT_FILES = new Set(['index.html', 'game.js', 'style.css', 'maps.js', 'augments.js', 'relicicons.js', 'augicons.js', 'ebicons.js', 'emojibadge.js', 'manifest.webmanifest']);
+const TEXT_FILES = new Set(['index.html', 'game.js', 'style.css', 'maps.js', 'augments.js', 'fusionskins.js', 'relicicons.js', 'augicons.js', 'ebicons.js', 'emojibadge.js', 'manifest.webmanifest']);
 const packed = new Map();
 function packFile(f) {
   let p = packed.get(f); const st = fsx.statSync(path.join(__dirname, f));
@@ -553,6 +553,7 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   }
   if (P1 && P1.boss && d > 0) d = gateDmg(P1, d);   // 🔥 각성 전 보스는 체력 50% 에서 딱 멈춰요
   if (foe && d > 0 && !g._sim) {
+    if (g.adv && !g._noCharge) { const n = Math.min(d, Math.max(0, P1.hp)); if (!P0.boss) ultCharge(P0, n * ULT_DEALT); if (!P1.boss) ultCharge(P1, n * ULT_TAKEN); }   // ⚡ 필살기 게이지: 맞혀도 · 맞아도
     if (P1.gsh > 0) { const a2 = Math.min(P1.gsh, d); P1.gsh -= a2; d -= a2; AF && AF.push({ i: to, txt: `🔰 -${a2} 흡수`, c: '#7fd8ff' }); }   // 🔰 에너지 보호막이 먼저 막아요
     const hit = Math.min(d, Math.max(0, P1.hp));
     if (b.thornsR && hit > 0 && P0.hp > 1) { const t2 = Math.min(P0.hp - 1, Math.max(1, Math.round(hit * b.thornsR))); P0.hp -= t2; AF && AF.push({ i: from, txt: `🦔 반사 -${t2}`, c: '#ff9f6b' }); }   // 🦔 가시 장갑 (반사로는 쓰러지지 않아요)
@@ -697,7 +698,7 @@ function snapshot(r) {
     team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), cos: cosState(g), tor: tornadoList(g), wx: wxState(g), pz: poisonList(g), vine: g.vine || [], pois: g.poisFx || null, ports: g.portals && g.portals.length ? g.portals : null, dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ fuse: p.fuse && p.fuse.length ? p.fuse : null, boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -1431,6 +1432,7 @@ function burnTick(r, g) {
 // 쏜 사람의 화면에서 포탄이 끝나면 'landed'를 보내고, 안 오면 예상 시간 뒤에 서버가 넘겨요.
 function endBusy(g) { g.busy = false; g.orderBusy = false; clearTimeout(g.busyTimer); }
 function resolveShot(r, g) {
+  if (g.ultRain && r.game === g && ultRain(r, g)) return;   // ⚡ 필살기 2막
   if (r.game !== g || !g.busy || g.phase === 'augment' || g.phase === 'swap') return;
   endBusy(g); g.shotSeq = (g.shotSeq | 0) + 1;
   reflowPools(g);   // 🌊 포탄 구덩이가 생겼으면 고인 물을 다시 담아요
@@ -2306,7 +2308,7 @@ const HARM_RES = [   // [두 탱크, 이름, 효과]
   [['grinder', 'bumper'], '톱날 폭풍', { zone: 1.4 }], [['laser', 'pierce'], '관통 광선', { mul: 1.2 }], [['electro', 'laser'], '전자기 광선', { zone: 1.3 }],
 ];
 const harmRes = ks => HARM_RES.filter(([pr]) => pr.every(k => ks.includes(k)));
-const FUSE_OK = new Set([...FZ_POOL, 'basic']), ADV_FUSE_MAX = 2;   // 🧬 어드벤처 탱크 융합: 융합할 수 있는 탱크 · 최대 2대까지 더 붙여요 (3중 융합)
+const FUSE_OK = new Set([...FZ_POOL, 'basic']);   // 🧬 보스 특성 융합이 포탄에 적용되는 탱크
 const FZ_FLY = ['laser', 'bumper', 'splitter', 'burster', 'cluster', 'pierce', 'homing', 'sniper'];   // 앞일수록 궤도를 맡아요
 const FZ_PATH = ['pierce', 'homing', 'sniper'];   // 집속탄과 합치면 이 궤도로 여러 발이 나가요
 const FZ_GRAV2 = .5, FZ_ZONE2 = .5;   // 여러 발 융합의 두 번째 블랙홀부터는 피해 절반
@@ -2507,8 +2509,8 @@ function fireFuseRun(r, shooter, angle, power) {
 }
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
   if (r.game.mode === 'glitch' && r.game.fz && r.game.fz.pick && !r.game.fz.used && r.game.fz.by === shooter) return fireFuse(r, shooter, angle, power);   // ⚠ 시스템:오류: 융합탄
-  { const g = r.game, P = g.players[shooter];   // 🧬 어드벤처 탱크 융합: 내 탱크 + 융합한 탱크의 특성이 한 발에 함께
-    const extra = [...(P.fuse || []), ...((P.mods && P.mods.relic) || [])];   // 🧬 융합한 탱크 + 👑 보스 유물의 탄 특성
+  { const g = r.game, P = g.players[shooter];   // 🧬 보스 특성 융합: 내 탱크 + 융합한 보스 특성이 한 발에 함께
+    const extra = (P.mods && P.mods.relic) || [];   // 🧬 융합한 보스 특성
     if (g.mode !== 'glitch' && extra.length && FUSE_OK.has(P.tank)) { const base = P.tank === 'splitter' && (P.elem | 0) % 2 ? 'burster' : P.tank; g.fz = { pick: [base, ...[...new Set(extra)].filter(k => k !== base)].slice(0, 4), by: shooter, used: false, harm: true, carrier: base === 'homing' || (P.boss && base !== 'sniper') ? base : null }; try { const out = fireFuse(r, shooter, angle, power); out.tf = true; return out; } finally { g.fz = null; } } }   // 🧬 유도탄 탱크는 융합해도 유도탄이 궤도를 맡아서 유도탄 증강(듀얼·사냥꾼·절대 추적·피해)이 그대로 적용돼요
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
   if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
@@ -2818,7 +2820,34 @@ function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은
   if (e >= 0) out.elem = e;
   out.sup = true; return out;
 }
-function doFire(r, i, angle, power, useSup, auto) {
+// ⚡ 필살기: 게이지가 가득 차면 그 한 발이 떨어진 곳에 융합한 특성이 5번 쏟아져요
+const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45;
+const ultKind = p => (p.mods && p.mods.relic && p.mods.relic[0]) || null;
+function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n); }
+function ultRain(r, g) {
+  const { i, pt, angle } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;
+  if (!tr || p.hp <= 0 || g.winner !== -1) return false;
+  toRoom(r, snapshot(r));   // 첫 발의 결과를 먼저 보여줘요
+  const kind = tr === 'laser' ? 'sniper' : tr, shells = []; let grav = null, zone = null;
+  g.bossAcc = {}; g._noCharge = true;
+  try {
+    [0, -70, 70, -140, 140].forEach((off, n) => {
+      const x = Math.max(2, Math.min(W - 3, pt + off * K)), y = g.terrain[Math.floor(x)], len = 40 + n * 10;
+      const s = { path: Array.from({ length: len + 1 }, (_, k) => [x - (1 - k / len) * 60 * K, -80 + (y + 80) * (k / len)]), impact: [x, y] };
+      const d = Math.round(len * 1000 / 60 / FMAP.SHOT_SPEED) + 300;
+      if (kind === 'gravity' && !grav) grav = gravityWell(g, i, s.impact);
+      else if (kind === 'electro' && !zone) zone = zoneRun(g, i, s.impact, 0, kind);
+      else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, ULT_MUL);
+      shells.push(s);
+    });
+  } finally { g._noCharge = false; }
+  if (g.fires.length) startBurn(r);
+  const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / FMAP.SHOT_SPEED + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
+  if (!checkEnd(r, ms - 2000)) g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
+  toRoom(r, { type: 'shot', by: i, angle, kind, shells, grav, zone, icpt: [], el: null, beam: 1, ult: true });
+  return true;
+}
+function doFire(r, i, angle, power, useSup, auto, useUlt) {
   const g = r.game;
   if (!g || g.phase === 'order' || g.winner !== -1 || g.busy || g.turn !== i || g.players[i].hp <= 0) return false;
   if (!auto) g.players[i].afk = 0;   // ⏱ 직접 쏘면 자리 비움 기록이 지워져요
@@ -2840,7 +2869,11 @@ function doFire(r, i, angle, power, useSup, auto) {
   if (SG) {   // 💥 보스 고유 필살기: 포탄 대신 전장 자체를 공격해요
     const msg = castUlt(r, g, i); BP.boss.sig = null; if (g.afx.length) msg.afx = g.afx; g.afx = null; toRoom(r, msg); return true;
   }
-  const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); if (msg && g.afx && g.afx.length) msg.afx = g.afx; g.afx = null;
+  const ult = !!useUlt && !!g.adv && (g.players[i].ult || 0) >= 100 && !!ultKind(g.players[i]);
+  if (ult) { g.players[i].ult = 0; g._noCharge = true; }
+  const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); g._noCharge = false;
+  if (ult && msg && msg.shells && msg.shells.length) { const s = msg.shells.find(x => x.impact) || msg.shells[0]; g.ultRain = { i, angle: ang, pt: (s.impact || s.path[s.path.length - 1])[0] }; msg.ult = true; }
+  if (msg && g.afx && g.afx.length) msg.afx = g.afx; g.afx = null;
   toRoom(r, msg);
   return true;
 }
@@ -2957,7 +2990,7 @@ function advSetup(r, g) {
   if (sp.kind === 'boss' && bots.length) {
     const i = bots[0], q = g.players[i], B = BOSSES[advBossIdx(r.wave, sp.c)];
     q.fragile = true; q.boss = { name: B.name, icon: B.icon, col: B.col, pats: B.pats, k: 0, c: sp.c, ab: B.ab, tn: 0 };
-    const ca = (r.wave.carry && r.wave.carry.aug) || [], pw = 1 + .04 * ca.length + .12 * ca.filter(id => FAUG.byId[id] && FAUG.byId[id].relic).length + .12 * ((r.wave.carry && r.wave.carry.fuse) || []).length;   // 내가 강해진 만큼 보스도 단단해져요
+    const ca = (r.wave.carry && r.wave.carry.aug) || [], pw = 1 + .04 * ca.length + .12 * ca.filter(id => FAUG.byId[id] && FAUG.byId[id].relic).length;   // 내가 강해진 만큼 보스도 단단해져요
     q.baseHp = q.hp = q.maxHp = q.lastHp = Math.round(ADV_BOSS_HP(sp.c) * pw * (1 + .5 * sp.loop)); q.mods = FAUG.calc([]); bossMods(q);
     q.name = `${B.icon} ${B.name}`; if (r.slots[i]) r.slots[i].name = q.name;
     q.tank = B.pats[0][0];
@@ -3045,10 +3078,10 @@ function bossTurn(g) {   // 보스 차례가 시작되면 한 번: 이번 공격
   const key = (g.turnSeq | 0) + ':' + g.turn; if (g.bossKey === key) return; g.bossKey = key;
   q.boss.st = (q.boss.st | 0) + 1; const SG = BOSS_SIG[q.boss.ab];
   const every = q.boss.sigEvery || 3;
-  if (SG && (q.boss.strike || (g.omen && g.omen.by === g.turn))) { q.boss.wait = 0; q.boss.strike = false; q.boss.sig = q.boss.ab; q.tank = SG[0]; q.fuse = []; const low = g.omen ? g.omen.low : !q.boss.ph2, U = (low ? BOSS_SKILL : BOSS_ULT)[q.boss.ab]; g.bossPat = { i: g.turn, kind: SG[0], name: `💥 ${U[0]}`, boss: q.boss.name, icon: U[1], sig: !low }; return; }
+  if (SG && (q.boss.strike || (g.omen && g.omen.by === g.turn))) { q.boss.wait = 0; q.boss.strike = false; q.boss.sig = q.boss.ab; q.tank = SG[0]; const low = g.omen ? g.omen.low : !q.boss.ph2, U = (low ? BOSS_SKILL : BOSS_ULT)[q.boss.ab]; g.bossPat = { i: g.turn, kind: SG[0], name: `💥 ${U[0]}`, boss: q.boss.name, icon: U[1], sig: !low }; return; }
   q.boss.wait = (q.boss.wait | 0) + 1;
   if (SG && q.boss.wait >= every - 1) { g.omen = ultOmen(g, g.turn); g.players.forEach(p => { if (!p.boss) { p.frz = 0; p.bind = 0; } }); }   // 다음 보스 차례의 필살기를 예고 · 피할 수 있게 이동 제한 해제
-  q.boss.sig = null; q.fuse = [];
+  q.boss.sig = null;
   const [kind, name] = q.boss.pats[q.boss.k++ % q.boss.pats.length]; q.tank = kind;
   g.bossPat = { i: g.turn, kind, name, boss: q.boss.name, icon: q.boss.icon };
 }
@@ -3171,10 +3204,10 @@ function advReward(r, g) {   // 보상 스테이지: 카드 3장 (증강 1장은
   const sl = r.slots[hi]; if (sl && sl.ws) send(sl.ws, { type: 'advReward', cards: cards.map(({ t, id, icon, name, desc, lv, rarity }) => ({ t, id, icon, name, desc, lv, rarity })), c: sp.c, s: sp.s });
   clearTimeout(W.rwTimer); W.rwTimer = setTimeout(() => advPick(r, hi, 0), 60000);   // 1분 안에 안 고르면 첫 카드
 }
-function advPick(r, i, k) {
+function advPick(r, i, k, sub) {
   const W = r.wave; if (!W || !W.reward || W.reward.hi !== i) return;
   const { cards, g } = W.reward, c = cards[Math.max(0, Math.min(cards.length - 1, k))], C = W.carry; W.reward = null; clearTimeout(W.rwTimer);
-  if (c.t === 'aug') C.aug.push(c.id);
+  if (c.t === 'aug') { const vs = FAUG.SUBS[c.id]; C.aug.push(vs ? (vs.includes(sub) ? sub : vs[Math.floor(Math.random() * vs.length)]) : c.id); }   // 🔮 원소 각인: 고른 원소 (안 골랐으면 무작위)
   else if (c.t === 'heal') C.frac = Math.min(1, C.frac + .6);
   else if (c.t === 'maxhp') { C.advHp = (C.advHp || 0) + 30; C.frac = Math.min(1, C.frac + .15); }
   else if (c.t === 'dmg') C.advDmg = (C.advDmg || 1) * 1.12;
@@ -3183,35 +3216,37 @@ function advPick(r, i, k) {
   setTimeout(() => waveNext(r, g), 900);
 }
 const ADV_SWAP_N = 3, ADV_BOSS_DIE_MS = 3000;   // 👑 보스 전용 최후 연출 시간만큼 더 기다려요   // 🔁 보스 처치 후 탱크 교체: 후보 3대 + 그대로
-function advTank(r, g) {
+function advTank(r, g) {   // 👑 보스 처치 뒤: ① 🧬 보스 특성 융합 → ② 짝수 챕터면 🔁 탱크 교체
   if (rooms.get(r.code) !== r || r.game !== g || !r.wave) return;
   const W = r.wave, hi = g.players.findIndex((p, i) => p.on && !isBot(r, i)), p = g.players[hi]; if (!p) return;
-  const pool = KINDS.filter(k => k !== p.tank).sort(() => Math.random() - .5).slice(0, ADV_SWAP_N);
+  const sp = advSpec(r, W.n), sl = r.slots[hi], trait = W.traitOffer; W.traitOffer = null;
+  if (!trait && sp.c % 2 === 1) return advGo(r, g, 900);   // 고를 것이 없으면 바로 다음으로
+  const pool = trait ? [] : KINDS.filter(k => k !== p.tank).sort(() => Math.random() - .5).slice(0, ADV_SWAP_N);
   const lost = W.carry.aug.filter(id => { const a = FAUG.byId[id]; return a && a.tank && a.tank !== 'all'; }).length;
-  const fu = p.fuse || [], canFuse = FUSE_OK.has(p.tank) && fu.length < ADV_FUSE_MAX, c0 = advSpec(r, W.n).c;
-  const fuseTurn = c0 % 2 === 1, turnKind = fuseTurn && canFuse ? 'fuse' : 'swap';   // 🧬 홀수 챕터 보스 뒤 = 융합 턴 · 짝수 = 교체 턴 (융합할 수 없으면 교체 턴으로)
-  const BB = BOSS_BY[advSpec(r, W.n).boss], okF = k => FUSE_OK.has(k) && k !== p.tank && !fu.includes(k) && k !== 'burster';
-  const bpn = {}; if (BB) { BB.pats.forEach(([k, n]) => { if (!bpn[k]) bpn[k] = n; }); }   // 🧬 융합 후보 = 방금 쓰러뜨린 보스가 쏜 탄 (패턴 + 필살탄)
-  let fpool = turnKind === 'fuse' ? Object.keys(bpn).filter(okF).slice(0, 4) : [];
-  if (turnKind === 'fuse' && !fpool.length) fpool = [...FUSE_OK].filter(okF).sort(() => Math.random() - .5).slice(0, ADV_SWAP_N);   // 보스 탄을 모두 이미 갖고 있으면 무작위로
-  if (turnKind === 'fuse') pool.length = 0;
-  W.swap = { hi, g, pool, fpool };
-  const sp = advSpec(r, W.n), sl = r.slots[hi];
-  if (sl && sl.ws) send(sl.ws, { type: 'advTank', turn: turnKind, fell: fuseTurn && !canFuse ? (fu.length >= ADV_FUSE_MAX ? 'max' : 'no') : null, cur: p.tank, pool, fpool, fuse: fu, fuseWhy: canFuse ? null : fu.length >= ADV_FUSE_MAX ? 'max' : 'no', lost, c: sp.c, fboss: BB ? { name: BB.name, icon: BB.icon, col: BB.col, pn: bpn } : null });
+  const BB = BOSS_BY[sp.boss];
+  W.swap = { hi, g, pool, trait };
+  if (sl && sl.ws) send(sl.ws, { type: 'advTank', turn: trait ? 'fuse' : 'swap', cur: p.tank, pool, trait, curTrait: advTrait(W.carry.aug), lost, c: sp.c, fboss: BB ? { name: BB.name, icon: BB.icon, col: BB.col } : null });
   clearTimeout(W.swTimer); W.swTimer = setTimeout(() => advSwap(r, hi, null), 45000);   // 45초 안에 안 고르면 그대로
 }
-function advSwap(r, i, k, fz) {
+const advTrait = aug => aug.find(id => FAUG.byId[id] && FAUG.byId[id].relic) || null;   // 지금 융합한 보스 특성 (한 개만)
+function advGo(r, g, ms) {
+  const nx = advSpec(r, r.wave.n + 1);
+  setTimeout(() => (nx.kind === 'reward' ? advReward(r, g) : waveNext(r, g)), ms);
+}
+function advSwap(r, i, k) {
   const W = r.wave; if (!W || !W.swap || W.swap.hi !== i) return;
-  const { g, pool, fpool } = W.swap; W.swap = null; clearTimeout(W.swTimer);
+  const { g, pool, trait } = W.swap; W.swap = null; clearTimeout(W.swTimer);
   const sl = r.slots[i], C = W.carry;
-  if (fz && k && fpool.includes(k)) {   // 🧬 융합: 탱크는 그대로 · 증강도 그대로 · 쏠 때마다 융합한 탱크의 특성이 함께
-    C.fuse = [...(C.fuse || []), k];
-    if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k, fz: true });
-    const nx = advSpec(r, W.n + 1);
-    return setTimeout(() => (nx.kind === 'reward' ? advReward(r, g) : waveNext(r, g)), FUSE_ANI_MS);   // 🧬 융합 연출(약 3.3초)이 끝난 뒤 다음으로
+  if (trait) {   // 🧬 특성 융합: 새 특성이 기존 특성을 대체해요
+    const took = k === trait;
+    if (took) C.aug = C.aug.filter(id => !(FAUG.byId[id] && FAUG.byId[id].relic)).concat(trait);
+    if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k: took ? k : null, fz: took });
+    const ms = took ? FUSE_ANI_MS : 900;   // 융합 연출이 끝난 뒤 다음으로
+    if (advSpec(r, W.n).c % 2 === 0) return setTimeout(() => advTank(r, g), ms);
+    return advGo(r, g, ms);
   }
   if (k && pool.includes(k) && sl) {
-    sl.tank = k; C.fuse = [];   // 탱크를 바꾸면 융합은 풀려요
+    sl.tank = k;
     const keep = [], conv = [];   // 전용 증강은 같은 등급의 공통 증강으로 바뀌어요 (단계는 그대로 이어가요)
     C.aug.forEach(id => { const a = FAUG.byId[id]; if (a && a.tank && a.tank !== k) conv.push(a); else keep.push(id); });
     conv.forEach(a => {
@@ -3221,17 +3256,16 @@ function advSwap(r, i, k, fz) {
     C.aug = keep;
   }
   if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k: k && pool.includes(k) ? k : null });
-  const nx = advSpec(r, W.n + 1);
-  if (nx.kind === 'reward') setTimeout(() => advReward(r, g), 900); else setTimeout(() => waveNext(r, g), 900);
+  advGo(r, g, 900);
 }
 function waveReset(r) {   // 한 번의 도전이 끝났어요: 대기실로 돌아가면 1웨이브부터 다시 해요
   const W = r.wave, hi = r.slots.findIndex(s => s && !s.bot);
   if (hi >= 0 && W.orig) r.slots[hi].tank = W.orig;   // 랜덤으로 골랐던 탱크는 다시 '랜덤'으로
-  W.n = 1; W.carry = null; W.relicSealed = []; W.relicOffer = null; W.orig = null; W.first = null; W.rw = {}; W.ths = null; W.bo = null; W.reward = null; W.swap = null; clearTimeout(W.rwTimer); clearTimeout(W.swTimer); waveBots(r);
+  W.n = 1; W.carry = null; W.traitOffer = null; W.orig = null; W.first = null; W.rw = {}; W.ths = null; W.bo = null; W.reward = null; W.swap = null; clearTimeout(W.rwTimer); clearTimeout(W.swTimer); waveBots(r);
 }
 function waveCarry(q, c) {   // 지난 웨이브의 증강 · 체력을 이어받아요
   q.aug = c.aug.slice(); q.mods = FAUG.calc(q.aug);
-  q.fuse = (c.fuse || []).slice(); q.advHp = c.advHp || 0; q.advDmg = c.advDmg || 1; q.mods.dmg *= q.advDmg;   // 🗺️ 어드벤처 보상: 최대 체력 · 피해 보너스
+  q.ult = c.ult || 0; q.advHp = c.advHp || 0; q.advDmg = c.advDmg || 1; q.mods.dmg *= q.advDmg;   // 🗺️ 어드벤처 보상: 최대 체력 · 피해 보너스
   q.maxHp = 100 + q.mods.hp + q.advHp;
   q.hp = Math.max(1, Math.min(q.maxHp, Math.ceil(q.maxHp * Math.min(1, c.frac + (c.noHeal ? 0 : WAVE_HEAL)))));
   q.lastHp = q.hp; q.lostFrac = c.lost || 0; q.augTaken = c.taken || 0;
@@ -3244,21 +3278,17 @@ function waveClear(r, g, animMs) {   // AI 를 모두 쓰러뜨렸어요 → 잠
   W.best = Math.max(W.best, W.n);
   const p = g.players[hi];
   { const d = p.lastHp - p.hp; if (d > 0) p.lostFrac += d / p.maxHp; p.lastHp = p.hp; }   // 마지막 한 방까지 깎인 양을 세고
-  W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp, lost: p.lostFrac, taken: p.augTaken, advHp: p.advHp || 0, advDmg: p.advDmg || 1, fuse: (p.fuse || []).slice() };   // 피해 보상 증강 계산도 다음 웨이브로 이어가요
+  W.carry = { aug: p.aug.slice(), frac: p.hp / p.maxHp, lost: p.lostFrac, taken: p.augTaken, advHp: p.advHp || 0, advDmg: p.advDmg || 1, ult: p.ult || 0 };   // 피해 보상 증강 계산도 다음 웨이브로 이어가요
   if (r.slots[hi]) r.slots[hi].tank = p.tank;   // 랜덤 탱크도 이번 웨이브에 나온 탱크를 계속 써요
-  if (W.adv && advSpec(r, W.n).kind === 'boss') { const nx = advSpec(r, W.n + 1), sp0 = advSpec(r, W.n), B = BOSS_BY[sp0.boss], rel = B && B.relic && !W.carry.aug.includes(B.relic) && !(W.relicSealed || []).includes(B.relic) ? B.relic : null, cur = W.carry.aug.find(id => FAUG.byId[id] && FAUG.byId[id].relic) || null; W.relicOffer = null; if (rel && !cur) W.carry.aug.push(rel); else if (rel) W.relicOffer = { cur, next: rel }; g.wv.adv = { ...sp0, next: nx.kind, swap: true, relic: rel, relicCur: rel && cur ? cur : null };   // 👑 유물은 한 개만 장착 · 이미 있으면 바꿀지 물어봐요   // 👑 보스 유물 획득
+  if (W.adv && advSpec(r, W.n).kind === 'boss') { const nx = advSpec(r, W.n + 1), sp0 = advSpec(r, W.n), B = BOSS_BY[sp0.boss]; W.traitOffer = B && B.relic && advTrait(W.carry.aug) !== B.relic ? B.relic : null; g.wv.adv = { ...sp0, next: nx.kind, swap: true, trait: !!W.traitOffer };   // 🧬 보스 특성 융합 기회
  setTimeout(() => advTank(r, g), WAVE_SHOW_MS + animMs + ADV_BOSS_DIE_MS); return true; }   // 🔁 보스를 잡으면 탱크를 바꿀 수 있어요
   if (W.adv) { const nx = advSpec(r, W.n + 1); g.wv.adv = { ...advSpec(r, W.n), next: nx.kind }; if (nx.kind === 'reward') { setTimeout(() => advReward(r, g), WAVE_SHOW_MS + animMs); return true; } }   // 🗺️ 다음이 보상 스테이지면 전투 대신 보상 고르기
   setTimeout(() => waveNext(r, g), WAVE_SHOW_MS + animMs);
   return true;
 }
-function relicPick(r, take) {   // 👑 새 유물로 바꾸면 기존 유물은 봉인돼서 이번 모험에서 쓸 수 없어요
-  const W = r.wave, o = W && W.relicOffer; if (!o || !W.carry) return; W.relicOffer = null;
-  if (take === true) { W.carry.aug = W.carry.aug.filter(id => id !== o.cur); W.carry.aug.push(o.next); (W.relicSealed = W.relicSealed || []).push(o.cur); }
-}
 function waveNext(r, g) {
   if (rooms.get(r.code) !== r || r.game !== g || !r.wave || !humans(r)) return;
-  r.wave.n++; r.wave.relicOffer = null; waveBots(r);
+  r.wave.n++; waveBots(r);
   newGame(r); toRoom(r, snapshot(r)); pushList();
 }
 
@@ -3515,7 +3545,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'start' && !r.game && !r.tour && !r.sq && !(r.bo && r.bo.wait) && ws.slot === host(r) && count(r) >= 2) {
       if (!r.solo && !r.ranked && r.slots.some((s, i) => s && !s.bot && i !== host(r) && !s.ready)) return send(ws, { type: 'error', msg: '모든 참가자가 준비 완료를 눌러야 시작할 수 있어요' });
       r.slots.forEach(s => { if (s) s.ready = false; });   // 다음 판은 다시 준비해요
-      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.relicSealed = []; r.wave.relicOffer = null; r.wave.first = null; r.wave.rw = {}; r.wave.ths = null; r.wave.bo = null; r.wave.reward = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
+      if (r.wave) { r.wave.n = 1; r.wave.carry = null; r.wave.traitOffer = null; r.wave.first = null; r.wave.rw = {}; r.wave.ths = null; r.wave.bo = null; r.wave.reward = null; r.wave.orig = r.slots[host(r)].tank; waveBots(r); }   // 웨이브 서바이벌: 1웨이브부터 새로 시작
       if (teamRoom(r)) {
         const t0 = r.slots.filter(s => s && s.team === 0).length, t1 = r.slots.filter(s => s && s.team === 1).length;
         if (!t0 || !t1) return send(ws, { type: 'error', msg: '팀전은 양 팀에 최소 1명씩 필요해요' });
@@ -3557,14 +3587,12 @@ wss.on('connection', (ws, req) => {
       const g = r.game, p = g && g.players[ws.slot];
       if (p && (p.tank === 'element' || p.tank === 'splitter') && p.hp > 0) { const n = p.tank === 'splitter' ? 2 : 4; p.elem = ((m.e | 0) % n + n) % n; toRoom(r, { type: 'elem', i: ws.slot, e: p.elem }); }   // 분열탄도 같은 메시지로 모드(0 분열 · 1 파열)를 바꿔요
     } else if (r && m.type === 'fire') {
-      doFire(r, ws.slot, m.angle, m.power, !!m.sup);
-    } else if (r && m.type === 'advSwap') { advSwap(r, ws.slot, typeof m.k === 'string' ? m.k : null, !!m.fz);
+      doFire(r, ws.slot, m.angle, m.power, !!m.sup, false, !!m.ult);
+    } else if (r && m.type === 'advSwap') { advSwap(r, ws.slot, typeof m.k === 'string' ? m.k : null);
     } else if (r && m.type === 'advPick') {   // 🗺️ 어드벤처: 보상 카드 선택
-      advPick(r, ws.slot, m.k | 0);
+      advPick(r, ws.slot, m.k | 0, m.sub);
     } else if (r && m.type === 'fuse') {   // ⚠ 시스템:오류: 융합할 두 장
       fuseMsg(r, ws.slot, m.pick);
-    } else if (r && m.type === 'relicpick') {
-      relicPick(r, m.take === true);
     } else if (r && m.type === 'ap') {
       apAct(r, ws.slot, m.act);
     }

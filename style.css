@@ -2649,7 +2649,7 @@ body:has(#bossbar:not([hidden])) #info{top:calc(env(safe-area-inset-top,0px) + 9
 #advtk>.art{position:relative;padding-left:14px;font:900 clamp(18px,4vh,28px)/1.1 'Noto Sans KR',sans-serif!important;letter-spacing:.06em;color:#f2f5ff!important;text-shadow:0 0 18px rgba(94,234,212,.35)!important;display:flex;flex-direction:column;gap:3px;align-self:center}
 #advtk>.art::before{content:'';position:absolute;left:0;top:8%;bottom:8%;width:3px;border-radius:3px;background:#5eead4;box-shadow:0 0 8px #5eead4}
 #advtk>.art::after{content:'TANK SELECT';order:-1;font:700 clamp(8px,1.4vh,10px) 'Chakra Petch',sans-serif;letter-spacing:.5em;color:#6fa8a0;text-shadow:none}
-#advtk.fz>.art{text-shadow:0 0 18px rgba(244,114,182,.4)!important}#advtk.fz>.art::before{background:#f472b6;box-shadow:0 0 8px #f472b6}#advtk.fz>.art::after{content:'TANK FUSION';color:#c48aa8}
+#advtk.fz>.art{text-shadow:0 0 18px rgba(244,114,182,.4)!important}#advtk.fz>.art::before{background:#f472b6;box-shadow:0 0 8px #f472b6}#advtk.fz>.art::after{content:'TRAIT FUSION';color:#c48aa8}
 #advtk>.ars{max-width:min(900px,94vw);text-align:center;font-size:clamp(11px,2vh,13.5px)!important;color:#b9c3e3!important;line-height:1.5}
 #advtk .arcs{width:min(1100px,96vw)!important}
 #advtk .tkr.ncs{width:100%}
@@ -3205,3 +3205,76 @@ svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;
 #advgo.boss .cr-txt small{color:#fff}
 @media (max-height:520px){#advgo .ag-crest{width:clamp(190px,56vh,290px)}}
 #advgo.boss .ag-crest{margin-top:clamp(8px,3.4vh,26px)}
+
+/* 🏔️ 스테이지 로딩: 테마 뱃지 */
+#advgo .ag-badge{width:clamp(72px,14vh,116px);aspect-ratio:1;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+#advgo .ag-badge svg{display:block;width:100%;height:100%}
+#advgo.boss .ag-badge{width:clamp(56px,10vh,84px)}
+@media (max-height:520px){#advgo .ag-badge,#advgo.boss .ag-badge{width:52px}}
+
+/* 🏅 보스 특성 배지 */
+.tb{position:relative;display:block;width:46px;height:46px;flex:none}
+.tb>svg,.tb .hx{width:100%;height:100%}
+.tb em{position:absolute;inset:22%;display:grid;place-items:center}.tb em svg{width:100%;height:100%}
+#fusechip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:0!important;background:none;border:0;box-shadow:none;color:#fff;text-shadow:0 1px 4px #000}
+#fusechip[hidden]{display:none}
+/* ⚡ 필살기 게이지: 육각 배지 둘레의 칸 고리 */
+#ultbtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%);z-index:12;width:88px;height:88px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#15122a 62%,rgba(10,8,20,.6));color:#fff}
+#ultbtn[hidden]{display:none}
+#ultbtn .ug-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--uc) calc(var(--v)*1%),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 81%),repeating-conic-gradient(#000 0 15deg,transparent 0 18deg);-webkit-mask-composite:source-in;mask:radial-gradient(closest-side,transparent 80%,#000 81%),repeating-conic-gradient(#000 0 15deg,transparent 0 18deg);mask-composite:intersect}
+#ultbtn .tb{width:56px;height:56px;opacity:.55;filter:saturate(.5)}
+#ultbtn b{position:absolute;bottom:-3px;padding:1px 8px;border-radius:99px;background:#0a0814;border:1px solid var(--uc);font:800 11px 'Noto Sans KR',sans-serif;white-space:nowrap}
+#ultbtn.full{cursor:pointer;animation:ultp .9s ease-in-out infinite alternate}
+#ultbtn.full .tb{opacity:1;filter:drop-shadow(0 0 8px var(--uc))}
+#ultbtn.arm{animation:none;box-shadow:0 0 0 3px var(--uc),0 0 34px var(--uc)}#ultbtn.arm b{background:var(--uc);color:#0a0814}
+@keyframes ultp{from{box-shadow:0 0 6px var(--uc)}to{box-shadow:0 0 28px var(--uc)}}
+/* 장전: 조이스틱 · 발사 버튼이 속성 색으로 빛나요 */
+body.ultarm .pad,body.ultarm #fire{filter:drop-shadow(0 0 6px var(--uc)) drop-shadow(0 0 18px var(--uc));animation:ultj .7s ease-in-out infinite alternate}
+@keyframes ultj{to{filter:drop-shadow(0 0 10px var(--uc)) drop-shadow(0 0 30px var(--uc))}}
+body.ultarm .pad .glass{border-color:var(--uc)!important;box-shadow:inset 0 0 26px var(--uc),0 0 14px var(--uc)!important}
+#fusechip{display:none !important}   /* 화면 중앙 상단 융합 특성 뱃지 숨김 */
+
+/* ===== 🧬 융합 연출: 21버전 연출 그대로 · 오른쪽 받침대에는 보스 특성 뱃지 ===== */
+#fuseani .fa-t.r .fa-ped{border-color:color-mix(in srgb,var(--cb) 55%,transparent);background:radial-gradient(ellipse,color-mix(in srgb,var(--cb) 22%,transparent),transparent 70%);box-shadow:0 0 14px color-mix(in srgb,var(--cb) 40%,transparent)}
+#fuseani .fa-t.r .fa-cap small{color:var(--cb)}
+#fuseani .fa-holo.fb-hb{display:flex;align-items:center;justify-content:center;width:210px;height:120px;max-width:100%}
+#fuseani .fb-bdg{position:relative;width:104px;height:104px;animation:fbbob 2.6s ease-in-out infinite alternate}
+@keyframes fbbob{to{translate:0 -7px}}
+#fuseani .fb-bdg .tb{position:relative;display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 0 12px var(--cb)) drop-shadow(0 0 28px color-mix(in srgb,var(--cb) 50%,transparent));transition:filter .4s}
+#fuseani.flow .fb-bdg .tb,#fuseani.charge .fb-bdg .tb{filter:drop-shadow(0 0 16px var(--cb)) drop-shadow(0 0 40px var(--cb))}
+#fuseani .fb-halo{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--cb) 38%,transparent),transparent 62%);mix-blend-mode:screen;animation:faglow 1.6s ease-in-out infinite alternate}
+#fuseani.charge .fb-halo{animation-duration:.4s}
+#fuseani .fb-ring{position:absolute;inset:-16%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--cb) 70%,#fff);animation:ncrot 9s linear infinite}
+#fuseani .fa-res{align-items:center;justify-content:center}
+#fuseani .fa-res svg.ri{width:44px;height:44px}
+
+/* 📊 증강 팝업: 내 능력치 · 👾 버그 효과 (시스템:오류에서도 수치를 볼 수 있어요) */
+#augp .sts,#augp .gbugs{margin:0 0 8px;padding:7px 10px;border-radius:12px;background:#0b1130;border:1px solid #2a3556}
+#augp .sts h6,#augp .gbugs h6{margin:0 0 5px;font-size:12px;color:#cfd9ff;letter-spacing:.04em}
+#augp .sts h6 small{font-weight:500;color:#8e9bc4;font-size:10px;margin-left:4px}
+#augp .stg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#b9c3e6}
+#augp .stg em{font-style:normal;margin-right:3px}
+#augp .stg b,#augp .gbugs b.n{color:#fff}
+#augp .gbugs{border-color:#ff3b5c88;background:linear-gradient(160deg,#2a0a18,#0b1130)}
+#augp .gbugs h6{color:#ff7a95}
+#augp .gbugs span{display:block;font-size:11px;line-height:1.4;color:#ffb8c6}
+#augp .gbugs span::before{content:"👾 ";}
+
+/* 🏅 증강 팝업: 어드벤처 보스 특성 뱃지 */
+#augp .trt{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:9px 12px;border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--tc,#ffd36b) 16%,#0b1130),#0a0e24);border:1.5px solid color-mix(in srgb,var(--tc,#ffd36b) 65%,#1a2140);box-shadow:0 0 12px color-mix(in srgb,var(--tc,#ffd36b) 35%,transparent)}
+#augp .trt .tb{width:54px;height:54px;filter:drop-shadow(0 0 7px var(--tc,#ffd36b))}
+#augp .trt h6{margin:0 0 2px;font-size:11px;color:var(--tc,#ffd36b);letter-spacing:.04em}
+#augp .trt b{display:block;font-size:15px}
+#augp .trt span{display:block;font-size:11.5px;line-height:1.4;color:#b9c3e6;margin-top:2px}
+#augp .trt small{display:block;margin-top:3px;font-size:11px;color:#8e9bc4}
+
+/* 🏅 증강 팝업 배치: 왼쪽 위 구석 뱃지 칸 · 탱크는 오른쪽 */
+#augp .me{flex-direction:row-reverse;justify-content:space-between;text-align:left}
+#augp .me>div{flex:1;min-width:0}
+#augp .bslot{position:absolute;left:10px;top:8px;display:flex;flex-direction:column;align-items:center;gap:1px;width:56px;z-index:1}
+#augp .bslot .tb{width:44px;height:44px;filter:drop-shadow(0 0 6px var(--tc))}
+#augp .bslot i{width:42px;height:42px;display:grid;place-items:center;font-style:normal;font-size:18px;border-radius:12px;border:1.5px dashed #3a4770;color:#4a5888;filter:grayscale(1);opacity:.7}
+#augp .bslot small{max-width:60px;font-size:9.5px;line-height:1.1;text-align:center;color:#7f8db8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#augp .bslot.on small{color:var(--tc);font-weight:800}
+#augp .tp:has(.bslot) h4{margin-left:64px;margin-right:40px}
+#augp .tp:has(.bslot) .sub{margin-left:64px;margin-right:40px}

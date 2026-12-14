@@ -134,7 +134,7 @@
       <div id="psolo" class="mpan" hidden>
         <div class="hd"><span class="bar" style="background:#ffd23f;align-self:center"></span><span class="sec">솔로 모드</span><span class="hsub">혼자서 도전해요 · 난이도와 AI 수는 진행에 맞춰 자동으로 정해져요</span></div>
         <div class="smodes2" role="radiogroup" aria-label="솔로 모드">
-          <button id="sadv" class="smode2" role="radio" style="--c:#ffd23f"><em class="chk">✔</em><i>🗺️</i><b>어드벤처</b><p>챕터마다 스테이지 5개, 마지막은 거대 보스! 몹을 쓰러뜨리고 보상을 모아 끝없는 챕터에 도전해요.</p><ul><li>👑 5스테이지는 거대 보스</li><li>🧬 증강 · 체력을 이어가요</li><li>🎁 보스를 잡으면 유물 획득</li><li>♾️ 끝없는 챕터</li></ul></button>
+          <button id="sadv" class="smode2" role="radio" style="--c:#ffd23f"><em class="chk">✔</em><i>🗺️</i><b>어드벤처</b><p>챕터마다 스테이지 5개, 마지막은 거대 보스! 몹을 쓰러뜨리고 보상을 모아 끝없는 챕터에 도전해요.</p><ul><li>👑 5스테이지는 거대 보스</li><li>🧬 증강 · 체력을 이어가요</li><li>🧬 보스를 잡으면 특성 융합</li><li>♾️ 끝없는 챕터</li></ul></button>
           <button id="swave" class="smode2" role="radio" style="--c:#5dffb0"><em class="chk">✔</em><i>🌊</i><b>웨이브 서바이벌</b><p>AI를 모두 쓰러뜨리면 다음 웨이브! 점점 늘고 강해지는 AI를 내 탱크가 파괴될 때까지 버텨요.</p><ul><li>📈 AI가 점점 늘고 강해져요</li><li>🧬 웨이브마다 증강 이어받기</li><li>🏁 몇 웨이브까지 버티나 도전</li><li>💥 파괴되면 끝</li></ul></button>
         </div>
       </div>
@@ -268,6 +268,7 @@
   <div id="rd"></div>
   <div id="am" class="pad" data-l="조준"><div class="glass"></div><b id="amdeg">45°</b><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
   <div id="appip" hidden></div><button id="apfix" class="apbtn" hidden title="행동력 2 · 체력 +10 · 차례당 1번"><span>🔧</span><b>수리</b><i>2</i></button><button id="apend" class="apbtn" hidden title="남은 행동력을 아끼고 차례를 넘겨요"><span>⏭</span><b>넘기기</b></button>
+  <button id="ultbtn" hidden></button>
   <button id="fire"><svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><b>발사</b></button>
   <button id="elem" hidden title="원소 바꾸기 (E)"><span class="ei">🔥</span><b>불</b><span class="ed"><i></i><i></i><i></i><i></i></span></button>
   <button id="sup" hidden title="보급탄 사용 / 해제 (Q)"><span class="si">📦</span><b>보급탄</b><small id="supn"></small></button>
@@ -282,7 +283,6 @@
   <div id="augp" hidden></div>
   <div id="fusechip" hidden></div>
   <div id="bossbar" hidden><div class="bt"><span class="bn"></span><span class="bp"></span></div><div class="brow"><span class="be"></span><div class="bb"><s></s><i></i><u></u><span class="bh"></span></div></div></div>
-  <div id="rlswap" hidden><div class="art">👑 유물 교체</div><div class="ars"></div><div class="arcs"></div></div>
   <div id="advtk" hidden><div class="art">🔁 탱크 교체</div><div class="ars"></div><div class="arcs"></div></div>
   <div id="advrw" hidden><div class="art"></div><div class="ars">카드 하나를 골라 가져가요</div><div class="arcs"></div></div>
   <div id="fzbox" hidden><div class="fzhead"><b class="fzt" data-t="⚠ 탄 융합">⚠ 탄 융합</b><small><span id="fzsub">카드 2장을 골라 한 발로 합쳐요</span> · <kbd>1</kbd>~<kbd>5</kbd> 선택 · <kbd>Enter</kbd> 융합</small></div><div id="fzc"></div><div id="fzlab"><div class="fzslot" id="fzsA"><small>🛰 궤도</small><span class="si">?</span><b>날아가는 방식</b></div><div class="fzop">+</div><div class="fzslot" id="fzsB"><small>💥 효과</small><span class="si">?</span><b>터질 때 효과</b></div><div class="fzop" id="fzopC" hidden>+</div><div class="fzslot" id="fzsC" hidden><small>💥 효과 2</small><span class="si">?</span><b>효과 하나 더</b></div><div class="fzop">=</div><div class="fzres" id="fzres"><div class="rn">두 장을 고르면<br>결과가 보여요</div></div></div><div class="fzf"><button id="fzlater">👁 맵 보기</button><button id="fzgo" disabled>⚡ 융합</button></div></div>
@@ -323,6 +323,7 @@
 
 <script src="maps.js"></script>
 <script src="augments.js"></script>
+<script src="fusionskins.js"></script>
 <script src="relicicons.js"></script>
 <script src="augicons.js"></script>
 <script src="ebicons.js"></script>
