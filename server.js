@@ -2950,46 +2950,46 @@ function advSetup(r, g) {
   }
 }
 const BOSS_ULT = {   // 💥 보스 고유 필살기: [이름, 아이콘, 연출, 반경, 추가 지점, 피해, 지형, 환경]
-  grove: ['세계수의 각성', '🌳', 'root', 130, 2, .22, 70, ''],
-  sand: ['대사구의 삼킴', '🏜️', 'sink', 170, 1, .18, -110, 'wind'],
-  serpent: ['지하의 대사(大蛇)', '🐍', 'root', 115, 2, .2, -60, ''],
-  glacier: ['절대영도', '❄️', 'fall', 105, 3, .2, 40, 'ice'],
-  flame: ['화산 분화', '🌋', 'pillar', 125, 2, .22, -50, 'fire'],
-  witch: ['역병의 늪', '🧪', 'sink', 145, 2, .18, -50, 'water'],
-  storm: ['천뢰 낙하', '🌩️', 'bolt', 60, 4, .24, -35, 'dark'],
-  steel: ['거신의 주먹', '👊', 'fall', 200, 0, .34, -100, ''],
-  neon: ['궤도 폭격망', '🛰️', 'beam', 50, 4, .22, -30, ''],
-  abyss: ['특이점 붕괴', '🕳️', 'vortex', 230, 0, .3, -90, 'pull'],
-  kraken: ['심해 해일', '🌊', 'wave', 185, 2, .2, -30, 'water'],
-  reaper: ['월식의 처형', '🌘', 'slash', 155, 1, .28, 0, 'dark'],
-  sakura: ['무명 일섬', '⚔️', 'slash', 75, 3, .24, 0, ''],
-  ghost: ['백귀야행', '👻', 'vortex', 140, 2, .2, 0, 'dark'],
-  spider: ['거미 둥지', '🕸️', 'fall', 95, 3, .18, 25, ''],
-  sky: ['천벌의 기둥', '✨', 'pillar', 90, 2, .26, -60, ''],
+  grove: ['세계수의 각성', '🌳', 'root', 130, 2, 0.28, 70, ''],
+  sand: ['대사구의 삼킴', '🏜️', 'sink', 170, 1, 0.28, -110, 'wind'],
+  serpent: ['지하의 대사(大蛇)', '🐍', 'root', 115, 2, 0.28, -60, ''],
+  glacier: ['절대영도', '❄️', 'fall', 105, 3, 0.28, 40, 'ice'],
+  flame: ['화산 분화', '🌋', 'pillar', 125, 2, 0.28, -50, 'fire'],
+  witch: ['역병의 늪', '🧪', 'sink', 145, 2, 0.28, -50, 'water'],
+  storm: ['천뢰 낙하', '🌩️', 'bolt', 60, 4, 0.28, -35, 'dark'],
+  steel: ['거신의 주먹', '👊', 'fall', 200, 0, 0.34, -100, ''],
+  neon: ['궤도 폭격망', '🛰️', 'beam', 50, 4, 0.28, -30, ''],
+  abyss: ['특이점 붕괴', '🕳️', 'vortex', 230, 0, 0.3, -90, 'pull'],
+  kraken: ['심해 해일', '🌊', 'wave', 185, 2, 0.28, -30, 'water'],
+  reaper: ['월식의 처형', '🌘', 'slash', 155, 1, 0.28, 0, 'dark'],
+  sakura: ['무명 일섬', '⚔️', 'slash', 75, 3, 0.28, 0, ''],
+  ghost: ['백귀야행', '👻', 'vortex', 140, 2, 0.28, 0, 'dark'],
+  spider: ['거미 둥지', '🕸️', 'fall', 95, 3, 0.28, 25, ''],
+  sky: ['천벌의 기둥', '✨', 'pillar', 90, 2, 0.28, -60, ''],
 };
 const BOSS_SKILL = {   // 체력 절반 초과일 때의 능력: [이름, 아이콘, 연출, 반경, 추가 지점, 피해, 지형, 환경]
   grove: ['씨앗 비', '🍃', 'rain', 90, 1, .11, 0, ''],
-  sand: ['모래 파문', '🟡', 'ring', 90, 1, .11, 0, ''],
-  serpent: ['새끼뱀 떼', '🐍', 'crawl', 90, 1, .11, 0, ''],
-  glacier: ['서릿발', '❄️', 'ring', 90, 1, .11, 0, ''],
-  flame: ['불똥비', '🔥', 'rain', 90, 1, .11, 0, ''],
-  witch: ['박쥐 떼', '🦇', 'swarm', 90, 1, .11, 0, ''],
-  storm: ['뇌운 방전', '⚡', 'rain', 90, 1, .11, 0, ''],
-  steel: ['지면 강타', '🪨', 'ring', 90, 1, .11, 0, ''],
-  neon: ['정찰 드론', '🛸', 'swarm', 90, 1, .11, 0, ''],
-  abyss: ['중력 파문', '🟣', 'ring', 90, 1, .11, 0, ''],
-  kraken: ['먹물 비', '💧', 'rain', 90, 1, .11, 0, ''],
-  reaper: ['초승달 떼', '🌙', 'swarm', 90, 1, .11, 0, ''],
-  sakura: ['꽃잎 검풍', '🌸', 'swarm', 90, 1, .11, 0, ''],
-  ghost: ['도깨비불', '👻', 'rise', 90, 1, .11, 0, ''],
-  spider: ['새끼 거미', '🕷️', 'thread', 90, 1, .11, 0, ''],
-  sky: ['빛깃털', '🪶', 'rain', 90, 1, .11, 0, ''],
+  sand: ['모래 파문', '🟡', 'ring', 115, 1, .11, 0, ''],
+  serpent: ['새끼뱀 떼', '🐍', 'crawl', 80, 1, .11, 0, ''],
+  glacier: ['서릿발', '❄️', 'ring', 75, 1, .11, 0, ''],
+  flame: ['불똥비', '🔥', 'rain', 85, 1, .11, 0, ''],
+  witch: ['박쥐 떼', '🦇', 'swarm', 100, 1, .11, 0, ''],
+  storm: ['뇌운 방전', '⚡', 'rain', 55, 1, .11, 0, ''],
+  steel: ['지면 강타', '🪨', 'ring', 140, 1, .11, 0, ''],
+  neon: ['정찰 드론', '🛸', 'swarm', 45, 1, .11, 0, ''],
+  abyss: ['중력 파문', '🟣', 'ring', 160, 1, .11, 0, ''],
+  kraken: ['먹물 비', '💧', 'rain', 125, 1, .11, 0, ''],
+  reaper: ['초승달 떼', '🌙', 'swarm', 105, 1, .11, 0, ''],
+  sakura: ['꽃잎 검풍', '🌸', 'swarm', 60, 1, .11, 0, ''],
+  ghost: ['도깨비불', '👻', 'rise', 95, 1, .11, 0, ''],
+  spider: ['새끼 거미', '🕷️', 'thread', 65, 1, .11, 0, ''],
+  sky: ['빛깃털', '🪶', 'rain', 70, 1, .11, 0, ''],
 };
 function ultOmen(g, bi) {   // 착탄 예고 지점: 적의 현재 위치 + 주변 (한 차례 동안 걸어서 벗어날 수 있는 크기)
-  const q = g.players[bi], low = !q.boss.ph2, U = (low ? BOSS_SKILL : BOSS_ULT)[q.boss.ab], r = Math.min(U[3], Math.round(FUEL * .6)), xs = [];
+  const q = g.players[bi], low = !q.boss.ph2, U = (low ? BOSS_SKILL : BOSS_ULT)[q.boss.ab], r = low ? Math.min(U[3], Math.round(FUEL * .6)) : Math.min(Math.round(Math.max(U[3], 90) * 1.6), Math.round(FUEL * .8)), xs = [];   // 🔥 필살기(2페이즈)는 범위 ×1.6 · 지점 +1 · 간격을 좁혀서 한쪽으로 달아나기 어렵게
   g.players.forEach((p, i) => { if (i !== bi && !p.boss && p.on && p.hp > 0) xs.push(p.x); });
   const base = xs.slice();
-  for (let n = 0; n < U[4] && base.length; n++) { const side = n % 2 ? 1 : -1, step = Math.floor(n / 2) + 1; xs.push(Math.max(60, Math.min(W - 60, Math.round(base[n % base.length] + side * step * r * 3.2)))); }
+  for (let n = 0, cnt = U[4] + (low ? 0 : 1); n < cnt && base.length; n++) { const side = n % 2 ? 1 : -1, step = Math.floor(n / 2) + 1; xs.push(Math.max(60, Math.min(W - 60, Math.round(base[n % base.length] + side * step * r * (low ? 3.2 : 2.2))))); }
   return { by: bi, low, k: q.boss.ab, r, xs, name: U[0], icon: U[1], col: q.col || q.boss.col };
 }
 function castUlt(r, g, bi) {
