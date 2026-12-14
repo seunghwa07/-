@@ -264,7 +264,7 @@ const NAT_WAVE_DMG = 12, NAT_WAVE_PUSH = 260, NAT_WAVE_MAX = 520, NAT_WAVE_T0 = 
 const natScale = (q, d, kind) => { if (!q || !q.mods || !(d > 0)) return d; const f = Math.max(.1, (q.mods.natTaken || 1) * ((q.mods.natKind && q.mods.natKind[kind]) || 1)) * (natMulNow || 1); return gateDmg(q, Math.max(1, Math.round(d * f))); };
 let natMulNow = 1;   // 🗺️ 테마 이벤트일 때만 피해를 조금 낮춰요
 // 🌦️ 어드벤처 날씨 이벤트: 몇 차례 동안 맵 전체에 날씨가 이어져요 (g.wx) · ☠️ 독극물 구름(g.poison) · 🕳️ 우주 블랙홀 (코스믹 모드와 같은 블랙홀)
-const ADV_NEW_EV = ['blizzard', 'heavysnow', 'sandstorm', 'drought', 'poison', 'blackhole', 'rock', 'rain', 'bell', 'gust', 'swap', 'vine'];
+const ADV_NEW_EV = ['blizzard', 'heavysnow', 'sandstorm', 'drought', 'poison', 'blackhole', 'rock', 'rain', 'bell', 'gust', 'swap', 'vine', 'blackout'];
 const WX_TURNS = 4, WX_WIND_MAX = 12;   // 날씨가 이어지는 차례 수 (탱크 차례가 하나 넘어갈 때마다 1) · 바람은 아무리 세져도 이 값까지
 const WX = { blizzard: { wind: 1.6, min: 7, fuel: .5 }, snow: { wind: 1, fuel: .75 }, sand: { wind: 1.4, fuel: .85 }, drought: { wind: 1, fuel: .7 } };   // 블리자드: 바람 ×1.6 (최소 7) · 이동력 -50% · 폭설: 이동력 -25% · 모래폭풍: 바람 ×1.4 · 이동력 -15% (+ 시야 제한) · 가뭄: 이동력 -30% (+ 불길이 오래 타요)
 const wxFuel = g => (g.wx && WX[g.wx.k] ? WX[g.wx.k].fuel : 1), wxFire = g => (g.wx && g.wx.k === 'drought' ? 1.8 : 1);
@@ -504,6 +504,14 @@ function tickRings(g, init) {
   g.rings = g.rings.concat(add);
 }
 const BOSS_CAP = .18, BOSS_OVER = .3, BOSS_OVER2 = .08;   // 상한의 3배를 넘는 피해는 8% 만   // 🛡️ 보스 보호막: 한 발 피해 상한(최대 체력 비율) · 넘친 피해가 들어가는 비율
+// ⚠ 시스템:오류 융합탄: 탄마다 피해 차이가 너무 커서(집속 5 ~ 저격 50) 약한 탄은 끌어올리고 전체적으로 더 세게 해요 (체력 300 기준)
+//   · 기본 ×GL_DMG_MUL · 약한 탄은 기본 피해가 GL_DMG_MIN 정도 되도록 더 올려요 (최대 GL_DMG_CAP 배) · 작은 파편은 ×GL_FRAG_MUL
+const GL_DMG_MUL = 1.6, GL_DMG_MIN = 26, GL_DMG_CAP = 4, GL_FRAG_MUL = 2.2, GL_FRAG = new Set(['cluster', 'bumper1', 'bumper2', 'splitter2', 'burster2', 'efrag']);
+function glFuseMul(kind) {
+  if (GL_FRAG.has(kind)) return GL_FRAG_MUL;
+  const base = (SHELL[kind] || SHELL.basic).dmg || 0;
+  return base > 0 ? Math.min(GL_DMG_CAP, Math.max(GL_DMG_MUL, GL_DMG_MIN / base)) : 1;
+}
 function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 쪽 증강을 반영한 최종 피해
   if (g.mode === 'bomb') {   // 폭탄 돌리기: 피해는 없어요 · 폭탄을 든 사람이 맞히면 그 탱크가 다음 폭탄 주인 후보예요
     if (amt > 0 && g.bomb && from === g.bomb.holder && to !== from && g.players[to] && g.players[to].hp > 0) g.bombHits.add(to);
@@ -527,7 +535,8 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
     if (a.crit) { if (g._sim) tr *= 1 + a.crit * (a.critX - 1); else if (Math.random() < a.crit) { tr *= a.critX; AF && AF.push({ i: to, txt: '💥 치명타!', c: '#ffd34d' }); } }   // 🍀 치명타 (봇 계산은 기대값)
   }
   if (foe && b.dodge && amt > 0) { if (g._sim) tr *= 1 - b.dodge; else if (Math.random() < b.dodge) { AF && AF.push({ i: to, txt: '💨 회피!', c: '#9fe8ff' }); return 0; } }   // 💨 회피 기동
-  let d = Math.round(amt * mul * pf * pd * cd * bs * at * tr * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
+  const gf = g.mode === 'glitch' && g._glFz && foe && amt > 0 ? glFuseMul(kind) : 1;   // ⚠ 시스템:오류 융합탄 피해 보정
+  let d = Math.round(amt * gf * mul * pf * pd * cd * bs * at * tr * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
   if (P1 && P1.boss && P0 && !P0.boss && d > 0) {   // 🛡️ 보스 보호막: 한 발(한 번 쏠 때 맞힌 모든 피해 합계)이 최대 체력의 BOSS_CAP 을 넘으면 넘친 만큼은 BOSS_OVER 만 들어가요 → 한 방에 녹지 않아요
     const cap = P1.maxHp * BOSS_CAP, f = x => (x <= cap ? x : x <= cap * 3 ? cap + (x - cap) * BOSS_OVER : cap * (1 + 2 * BOSS_OVER) + (x - cap * 3) * BOSS_OVER2), acc = g._sim ? 0 : ((g.bossAcc || (g.bossAcc = {}))[to] || 0);
     const nd = Math.round(f(acc + d) - f(acc)); if (!g._sim) g.bossAcc[to] = acc + d; d = Math.max(1, nd);
@@ -2388,6 +2397,10 @@ function fuseMsg(r, i, pick) {   // 사람이 두 장을 골랐어요
   if (fzSet(g, i, pick)) toRoom(r, { type: 'fz', fz: g.fz });
 }
 function fireFuse(r, shooter, angle, power) {
+  const g0 = r.game; g0._glFz = true;
+  try { return fireFuseRun(r, shooter, angle, power); } finally { g0._glFz = false; }
+}
+function fireFuseRun(r, shooter, angle, power) {
   const g = r.game, P = g.players[shooter], f = g.fz, pl = fzPlan(f.pick, f.carrier), { car, pays, pay, path } = pl, fm = fzFm(g, shooter, pl), home = fm.home, has = k => pays.includes(k);   // 유도탄이 섞이면 어떤 궤도든 적을 쫓아가요
   f.used = true; P.fzFly = null;
   const harm = !!f.harm, res = harm ? harmRes(f.pick) : [], rb = k => res.reduce((v, x) => (x[2][k] ? (k === 'drain' ? v + x[2][k] : v * x[2][k]) : v), k === 'drain' ? 0 : 1);

@@ -1246,6 +1246,28 @@ function crateGot(m) {   // 상자를 먹은 순간: 팡! + 안에서 나온 것
   try { if (m.t === 'heal') SFX.heal(q.x); else SFX.card(3); } catch (e) {}
   if (m.i === me && m.t === 'ammo') { supArmed = false; setTimeout(openSupp, 350); }   // 얻자마자 팝업: 바로 쓸지 나중에 쓸지 골라요
 }
+function drawCrateBody(g, u, pul, now) {   // 📦 보급 상자: 각진 금속 틀 · 가운데 마름모(?) · 네온 에너지 (가운데가 0,0 · 반쪽 크기 u)
+  const C = '#27e0ff';
+  const path = P => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * u, y * u)); g.closePath(); };
+  const lin = cs => { const L = g.createLinearGradient(-u, -u, u, u); cs.forEach((c, i) => L.addColorStop(i / (cs.length - 1), c)); return L; };
+  const neon = (w, col) => { g.shadowColor = col; g.shadowBlur = u * .5 * pul; g.strokeStyle = col; g.lineWidth = u * w; g.stroke(); g.shadowBlur = 0; g.strokeStyle = '#eafdff'; g.lineWidth = u * w * .35; g.stroke(); };
+  const dia = r => path([[0, -r], [r, 0], [0, r], [-r, 0]]);
+  g.save(); g.lineJoin = 'miter';
+  path([[-.55, -1], [.55, -1], [1, -.55], [1, .55], [.55, 1], [-.55, 1], [-1, .55], [-1, -.55]]); g.fillStyle = 'rgba(10,15,34,.94)'; g.fill();   // 속판
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y]) => {   // 네 조각으로 나뉜 날 모양 장갑 · 틈으로 에너지가 새요
+    path([[x * .14, y * 1.02], [x * .66, y * 1.02], [x * 1.24, y * 1.24], [x * 1.02, y * .66], [x * 1.02, y * .14], [x * .82, y * .28], [x * .82, y * .56], [x * .56, y * .82], [x * .28, y * .82]]);
+    g.fillStyle = lin(['#f1f5ff', '#66728f', '#cfd8ee', '#252d47', '#8f9ab8']); g.shadowColor = C; g.shadowBlur = u * .4 * pul; g.fill(); g.shadowBlur = 0; g.strokeStyle = C; g.lineWidth = u * .028; g.stroke();
+    g.beginPath(); g.moveTo(x * u * .66, y * u * .66); g.lineTo(x * u * .36, y * u * .36); neon(.04, C);
+  });
+  [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x * u * .78, y * u * .78); g.lineTo(x * u * 1.02, y * u * 1.02); neon(.08, C); });   // 틈새 빛
+  const eg = g.createRadialGradient(0, 0, 0, 0, 0, u * .75); eg.addColorStop(0, `rgba(90,235,255,${.75 * pul})`); eg.addColorStop(1, 'rgba(40,120,255,0)'); g.fillStyle = eg; dia(.75); g.fill();
+  dia(.6); g.fillStyle = lin(['#1d3a66', '#081026']); g.fill(); neon(.085, C);
+  dia(.44); g.strokeStyle = 'rgba(150,240,255,.55)'; g.lineWidth = u * .025; g.stroke();
+  g.shadowColor = C; g.shadowBlur = u * .5; g.fillStyle = '#ffffff'; g.font = `900 ${u * .58}px "Chakra Petch",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, u * .04);
+  const step = Math.floor(now / 90); g.strokeStyle = '#a5f6ff'; g.lineWidth = u * .025;   // 틀 밖으로 튀는 전기
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y], k) => { g.beginPath(); g.moveTo(x * u * 1.12, y * u * .8); for (let j = 1; j <= 3; j++) g.lineTo(x * u * (1.12 + .14 * Math.abs(Math.sin(step * 3.7 + k * 2 + j * 4.1))), y * u * (.8 - j * .2)); g.stroke(); });
+  g.restore();
+}
 function drawCrate(now) {
   if (!st || !st.terrain) return;
   const cur = st.crate || null;
@@ -1275,10 +1297,7 @@ function drawCrate(now) {
     const tilt = t < 1 ? Math.sin(now / 360 + 1) * .12 * (1 - t) : 0;   // 나무 상자 본체
     const sl = Math.atan2(crateY(c.x + u) - crateY(c.x - u), u * 2) * land;   // 지형 경사에 맞춰 기울여 착지
     ctx.save(); ctx.translate(x, y + 2 * land); ctx.rotate(tilt + sl); ctx.translate(0, -u);   // 바닥 접점을 기준으로 회전
-    ctx.fillStyle = '#7a4a1c'; ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.shadowColor = '#ffb81f'; ctx.shadowBlur = 14 * pul;
-    ctx.beginPath(); ctx.roundRect(-u, -u, u * 2, u * 2, 5); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-u, 0); ctx.lineTo(u, 0); ctx.moveTo(0, -u); ctx.lineTo(0, u); ctx.stroke();
-    ctx.fillStyle = '#fff3c4'; ctx.font = `900 ${u * 1.15}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeStyle = 'rgba(60,30,0,.9)'; ctx.lineWidth = 4; ctx.strokeText('?', 0, 1); ctx.fillText('?', 0, 1);
+    drawCrateBody(ctx, u, pul, now);
     ctx.restore(); ctx.restore();
   });
   const fx = FX.crate || []; if (fx.length) {   // 먹었을 때 튀는 반짝이
@@ -9287,17 +9306,25 @@ function drawShadowCloud(f, R, fade, now) {
 }
 let blind = false;   // 내 탱크가 어둠 영역 안에 있어서 시야가 가려진 상태
 const darkSeen = new Map();   // 어둠 영역 id → 처음 보인 시각 (처음 나타날 때만 번져 나가는 연출)
+let rimCv = null, rimKey = null;   // ⚡ 정전 테두리는 지형이 바뀔 때만 한 번 그려 두고 매 프레임 보이는 만큼만 복사해요 (프레임마다 굵은 선 6겹을 다시 그리면 무거워요)
 function drawNeonRim() {   // 어둠 속 시야: 지형 채움·배경은 가려지고 윗선 네온 튜브만 남아요 (buildScene의 윗선과 같은 굵기·색)
   if (!TC || !edgePath) return;
-  const vx0 = VX0 / K - 20, vx1 = VX1 / K + 20, strokeAll = () => edgePath.forEach(e => { if (e.x1 >= vx0 && e.x0 <= vx1) ctx.stroke(e.p); });
-  ctx.save(); ctx.scale(K, K); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.globalCompositeOperation = 'lighter';
-  [[30, .04], [18, .07], [10, .12]].forEach(([w, a]) => { ctx.lineWidth = w; ctx.strokeStyle = TC.glow(a); strokeAll(); });   // 번지는 빛
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.lineWidth = 6; ctx.strokeStyle = TC.glow(.35); strokeAll();
-  ctx.lineWidth = 3; ctx.strokeStyle = TC.rim; strokeAll();
-  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.95)'; strokeAll();
-  ctx.restore();
+  const key = edgePath, sig = sceneCv.width + 'x' + sceneCv.height + '@' + S + '#' + TC.rim;
+  if (!rimCv) rimCv = document.createElement('canvas');
+  if (rimKey !== key || rimCv.dataset.sig !== sig) {
+    rimCv.width = sceneCv.width; rimCv.height = sceneCv.height; rimCv.dataset.sig = sig;
+    const rc = rimCv.getContext('2d'); rc.setTransform(K * S, 0, 0, K * S, 0, 0); rc.lineJoin = 'round'; rc.lineCap = 'round';
+    const all = () => edgePath.forEach(e => rc.stroke(e.p));
+    rc.globalCompositeOperation = 'lighter';
+    [[30, .04], [18, .07], [10, .12]].forEach(([w, a]) => { rc.lineWidth = w; rc.strokeStyle = TC.glow(a); all(); });   // 번지는 빛
+    rc.globalCompositeOperation = 'source-over';
+    rc.lineWidth = 6; rc.strokeStyle = TC.glow(.35); all();
+    rc.lineWidth = 3; rc.strokeStyle = TC.rim; all();
+    rc.lineWidth = 1.2; rc.strokeStyle = 'rgba(255,255,255,.95)'; all();
+    rimKey = key;
+  }
+  const sx0 = Math.max(0, VX0), sx1 = Math.min(W, VX1), sy0 = Math.max(0, VY0), sy1 = Math.min(H, VY1);
+  if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(rimCv, sx0 * S, sy0 * S, (sx1 - sx0) * S, (sy1 - sy0) * S, sx0, sy0, sx1 - sx0, sy1 - sy0);
 }
 function drawDark(rp, alive) {   // 섀도우 어둠 영역: 밖에서 보면 영역이 검게 칠해지고 그 안의 탱크는 테두리만 보여요 · 영역 안에 들어간 탱크의 주인은 시야가 가려져 화면이 까매지고 지형 윗선 네온 테두리와 자기 탱크만 보여요 (관전 중엔 원래대로)
   blind = false;
