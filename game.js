@@ -5929,15 +5929,14 @@ function renderAugPop() {
   const tn = TN[p.tank] || '', extra = p.tank === 'element' ? ` · 지금 원소 ${ELEM[elemOf(me)].e}${ELEM[elemOf(me)].n}` : p.tank === 'splitter' ? ` · 지금 모드 ${SMODE[smodeOf(me)].e}${SMODE[smodeOf(me)].n}` : p.tank === 'rail' ? ` · 충전 ${p.charge | 0}/${RAIL_MAX}` : p.tank === 'escalation' ? ' · 조준 점선은 기본탄 기준' : p.tank === 'phoenix' ? (p.rv ? ' · 🔥 부활했어요 — 화염탄 사용 중' : ' · 🪶 부활 대기 (1회) — 지금은 기본탄') : '';
   const chaos = st.mode === 'chaos' && st.chaosLeft != null ? ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스 증강!' : st.chaosLeft + '턴 뒤 카오스 증강'}` : '';
   const tr = st.adv ? myTrait(p) : null, bsl = !!st.adv;   // 🏅 어드벤처: 내가 융합한 보스 특성(뱃지)
-  const trHtml = tr ? `<div class="trt" style="--tc:${relicAcc(tr)}"><div><h6>🏅 적용 중인 보스 특성</h6><b>${esc(tr.name)}</b><span>${esc(FAUG.describe(tr.id, 1))}</span>${p.ult != null ? `<small>⚡ 필살기 게이지 ${p.ult | 0}%</small>` : ''}</div></div>` : '';
+  const trHtml = !bsl ? '' : `<section class="sec trait${tr ? ' on' : ''}" style="--tc:${tr ? relicAcc(tr) : '#5a6aa0'}"><h6>🏅 특성</h6><div class="pic">${tr ? traitBadge(tr, 'apb') : '<i>🏅</i>'}</div><b>${tr ? esc(tr.name) : '비어 있음'}</b><span>${tr ? esc(FAUG.describe(tr.id, 1)) : '보스를 쓰러뜨리면 특성을 융합해요'}</span>${tr && p.ult != null ? `<small>⚡ 필살기 게이지 ${p.ult | 0}%</small>` : ''}</section>`;
   const mine = augGroups(p.aug).filter(([id]) => !(tr && FAUG.byId[id] && FAUG.byId[id].relic)).map(([id, n]) => augCard(id, n)).join('');
   const others = st.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.on && i !== me).map(({ q, i }) =>
     `<div class="op" style="--pc:${pc(i)}"><span class="dt"></span><b>${esc(q.name)}</b> <small style="color:#8e9bc4">${esc(TN[q.tank] || '')}</small>${augGroups(q.aug).map(([id, n]) => { const a = FAUG.byId[id], R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0]; return `<i style="--rc:${a.curse ? '#ff4d8a' : R.color}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n) + ' · ' + (a.curse ? a.desc : FAUG.describe(id, n, augAmp())))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') || '<small style="color:#5a6aa0">증강 없음</small>'}</div>`).join('');
-  const html = `<div class="tp">${bsl ? `<div class="bslot${tr ? ' on' : ''}" style="--tc:${tr ? relicAcc(tr) : '#5a6aa0'}" title="${tr ? esc(tr.name) : '보스 특성 뱃지 칸'}">${tr ? traitBadge(tr, 'apb') : '<i>🏅</i>'}<small>${tr ? esc(tr.name) : '뱃지'}</small></div>` : ''}<button class="x" aria-label="닫기">✕</button><h4>🎒 내 증강</h4><div class="sub">${esc(tn)}${extra}${chaos}</div>
-    <div class="me"><canvas width="96" height="60" data-k="${p.tank}" data-c="${pc(me)}"></canvas><div><b>${esc(p.name)}</b><small>${esc(tn)} · 증강 ${(p.aug || []).length}개</small></div></div>
-    ${trHtml}
+  const html = `<div class="tp"><button class="x" aria-label="닫기">✕</button><h4>🎒 내 장비</h4>${chaos ? `<div class="sub">${chaos.slice(3)}</div>` : ''}
+    <div class="duo${bsl ? '' : ' solo'}"><section class="sec tank" style="--tc:${pc(me)}"><h6>🚜 탱크</h6><div class="pic"><canvas width="190" height="90" data-k="${p.tank}" data-c="${pc(me)}"></canvas></div><b>${esc(tn)}</b><span>${esc(p.name)}${extra}</span></section>${trHtml}</div>
+    <section class="sec augs"><h6>🧩 증강 <em>${(p.aug || []).filter(id => !(tr && FAUG.byId[id] && FAUG.byId[id].relic)).length}개</em></h6>${mine ? `<div class="grid">${mine}</div>` : '<div class="none">아직 고른 증강이 없어요</div>'}</section>
     ${augStatHtml(p)}
-    ${mine ? `<div class="grid">${mine}</div>` : '<div class="none">아직 고른 증강이 없어요</div>'}
     ${others ? `<h5>다른 플레이어</h5>${others}` : ''}</div>`;
   const sig = html + '|' + p.tank + '|' + pc(me);
   if (sig === augPopSig && box.firstChild) return;   // 🔕 바뀐 게 없으면 그대로 둬요 (상대가 움직일 때마다 깜빡이던 문제)
@@ -5945,7 +5944,7 @@ function renderAugPop() {
   augPopSig = sig;
   box.innerHTML = html;
   const tp = box.querySelector('.tp'); if (tp && sy) tp.scrollTop = sy;
-  const cv = box.querySelector('canvas'); try { tankThumb(cv, p.tank, pc(me), 1.6); } catch (e) {}
+  const cv = box.querySelector('canvas'); try { tankThumb(cv, p.tank, pc(me), 1.8); } catch (e) {}
   box.querySelector('.x').onclick = () => { box.hidden = true; };
   box.onclick = e => { if (e.target === box) box.hidden = true; };
 }
@@ -8282,7 +8281,7 @@ function startAdvIntro() {
   v.innerHTML = `<div class="ag-scene" style="${bgu ? `background-image:url(${bgu})` : ''}"></div><div class="ag-fx fx-${fx}">${agFx(fx)}</div><div class="ag-bg"></div><div class="ag-grid"></div><div class="ag-load"><span class="lt">${TXT[1][0]}</span><div class="lb"><i></i></div></div><div class="ag-in">
     <div class="ag-ch">CHAPTER ${a.c}${a.loop ? ` <em>· ${a.loop + 1}회차</em>` : ''}</div>
     <div class="ag-t">${boss ? '<i>👑</i> BOSS' : 'STAGE'} <b>${a.c}-${a.s}</b></div>
-    ${tht ? `<div class="ag-badge">${thBadge(tk, tht.neon)}</div><div class="ag-th"><i></i><span>${esc(tht.name)}</span><i></i></div><div class="ag-tag">${esc(TXT[0])}</div>` : ''}
+    ${tht ? `<div class="ag-th"><i></i><span>${tht.icon} ${esc(tht.name)}</span><i></i></div><div class="ag-tag">${esc(TXT[0])}</div>` : ''}
     <div class="ag-prog"><div class="pl"><i style="--p:${((a.s - 1) / 4 * 100).toFixed(1)}%"></i></div>${nodes}</div>
     ${foeHtml}
     <div class="ag-me">❤️ ${Math.round(mine.hp || 0)} <span>·</span> 🎒 증강 ${(mine.aug || []).length}${fu ? ` <span>·</span> 🧬 ${esc(fu)}` : ''}</div>
