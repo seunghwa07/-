@@ -1471,7 +1471,7 @@
 .fzcard:hover{transform:translateY(-4px)}
 .fzcard .rk{font:800 clamp(9px,calc(1.8 * var(--vh,1vh)),11px)/1 'Noto Sans KR',sans-serif;padding:3px 8px;border-radius:9px;background:color-mix(in srgb,var(--rc) 25%,transparent);color:#fff}
 .fzcard .ic{display:grid;place-items:center;width:clamp(36px,calc(10 * var(--vh,1vh)),58px);height:clamp(36px,calc(10 * var(--vh,1vh)),58px);border-radius:50%;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 38%,transparent),color-mix(in srgb,var(--rc) 8%,transparent) 70%);box-shadow:0 0 14px color-mix(in srgb,var(--rc) 45%,transparent)}
-.fzcard .ic span{font-size:clamp(20px,calc(5.6 * var(--vh,1vh)),34px);line-height:1}
+.fzcard .ic>span{font-size:clamp(20px,calc(5.6 * var(--vh,1vh)),34px);line-height:1}
 .fzcard .an{font:900 clamp(13px,calc(2.9 * var(--vh,1vh)),19px)/1.2 'Chakra Petch','Noto Sans KR',sans-serif}
 .fzcard ul{list-style:none;margin:0;padding:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,calc(2 * var(--vh,1vh)),12.5px);line-height:1.35;color:#d5dbf2;text-align:left;width:100%}
 .fzcard li b{color:var(--rc);font-weight:900}
@@ -3218,16 +3218,50 @@ svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;
 .tb em{position:absolute;inset:22%;display:grid;place-items:center}.tb em svg{width:100%;height:100%}
 #fusechip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:0!important;background:none;border:0;box-shadow:none;color:#fff;text-shadow:0 1px 4px #000}
 #fusechip[hidden]{display:none}
-/* ⚡ 필살기 게이지: 육각 배지 둘레의 칸 고리 */
-#ultbtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%);z-index:12;width:88px;height:88px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#15122a 62%,rgba(10,8,20,.6));color:#fff}
+/* ⚡ 필살기 버튼: 낮은 입체감의 메탈 네온 (그림은 game.js 의 ultMetal) */
+#ultbtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);z-index:12;width:96px;height:96px;padding:0;border:0;background:none;display:grid;place-items:center;color:#fff;-webkit-tap-highlight-color:transparent}
 #ultbtn[hidden]{display:none}
-#ultbtn .ug-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--uc) calc(var(--v)*1%),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 81%),repeating-conic-gradient(#000 0 15deg,transparent 0 18deg);-webkit-mask-composite:source-in;mask:radial-gradient(closest-side,transparent 80%,#000 81%),repeating-conic-gradient(#000 0 15deg,transparent 0 18deg);mask-composite:intersect}
-#ultbtn .tb{width:56px;height:56px;opacity:.55;filter:saturate(.5)}
-#ultbtn b{position:absolute;bottom:-3px;padding:1px 8px;border-radius:99px;background:#0a0814;border:1px solid var(--uc);font:800 11px 'Noto Sans KR',sans-serif;white-space:nowrap}
+#ultbtn .um{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#ultbtn .um .rim{fill:#59627f;stroke:#97a2c0;stroke-width:1.2}
+#ultbtn .um .face{fill:#0b0e22}
+#ultbtn .um .off{stroke:color-mix(in srgb,var(--uc) 18%,#262d48);stroke-width:2.4}
+#ultbtn .um .n1,#ultbtn .um .n2{stroke:var(--uc);stroke-dasharray:var(--v) 100;stroke-linecap:butt}
+#ultbtn .um .n1{stroke-width:5;stroke-opacity:.28}
+#ultbtn .um .n2{stroke-width:2.4}
+#ultbtn .um .ag{stroke:var(--uc);stroke-width:4;opacity:0}
+#ultbtn .um .a1{stroke:var(--uc);stroke-width:2;opacity:.5}
+#ultbtn .um .a2{stroke:#fff;stroke-width:.6;opacity:0}
 #ultbtn.full{cursor:pointer;animation:ultp .9s ease-in-out infinite alternate}
-#ultbtn.full .tb{opacity:1;filter:drop-shadow(0 0 8px var(--uc))}
-#ultbtn.arm{animation:none;box-shadow:0 0 0 3px var(--uc),0 0 34px var(--uc)}#ultbtn.arm b{background:var(--uc);color:#0a0814}
-@keyframes ultp{from{box-shadow:0 0 6px var(--uc)}to{box-shadow:0 0 28px var(--uc)}}
+#ultbtn.full .um .ag{opacity:.3}
+#ultbtn.full .um .a1{opacity:1}
+#ultbtn.full .um .a2{opacity:.75}
+#ultbtn.full:active{scale:.93}
+#ultbtn.arm{animation:none;filter:drop-shadow(0 0 10px var(--uc))}
+@keyframes ultp{from{filter:drop-shadow(0 0 2px var(--uc))}to{filter:drop-shadow(0 0 9px var(--uc))}}
+@media (prefers-reduced-motion:reduce){#ultbtn{animation:none!important}}
+/* 안쪽 깊이감: 코어 빛 · 네온 속심 · 유리 광택 (테두리는 납작하게) */
+#ultbtn .um .core{opacity:calc(.2 + var(--v)*.008)}
+#ultbtn .um .n1{stroke-width:6;stroke-opacity:.45}
+#ultbtn .um .n3{stroke:color-mix(in srgb,var(--uc) 28%,#fff);stroke-width:.9;stroke-dasharray:var(--v) 100;stroke-linecap:butt}
+#ultbtn .um .a1{stroke-width:2.3}
+#ultbtn .um .a2{stroke-width:.8}
+#ultbtn .um .shine{stroke:#fff;stroke-opacity:.35;stroke-width:2}
+#ultbtn .um .face{filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+#ultbtn .um .rim{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+/* 게이지: 끊김 없는 그라데이션 (어두운 속성 색 → 속성 색 → 흰빛) */
+@property --ua{syntax:'<angle>';inherits:false;initial-value:0deg}
+#ultbtn .um .off{stroke:color-mix(in srgb,var(--uc) 16%,#1b2138);stroke-width:5.6}
+#ultbtn .ug{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 4px var(--uc))}
+#ultbtn .ug i{position:absolute;inset:0;clip-path:polygon(evenodd,50.0% 8.8%,85.68% 29.4%,85.68% 70.6%,50.0% 91.2%,14.32% 70.6%,14.32% 29.4%,50.0% 8.8%,50.0% 15.2%,80.14% 32.6%,80.14% 67.4%,50.0% 84.8%,19.86% 67.4%,19.86% 32.6%,50.0% 15.2%);background:conic-gradient(color-mix(in srgb,var(--uc) 35%,#10132a),var(--uc) calc(var(--v)*.7%),color-mix(in srgb,var(--uc) 20%,#fff) calc(var(--v)*1%),transparent 0)}
+#ultbtn.full .ug i{background:conic-gradient(from var(--ua),var(--uc),color-mix(in srgb,var(--uc) 15%,#fff) 25%,var(--uc) 50%,color-mix(in srgb,var(--uc) 45%,#10132a) 75%,var(--uc));animation:ultflow 2.4s linear infinite}
+@keyframes ultflow{to{--ua:360deg}}
+@media (prefers-reduced-motion:reduce){#ultbtn.full .ug i{animation:none}}
+/* 버튼 아래 글자판 대신: 화면 중앙의 작은 안내 */
+#ultbtn b{display:none}
+#ultmsg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:13;pointer-events:none;white-space:nowrap;opacity:0;color:#fff;font:800 15px 'Noto Sans KR',sans-serif;letter-spacing:.14em;text-shadow:0 1px 3px #000,0 0 8px var(--uc),0 0 16px var(--uc)}
+#ultmsg.on{animation:ultmsg 1.8s ease-out both}
+@keyframes ultmsg{0%{opacity:0;translate:0 8px}12%,70%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -6px}}
+@media (prefers-reduced-motion:reduce){@keyframes ultmsg{0%,100%{opacity:0}10%,80%{opacity:1}}}
 /* 장전: 조이스틱 · 발사 버튼이 속성 색으로 빛나요 */
 body.ultarm .pad,body.ultarm #fire{filter:drop-shadow(0 0 6px var(--uc)) drop-shadow(0 0 18px var(--uc));animation:ultj .7s ease-in-out infinite alternate}
 @keyframes ultj{to{filter:drop-shadow(0 0 10px var(--uc)) drop-shadow(0 0 30px var(--uc))}}

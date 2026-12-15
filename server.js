@@ -2844,7 +2844,7 @@ function ultRain(r, g) {
   if (g.fires.length) startBurn(r);
   const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / FMAP.SHOT_SPEED + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
   if (!checkEnd(r, ms - 2000)) g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
-  toRoom(r, { type: 'shot', by: i, angle, kind, shells, grav, zone, icpt: [], el: null, beam: 1, ult: true });
+  toRoom(r, { type: 'shot', by: i, angle, kind, shells, grav, zone, icpt: [], el: null, beam: 1, ult: true, rain: true });   // rain: 클라이언트 궁극기 2막 연출 신호
   return true;
 }
 function doFire(r, i, angle, power, useSup, auto, useUlt) {
