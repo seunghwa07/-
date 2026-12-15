@@ -1068,7 +1068,7 @@ setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phas
 
 // 조준: 방향 = 각도(0~180°), 당긴 거리 = 파워. 놓아도 값은 유지돼요.
 const modsMemo = new Map();
-const modsOf = p => { const k = (p && p.aug || []).join(','); let m = modsMemo.get(k); if (!m) { m = FAUG.calc(p && p.aug || []); modsMemo.set(k, m); } return m; };   // 가진 증강 효과 (저주 포함)
+const modsOf = p => { const bw = !!(st && st.mode === 'brawl'), k = (bw ? 'B:' : '') + (p && p.aug || []).join(','); let m = modsMemo.get(k); if (!m) { m = FAUG.pure(FAUG.calc(p && p.aug || []), bw); modsMemo.set(k, m); } return m; };   // 가진 증강 효과 (저주 포함)
 const myMods = () => modsOf(st && st.players && me >= 0 ? st.players[me] : null);
 const aimRange = () => st && st.phase !== 'order' && myMods().hiAngle ? [70, 110] : (st && st.players && me >= 0 && st.players[me] && (st.players[me].tank === 'rail' || st.players[me].tank === 'plasma' || st.players[me].tank === 'echo' || st.players[me].tank === 'escalation') && st.phase !== 'order') ? [RAIL_AIM_MIN, 180 - RAIL_AIM_MIN] : [0, 180];   // 레일건은 수평 아래로도 쏠 수 있어요
 makePad($('am'), (dx, dy, Rm, h) => {   // 조준 조이스틱: 각도만 담당
@@ -4042,6 +4042,11 @@ function drawTank(p, i, deg, active) {
       ctx.restore();
     }
   }
+  if (p.st && p.st.length && p.hp > 0 && st && st.mode === 'brawl') {   // 🥊 난전 상태 효과 아이콘 (탱크 머리 위)
+    ctx.save(); ctx.font = `${Math.round(15 * TS)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    p.st.forEach(([k, n], j) => { const D = FAUG.ST_DEF[k]; if (!D) return; const x = p.x + (j - (p.st.length - 1) / 2) * 20 * TS, y = p.y - (62 + Math.sin(now / 260 + j) * 2) * TS; ctx.fillText(D.ic, x, y); });
+    ctx.restore();
+  }
 }
 
 // 대기실 탱크 선택 버튼용 작은 미리보기
@@ -4079,13 +4084,18 @@ function drawTagMini(p, i) {   // 🗺️ 어드벤처의 적·보스: 이름표
   if (f > 0) { rrect(-w / 2, 0, w * f, h, h / 2); ctx.fillStyle = col; ctx.fill(); }
   ctx.restore();
 }
+const TAGW = new Map();   // ⚡ 이름표 글자 너비 캐시 (글자 너비 재기는 느려서, 같은 글자는 한 번만 재요)
+function tagTextW(label) {
+  let w = TAGW.get(label); if (w === undefined) { if (TAGW.size > 300) TAGW.clear(); w = ctx.measureText(label).width; TAGW.set(label, w); }   // 호출하기 전에 ctx.font 가 'bold 12px sans-serif' 여야 해요
+  return w;
+}
 function drawTag(p, i, active) {
   if (st && (st.adv || st.wv) && i !== me && !TM(st)) { drawTagMini(p, i); return; }
   const mxHp = p.maxHp || 100, col = pc(i), hpAbs = Math.max(0, Math.min(mxHp, p.hp)), hp = hpAbs / mxHp * 100, x = 0, y = 0, now = performance.now();
   ctx.save(); ctx.translate(p.x, p.y - (p.boss ? 66 : 36) * TS - 8 * TGS); ctx.scale(TGS, TGS);
   const tt = st.rps && st.rps[i] != null ? tierOfRp(st.rps[i]) : null, tOff = 0;   // 티어는 이름표 왼쪽 끝에 작은 엠블럼으로 붙어요 (따로 줄을 만들지 않아요)
   ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const label = `${TM(st) ? TEAMN[p.team][0] + ' ' : ''}${p.icon || ''} ${i === me ? '나' : p.name}`, w = Math.max(44, ctx.measureText(label).width + 16) + (tt ? 18 : 0), lx = tt ? 9 : 0;
+  const label = `${TM(st) ? TEAMN[p.team][0] + ' ' : ''}${p.icon || ''} ${i === me ? '나' : p.name}`, w = Math.max(44, tagTextW(label) + 16) + (tt ? 18 : 0), lx = tt ? 9 : 0;
   rrect(x - w / 2, y - 17, w, 15, 7.5); ctx.fillStyle = 'rgba(4,6,16,.8)'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(col, .95); ctx.stroke();
   if (st.rps && st.rps[i] != null) {   // 이름 테두리: 바깥에 티어색 한 줄 더 (골드부터 빛나고, APEX 는 무지개가 돌아요)
     const t = tierOfRp(st.rps[i]); ctx.save();
@@ -5786,7 +5796,7 @@ function augExtra() {   // 🎲 다시 뽑기 버튼 · 지금 내 능력치 요
   b.hidden = !(augState && (augState.rr > 0 || augState.rrUsed)) || !!augState.draft; b.disabled = !ok; b.querySelector('b').textContent = augState ? `${augState.rr}회` : '';
   const p = st && st.players && me >= 0 ? st.players[me] : null, box = $('astat');
   if (!p || !p.aug || !p.aug.length) { box.innerHTML = ''; return; }
-  const gl = st && st.mode === 'glitch', m = FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), x = v => '×' + (Math.round(v * 100) / 100), it = [];
+  const gl = st && st.mode === 'glitch', m = FAUG.pure(FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), !!(st && st.mode === 'brawl')), x = v => '×' + (Math.round(v * 100) / 100), it = [];
   it.push(['❤️', '체력', `${Math.round(p.hp)}/${p.maxHp || '?'}`]);
   if (Math.abs(m.dmg - 1) > .005) it.push(['💥', '피해', x(m.dmg)]);
   if (Math.abs(m.taken - 1) > .005) it.push(['🛡️', '받는 피해', x(m.taken)]);
@@ -5937,7 +5947,7 @@ function augCard(id, lv = 1) {
 const GL_STAT_ROWS = [['❤️', '체력', m => (m.hp ? '+' + m.hp : null)], ['💥', '피해', m => (Math.abs(m.dmg - 1) > .005 ? m.dmg : null), 'x'], ['🛡️', '받는 피해', m => (Math.abs(m.taken - 1) > .005 ? m.taken : null), 'x'], ['◎', '폭발 범위', m => (Math.abs(m.rad - 1) > .005 ? m.rad : null), 'x'], ['⛽', '연료', m => (Math.abs(m.fuel - 1) > .005 ? m.fuel : null), 'x'], ['🔧', '턴 회복', m => (m.regen ? '+' + m.regen : null)], ['🎯', '명중 범위', m => (Math.abs(m.hitr - 1) > .005 ? m.hitr : null), 'x'], ['🔁', '추가 반사', m => (m.bounce ? '+' + m.bounce : null)], ['🧨', '탄 수', m => (Math.abs(m.shells - 1) > .005 ? m.shells : null), 'x'], ['🩸', '처치 회복', m => (m.killHeal ? '+' + m.killHeal : null)]];
 function augStatHtml(p) {   // 📊 지금 내 능력치 요약 (⚠ 시스템:오류: 폭주한 수치 + 버그 효과까지 합쳐서)
   if (!p || !p.aug || !p.aug.length) return '';
-  const gl = st && st.mode === 'glitch', m = FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), x = v => '×' + (Math.round(v * 100) / 100), it = [];
+  const gl = st && st.mode === 'glitch', m = FAUG.pure(FAUG.calc(p.aug, gl ? FAUG.GL_AMP : 1, gl && p.gx ? p.gx : []), !!(st && st.mode === 'brawl')), x = v => '×' + (Math.round(v * 100) / 100), it = [];
   GL_STAT_ROWS.forEach(([ic, nm, f, kind]) => { const v = f(m); if (v !== null) it.push(`<span><em>${ic}</em>${nm} <b>${kind === 'x' ? x(v) : v}</b></span>`); });
   const bugs = gl && p.gx && p.gx.length ? `<div class="gbugs"><h6>👾 BUG 효과 ${p.gx.length}개</h6>${p.gx.map(o => `<span>${augHl(FAUG.describeMods(o))}</span>`).join('')}</div>` : '';
   return (it.length ? `<div class="sts"><h6>📊 내 능력치${gl ? ' <small>(폭주 ×' + FAUG.GL_AMP + ' + 버그 합산)</small>' : ''}</h6><div class="stg">${it.join('')}</div></div>` : '') + bugs;
@@ -5949,7 +5959,7 @@ function renderAugPop() {
   const tn = TN[p.tank] || '', extra = p.tank === 'element' ? ` · 지금 원소 ${ELEM[elemOf(me)].e}${ELEM[elemOf(me)].n}` : p.tank === 'splitter' ? ` · 지금 모드 ${SMODE[smodeOf(me)].e}${SMODE[smodeOf(me)].n}` : p.tank === 'rail' ? ` · 충전 ${p.charge | 0}/${RAIL_MAX}` : p.tank === 'escalation' ? ' · 조준 점선은 기본탄 기준' : p.tank === 'phoenix' ? (p.rv ? ' · 🔥 부활했어요 — 화염탄 사용 중' : ' · 🪶 부활 대기 (1회) — 지금은 기본탄') : '';
   const chaos = st.mode === 'chaos' && st.chaosLeft != null ? ` · 🃏 ${st.chaosLeft <= 1 ? '다음 차례에 카오스 증강!' : st.chaosLeft + '턴 뒤 카오스 증강'}` : '';
   const tr = st.adv ? myTrait(p) : null, bsl = !!st.adv;   // 🏅 어드벤처: 내가 융합한 보스 특성(뱃지)
-  const trHtml = !bsl ? '' : `<section class="sec trait${tr ? ' on' : ''}" style="--tc:${tr ? relicAcc(tr) : '#5a6aa0'}"><h6>🏅 특성</h6><div class="pic">${tr ? traitBadge(tr, 'apb') : '<i>🏅</i>'}</div><b>${tr ? esc(tr.name) : '비어 있음'}</b><span>${tr ? esc(FAUG.describe(tr.id, 1)) : '보스를 쓰러뜨리면 특성을 융합해요'}</span>${tr && p.ult != null ? `<small>⚡ 필살기 게이지 ${p.ult | 0}%</small>` : ''}</section>`;
+  const trHtml = !bsl ? '' : `<section class="sec trait${tr ? ' on' : ''}" style="--tc:${tr ? relicAcc(tr) : '#5a6aa0'}"><h6>🏅 특성</h6><div class="pic">${tr ? traitBadge(tr, 'apb') : '<i>🏅</i>'}</div><b>${tr ? esc(tr.name) : '비어 있음'}</b><span>${tr ? esc(st && st.mode === 'brawl' && tr.bd ? tr.bd : FAUG.describe(tr.id, 1)) : '보스를 쓰러뜨리면 특성을 융합해요'}</span>${tr && p.ult != null ? `<small>⚡ 필살기 게이지 ${p.ult | 0}%</small>` : ''}</section>`;
   const mine = augGroups(p.aug).filter(([id]) => !(tr && FAUG.byId[id] && FAUG.byId[id].relic)).map(([id, n]) => augCard(id, n)).join('');
   const others = st.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.on && i !== me).map(({ q, i }) =>
     `<div class="op" style="--pc:${pc(i)}"><span class="dt"></span><b>${esc(q.name)}</b> <small style="color:#8e9bc4">${esc(TN[q.tank] || '')}</small>${augGroups(q.aug).map(([id, n]) => { const a = FAUG.byId[id], R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0]; return `<i style="--rc:${a.curse ? '#ff4d8a' : R.color}" title="${esc(FAUG.nameAt(a, n) + (a.curse ? '' : ' Lv.' + n) + ' · ' + (a.curse ? a.desc : FAUG.describe(id, n, augAmp())))}">${a.icon}${n > 1 ? `<b>${n}</b>` : ''}</i>`; }).join('') || '<small style="color:#5a6aa0">증강 없음</small>'}</div>`).join('');
@@ -6574,8 +6584,13 @@ const TIER_LIST = [
   { key: 'diamond', name: '다이아', col: '#bff6ff' }, { key: 'onyx', name: '오닉스', col: '#c3c8ff' }, { key: 'inferno', name: '인페르노', col: '#ff8a5c' }, { key: 'void', name: '보이드', col: '#d2a6ff' }, { key: 'apex', name: 'APEX', col: '#9ff6ff' },
 ];
 const ROMAN = ['', 'I', 'II', 'III'];
+const TIER_MEMO = new Map();   // ⚡ rp → 티어 정보: 이름표가 매 프레임 부르는데, 부를 때마다 SVG 문자열(chevIcon)을 새로 만들던 걸 한 번만 만들어요
 function tierOfRp(rp) {   // 서버의 tiers.js 와 같은 규칙
   rp = Math.max(0, rp | 0);
+  let t = TIER_MEMO.get(rp); if (t) return t;
+  t = tierOfRp0(rp); if (TIER_MEMO.size > 600) TIER_MEMO.clear(); TIER_MEMO.set(rp, t); return t;
+}
+function tierOfRp0(rp) {
   if (rp >= 2400) return { i: 8, key: 'apex', name: 'APEX', div: 0, label: 'APEX', lh: 'APEX', col: TIER_LIST[8].col, lo: 2400, hi: 2400 };
   const i = Math.floor(rp / 300), div = 1 + Math.floor((rp % 300) / 100), lo = rp - (rp % 100);
   return { i, key: TIER_LIST[i].key, name: TIER_LIST[i].name, div, label: TIER_LIST[i].name + ' ' + ROMAN[div], lh: TIER_LIST[i].name + chevIcon(div, TIER_LIST[i].col), col: TIER_LIST[i].col, lo, hi: lo + 100 };
@@ -6646,9 +6661,14 @@ ${mini ? '' : apex ? `<path d="M18 172 L142 172 L152 186 L142 200 L18 200 L8 186
 }
 const embImgs = {};
 function emblemImg(key, div) {   // 캔버스(이름표)에 그릴 작은 배지 이미지 · 한 번 만들면 다시 써요
-  const k = key + div;
-  if (!embImgs[k]) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emblemSvg(key, div, 64, { mini: true }).replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ')); embImgs[k] = im; }
-  return embImgs[k];
+  // ⚡ SVG 이미지는 drawImage 할 때마다 다시 그려져서 느려요: 불러오면 128px 비트맵으로 한 번 구워 두고 그걸 써요 (굽기 전 · 실패하면 원래 이미지 그대로)
+  const k = key + div; let e = embImgs[k];
+  if (!e) {
+    const im = new Image(); e = embImgs[k] = { im, c: null };
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(im, 0, 0, 128, 128); c.complete = true; c.naturalWidth = 128; e.c = c; } catch (err) {} };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emblemSvg(key, div, 64, { mini: true }).replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" '));
+  }
+  return e.c || e.im;
 }
 function tierChip(rp, small, pl) {   // 대기실 카드 · 설정창에 쓰는 '엠블럼 + 티어 이름' (pl: 배치고사 판수, 5 미만이면 '배치 n/5')
   const t = tierOfRp(rp), plc = pl != null && pl < 5;
@@ -7260,7 +7280,7 @@ function brawlPick(q, x) {   // 🥊 난전: 특성을 아직 안 골랐으면 �
     box.querySelectorAll('.grid button').forEach(o => o.classList.toggle('on', o === b));
     box.style.setProperty('--uc', relicAcc(sel));
     const hero = box.querySelector('.hero');   // 🧬 고른 뱃지가 내 탱크에 스며든 융합 외형을 바로 보여줘요
-    hero.innerHTML = `<div class="pv fx"><i class="halo"></i>${tankSvg(210, 0, tc, k0, '', sel.id)}<span class="bdg">${badge(sel)}</span></div><b>${sel.name}</b><p>${String(sel.desc || '').replace(/^보스의 /, '')}</p>`;
+    hero.innerHTML = `<div class="pv fx"><i class="halo"></i>${tankSvg(210, 0, tc, k0, '', sel.id)}<span class="bdg">${badge(sel)}</span></div><b>${sel.name}</b><p>${String(sel.bd || sel.desc || '').replace(/^보스의 /, '')}</p>`;
     drawTanks(hero);
     box.querySelector('.go').disabled = false; SFX.card && SFX.card(3);
   };
@@ -7289,14 +7309,14 @@ function ultGlow(on, x) { document.body.classList.toggle('ultarm', !!on); if (on
 $('ultbtn').onclick = () => { if ($('ultbtn').classList.contains('full')) { ultArm = !ultArm; $('ultbtn').classList.toggle('arm', ultArm); $('ultbtn').querySelector('b').textContent = ultArm ? '장전 완료' : '필살기'; ultGlow(ultArm, myTrait(st.players[me])); if (ultArm) ultMsg('궁극기 장전', relicAcc(myTrait(st.players[me]))); SFX.card && SFX.card(3); } };
 function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴 배너 · 스테이지 시작 배너
   const bb = $('bossbar'); if (!bb) return;
-  { const fc = $('fusechip'); if (fc) { fc.hidden = true; fc.innerHTML = ''; delete fc.dataset.k; } }   // 화면 중앙 상단의 융합 특성 뱃지는 없앴어요 (필살기 버튼에는 그대로 있어요)
-  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); u.hidden = !(st && (st.adv || st.mode === 'brawl') && x && q.hp > 0 && st.winner === -1); brawlPick(q, x);   // ⚡ 필살기 게이지
+  { const fc = $('fusechip'); if (fc && (!fc.hidden || fc.firstChild || fc.dataset.k !== undefined)) { fc.hidden = true; fc.innerHTML = ''; delete fc.dataset.k; } }   // ⚡ 값이 그대로면 건드리지 않아요: 속성을 매 프레임 써 주면 브라우저가 매 프레임 스타일을 다시 계산해서 캔버스가 느려져요   // 화면 중앙 상단의 융합 특성 뱃지는 없앴어요 (필살기 버튼에는 그대로 있어요)
+  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); { const hv = !(st && (st.adv || st.mode === 'brawl') && x && q.hp > 0 && st.winner === -1); if (u.hidden !== hv) u.hidden = hv; } brawlPick(q, x);   // ⚡ 필살기 게이지
     if (!u.hidden) { const v = q.ult | 0, full = v >= 100; if (!full) ultArm = false; if (full && !u.classList.contains('full')) ultMsg('궁극기 준비 완료', relicAcc(x)); u.classList.toggle('full', full); u.classList.toggle('arm', ultArm); u.style.setProperty('--v', v); u.style.setProperty('--uc', relicAcc(x));
       if (u.dataset.k !== x.id) { u.dataset.k = x.id; u.innerHTML = `${ultMetal(x.id)}<b></b>`; }
       u.querySelector('b').textContent = ultArm ? '장전 완료' : full ? '필살기' : v + '%'; }
     ultGlow(!u.hidden && ultArm, x); }
   const bi = st && st.players ? st.players.findIndex(q => q && q.on && q.boss && q.hp > 0) : -1;
-  bb.hidden = !(st && st.adv && bi >= 0 && st.winner === -1);
+  { const hv = !(st && st.adv && bi >= 0 && st.winner === -1); if (bb.hidden !== hv) bb.hidden = hv; }
   if (!bb.hidden) { const q = st.players[bi], L = BOSS_LOOK[q.boss] || ['', '#ff3b5c']; bb.style.setProperty('--bc', L[1]); { const G = BOSS_BAR[q.boss], P2 = bossP2(q); ['--g1', '--g2', '--g3'].forEach((k, n) => G ? bb.style.setProperty(k, G[n]) : bb.style.removeProperty(k)); if (P2) bb.style.setProperty('--p2', P2[0]); } const sp = q.name.indexOf(' '); bb.querySelector('.bn').textContent = q.boss; bb.querySelector('.be').textContent = sp > 0 && q.name.slice(sp + 1) === q.boss ? q.name.slice(0, sp) : '👑'; bb.querySelector('.bh').textContent = `${Math.max(0, Math.ceil(q.hp))} / ${q.maxHp}`; const pf = Math.max(0, q.hp / q.maxHp * 100) + '%'; bb.querySelector('.bb i').style.width = pf; bb.querySelector('.bb i').style.backgroundSize = (100 / Math.max(.02, q.hp / q.maxHp)) + '% 100%'; bb.querySelector('.bb s').style.width = pf; { const su = bb.querySelector('.bb u'); if (su) { const sf = Math.min(100 - q.hp / q.maxHp * 100, (q.sh || 0) / q.maxHp * 100); su.style.left = pf; su.style.width = Math.max(0, sf) + '%'; } bb.querySelector('.bp').dataset.ab = BOSS_AB[q.boss] ? BOSS_AB[q.boss][0] : ''; } bb.classList.toggle('low', q.hp / q.maxHp <= .3); bb.classList.toggle('p2', !!q.ph2); if (!bb.querySelector('.bgate')) { const e2 = document.createElement('b'); e2.className = 'bgate'; bb.querySelector('.bb').appendChild(e2); } bb.classList.toggle('fly', !!anim); if (bb._hp != null && q.hp < bb._hp) { bb.classList.remove('hit'); void bb.offsetWidth; bb.classList.add('hit'); } bb._hp = q.hp;
     bb.querySelector('.bp').textContent = st.bossPat && st.bossPat.i === bi ? `⚠ ${st.bossPat.name}` : ''; }
   if (st && st.adv && st.phase === 'play' && st.winner === -1) {
@@ -11099,7 +11119,7 @@ function forceFinishAnim(why) {   // 연출이 끝나지 않고 멈췄을 때: �
   if (!$('game').hidden && document.visibilityState === 'visible') {
     slow = dt > 26 ? slow + 1 : Math.max(0, slow - 1);
     if (qLock > 0) qLock--;
-    if (slow > 45 && !qLock) { slow = 0; qLock = 180; if (!LITE) LITE = true; else if (SV > .75) { QCAP = Math.max(.75, SV - .25); layout(); } }
+    if (slow > 45 && !qLock) { slow = 0; qLock = 180; if (!LITE) { LITE = true; $('game').classList.add('lite'); } else if (SV > .75) { QCAP = Math.max(.75, SV - .25); layout(); } }
   }
 })(0);
 

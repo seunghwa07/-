@@ -14,9 +14,10 @@
 <title>Apex Fortress</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<!-- ⚡ 글꼴 요청 2개를 1개로 합치고, 화면을 막지 않게 불러와요 (글꼴이 오기 전엔 기본 글꼴로 먼저 보여 줘요) -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+KR:wght@400;700;900&family=Cinzel:wght@600;700&family=Nanum+Myeongjo:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+KR:wght@400;700;900&family=Cinzel:wght@600;700&family=Nanum+Myeongjo:wght@700;800&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nanum+Myeongjo:wght@700;800&display=swap">
 </head>
 <body>
 <!-- ===== 로딩 화면: 앱을 열면 가장 먼저 그려져요 (스타일·글꼴·스크립트·서버 연결을 기다리는 동안) ===== -->

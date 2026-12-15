@@ -537,7 +537,8 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   }
   if (foe && b.dodge && amt > 0) { if (g._sim) tr *= 1 - b.dodge; else if (Math.random() < b.dodge) { AF && AF.push({ i: to, txt: '💨 회피!', c: '#9fe8ff' }); return 0; } }   // 💨 회피 기동
   const gf = g.mode === 'glitch' && g._glFz && foe && amt > 0 ? glFuseMul(kind) : 1;   // ⚠ 시스템:오류 융합탄 피해 보정
-  let d = Math.round(amt * gf * mul * pf * pd * cd * bs * at * tr * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
+  const sm = foe && g.mode === 'brawl' ? (stOn(P0, 'weak') ? .8 : 1) * (stOn(P1, 'vuln') ? 1.15 : 1) : 1;   // 🔻 약화 · 💥 취약
+  let d = Math.round(amt * gf * mul * pf * pd * cd * bs * at * tr * sm * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
   if (P1 && P1.boss && P0 && !P0.boss && d > 0) {   // 🛡️ 보스 보호막: 한 발(한 번 쏠 때 맞힌 모든 피해 합계)이 최대 체력의 BOSS_CAP 을 넘으면 넘친 만큼은 BOSS_OVER 만 들어가요 → 한 방에 녹지 않아요
     const cap = P1.maxHp * BOSS_CAP, f = x => (x <= cap ? x : x <= cap * 3 ? cap + (x - cap) * BOSS_OVER : cap * (1 + 2 * BOSS_OVER) + (x - cap * 3) * BOSS_OVER2), acc = g._sim ? 0 : ((g.bossAcc || (g.bossAcc = {}))[to] || 0);
     const nd = Math.round(f(acc + d) - f(acc)); if (!g._sim) g.bossAcc[to] = acc + d; d = Math.max(1, nd);
@@ -553,6 +554,7 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   }
   if (P1 && P1.boss && d > 0) d = gateDmg(P1, d);   // 🔥 각성 전 보스는 체력 50% 에서 딱 멈춰요
   if (foe && d > 0 && !g._sim) {
+    if (g.mode === 'brawl') brHit(g, P0, P1, to, AF);   // 🥊 특성 상태 효과
     if ((g.adv || g.mode === 'brawl') && !g._noCharge) { const n = Math.min(d, Math.max(0, P1.hp)); if (!P0.boss) ultCharge(P0, n * ULT_DEALT); if (!P1.boss) ultCharge(P1, n * ULT_TAKEN); }   // ⚡ 필살기 게이지: 맞혀도 · 맞아도
     if (P1.gsh > 0) { const a2 = Math.min(P1.gsh, d); P1.gsh -= a2; d -= a2; AF && AF.push({ i: to, txt: `🔰 -${a2} 흡수`, c: '#7fd8ff' }); }   // 🔰 에너지 보호막이 먼저 막아요
     const hit = Math.min(d, Math.max(0, P1.hp));
@@ -699,7 +701,7 @@ function snapshot(r) {
     team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), cos: cosState(g), tor: tornadoList(g), wx: wxState(g), pz: poisonList(g), vine: g.vine || [], pois: g.poisFx || null, ports: g.portals && g.portals.length ? g.portals : null, dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, st: stList(p), ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -1656,13 +1658,14 @@ function startMid(r, g) {
 }
 function applyAug(p, id, g, bug) {   // 증강 하나를 붙이고 능력치·체력을 다시 계산해요 (고른 증강 · 카오스 강제 증강 공용) · bug: 👾 시스템:오류의 버그 효과
   p.aug.push(id); if (bug) (p.glx = p.glx || []).push(bug);
-  const before = p.mods.hp; p.mods = FAUG.calc(p.aug, glAmp(g), p.glx); if (p.advDmg) p.mods.dmg *= p.advDmg; if (p.boss) bossMods(p);
+  const before = p.mods.hp; p.mods = FAUG.calc(p.aug, glAmp(g), p.glx); if (g.mode === 'brawl') FAUG.pure(p.mods); if (p.advDmg) p.mods.dmg *= p.advDmg; if (p.boss) bossMods(p);
   if (p.tank === 'rail') p.charge = Math.max(p.charge || 0, p.mods.charge0);   // 예열 코일: 바로 충전 1단계
   if (p.tank === 'intercept') p.ticket = p.turret ? 1 : 0;
   if (p.zero) { p.lastHp = p.hp; return; }   // 제로 포인트: 체력은 언제나 1
   if (p.fragile) { p.lastHp = p.hp; return; }   // 웨이브 AI: 체력 증강이 있어도 약한 체력 그대로
   p.maxHp = p.revived ? Math.max(1, PHX_REVIVE_HP + p.mods.hp - (p.revHp0 || 0)) : baseHpOf(g) + p.mods.hp + (p.advHp || 0); p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.mods.hp - before)));   // 부활한 피닉스: 50 + 부활 뒤에 늘어난 체력 증강 (그대로 적용)   // 체력 증강은 현재 체력도 같이 올려요 (허약 체질은 내려요, 그래도 최소 1)
   const heal = (FAUG.amp(FAUG.modsAt(id, FAUG.levelOf(p.aug, id)), glAmp(g)) || {}).heal || 0;            // 방금 올라간 단계의 회복량 (강화할 때마다 그 단계 수치만큼 다시 회복해요)
+  const ub = (FAUG.modsAt(id, FAUG.levelOf(p.aug, id)) || {}).ultBoost || 0; if (ub) ultCharge(p, ub / ((p.mods && p.mods.ultGain) || 1));   // ⚡ 예열 장치: 고르는 즉시 게이지 (충전 배율은 받지 않아요)
   if (heal || (bug && bug.heal)) p.hp = Math.min(p.maxHp, p.hp + heal + (bug && bug.heal || 0));                            // 응급 수리: 즉시 회복
   p.lastHp = p.hp;                                                           // 증강으로 바뀐 체력은 '피해'로 세지 않아요
 }
@@ -2027,6 +2030,7 @@ function advance(r, from) {   // 다음 차례로 넘겨요
       if (tp.thorn.left <= 0) tp.thorn = null;
     }
   }
+  brTick(g, tp);   // 🥊 난전: 상태 효과 (화상·중독·속박 …)
   if (g.vine && g.vine.includes(g.turn)) { g.fuel = 0; g.vine = g.vine.filter(i => i !== g.turn); }   // 🌿 덩굴에 묶인 차례
   g.poisFx = null;   // ☠️ 독극물: 내 차례가 시작될 때 독 구름 안에 있으면 중독 피해 (쓰러지지는 않아요) · 구름은 몇 차례 뒤 흩어져요
   if (g.poison && g.poison.length) {
@@ -2412,7 +2416,7 @@ function fireFuseRun(r, shooter, angle, power) {
   const hMul = harm ? Math.min(HARM_MUL_MAX, pays.reduce((v, k) => v * (HARM_MUL[k] || 1), 1) * rb('mul')) : 1;   // 아무리 많이 섞어도 위력은 HARM_MUL_MAX 배까지   // 🧬 조화 융합: 효과 탄이 주 폭발을 키워요
   const areaK = harm ? rb('fireArea') : 1, zoneK = harm ? rb('zone') : 1, frzN = harm ? rb('frz') : 1;
   const am0 = P.mods.area; if (areaK !== 1) P.mods.area = am0 * areaK;
-  const wet = !(car === 'homing' && P.mods.homeLock) && ((inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud)));   // 🔒 절대 추적: 융합해도 물 속에서 불발이 없어요
+  const wet = brWet(g, P) || !(car === 'homing' && P.mods.homeLock) && ((inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (P.mods.poolDud === undefined ? 1 : P.mods.poolDud)));   // 🔒 절대 추적: 융합해도 물 속에서 불발이 없어요
   const delayOf = s => Math.round(s.path.length * 1000 / 60 / ((SLOW_ANIM[car] || 1) * FMAP.SHOT_SPEED)) + 300;
   let shells, dud = false, grav = null, zone = null; const wells = [], zones = [];   // 블랙홀: 여러 발이면 맞은 발마다 생겨요
   g._fm = fm;   // 효과 탄이 궤도도 바꿔요 (유도·관통·고폭·스나이퍼)
@@ -2525,7 +2529,7 @@ function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다
 }
 function fireKind(r, shooter, angle, power, kind) {
   const g = r.game;
-  const wet = !(kind === 'homing' && g.players[shooter].mods.homeLock) && ((inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (g.players[shooter].mods.poolDud === undefined ? 1 : g.players[shooter].mods.poolDud)));   // 🌊 해일 웅덩이 속에서 쏴도 50% 불발   // 물 범위 안에서 쏘면 어떤 탱크든 50% 확률로 불발
+  const wet = brWet(g, g.players[shooter]) || !(kind === 'homing' && g.players[shooter].mods.homeLock) && ((inWater(g, shooter) && Math.random() < WATER_DUD) || (inPool(g, shooter) && Math.random() < NAT_POOL_DUD * (g.players[shooter].mods.poolDud === undefined ? 1 : g.players[shooter].mods.poolDud)));   // 🌊 해일 웅덩이 속에서 쏴도 50% 불발   // 물 범위 안에서 쏘면 어떤 탱크든 50% 확률로 불발
   if (!wet && kind === 'carpet') return fireCarpet(r, shooter, angle, power);
   if (!wet && kind === 'rail') return fireRail(r, shooter, angle);
   if (!wet && kind === 'plasma') return firePlasma(r, shooter, angle);
@@ -2825,8 +2829,32 @@ function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은
 // ⚡ 필살기: 게이지가 가득 차면 그 한 발이 떨어진 곳에 융합한 특성이 5번 쏟아져요
 const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45;
 const ultKind = p => (p.mods && p.mods.relic && p.mods.relic[0]) || null;
-function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n); }
+function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n * ((p.mods && p.mods.ultGain) || 1)); }   // ⚡ 급속 충전 증강
 const BRAWL_HEAL = 30, BRAWL_ULT = 50;   // 🥊 난전: 처치 보상
+// 🥊 난전: 특성(보스 속성)은 수치 버프 없이 '상태 효과'만 줘요 — 특성 포탄에 맞은 적에게 불·물·전기 같은 효과가 걸려요
+const brTrait = p => (p && p.aug || []).find(id => FAUG.byId[id] && FAUG.byId[id].relic) || null;
+const stOn = (p, k) => !!(p && p.st && p.st[k] > 0);
+const stList = p => (p && p.st ? Object.keys(p.st).filter(k => p.st[k] > 0 && FAUG.ST_DEF[k]).map(k => [k, p.st[k]]) : []);
+const brWet = (g, p) => g.mode === 'brawl' && stOn(p, 'wet') && Math.random() < .25;   // 💧 젖음: 25% 불발
+const stAim = p => stOn(p, 'daze') || stOn(p, 'shock');   // 😵 혼란 · ⚡ 감전: 조준이 흔들려요
+function brHit(g, P0, P1, to, AF) {   // 특성 포탄에 맞으면 상태 효과가 걸려요
+  const k = FAUG.BRAWL_ST[brTrait(P0)], D = k && FAUG.ST_DEF[k]; if (!D || !P1 || P1.hp <= 0 || P1.boss) return;
+  if (k === 'freeze') P1.frz = Math.max(P1.frz || 0, 1);   // 기존 동결(이동 불가 1차례) 그대로
+  else { P1.st = P1.st || {}; P1.st[k] = Math.max(P1.st[k] || 0, D.t); }
+  AF && AF.push({ i: to, txt: D.ic + ' ' + D.nm + '!', c: D.col });
+}
+function brTick(g, tp) {   // 내 차례가 시작될 때: 지속 피해 · 이동 제한 (쓰러뜨리지는 못해요) · 지속 시간 -1
+  if (g.mode !== 'brawl' || !tp.st || tp.hp <= 0) return;
+  Object.keys(tp.st).forEach(k => {
+    const D = FAUG.ST_DEF[k]; if (!D || !(tp.st[k] > 0)) { delete tp.st[k]; return; }
+    let txt = D.ic + ' ' + D.nm, hit = null;
+    if (D.dot) { const d = Math.min(tp.hp - 1, D.dot); if (d > 0) { tp.hp -= d; txt += ' -' + d; hit = d; } }
+    if (k === 'root') g.fuel = 0;
+    if (k === 'slow') g.fuel = Math.round(g.fuel * .5);
+    if (g.bossFx) g.bossFx.push({ i: g.turn, txt, c: D.col, hp: tp.hp, fx: k === 'burn' && hit ? 'burn' : null });
+    if (--tp.st[k] <= 0) delete tp.st[k];
+  });
+}
 const TRAITS = () => Object.values(FAUG.byId).filter(a => a.relic).map(a => a.id);
 function brawlTrait(g, i, id) {   // 특성은 한 판에 하나만 · 고른 뒤에는 못 바꿔요
   const p = g.players[i], all = TRAITS();
@@ -2841,13 +2869,13 @@ function ultRain(r, g) {
   const kind = tr === 'laser' ? 'sniper' : tr, shells = []; let grav = null, zone = null;
   g.bossAcc = {}; g._noCharge = true;
   try {
-    [0, -70, 70, -140, 140].forEach((off, n) => {
+    [0, -70, 70, -140, 140, -210, 210, -280, 280].slice(0, 5 + Math.min(4, (p.mods && p.mods.ultN) | 0)).forEach((off, n) => {   // ⚡ 포화 사격: 궁극기 포탄 수 증가
       const x = Math.max(2, Math.min(W - 3, pt + off * K)), y = g.terrain[Math.floor(x)], len = 40 + n * 10;
       const s = { path: Array.from({ length: len + 1 }, (_, k) => [x - (1 - k / len) * 60 * K, -80 + (y + 80) * (k / len)]), impact: [x, y] };
       const d = Math.round(len * 1000 / 60 / FMAP.SHOT_SPEED) + 300;
       if (kind === 'gravity' && !grav) grav = gravityWell(g, i, s.impact);
       else if (kind === 'electro' && !zone) zone = zoneRun(g, i, s.impact, 0, kind);
-      else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, ULT_MUL);
+      else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, ULT_MUL * ((p.mods && p.mods.ultMul) || 1));
       shells.push(s);
     });
   } finally { g._noCharge = false; }
@@ -2872,7 +2900,7 @@ function doFire(r, i, angle, power, useSup, auto, useUlt) {
   const pm = g.players[i].mods;
   let ang = Math.min(railAim ? 180 - RAIL_AIM_MIN : 180, Math.max(railAim ? RAIL_AIM_MIN : 0, +angle || 0)), pw = Math.min(100, Math.max(10, +power || 10));
   if (pm.hiAngle) ang = Math.min(110, Math.max(70, ang));                                   // 저주 '강제 고각': 70°~110°
-  if (pm.shaky) pw = Math.min(100, Math.max(10, pw * (1 + (Math.random() * 2 - 1) * SHAKY)));   // 저주 '떨리는 손'
+  if (pm.shaky || (g.mode === 'brawl' && stAim(g.players[i]))) pw = Math.min(100, Math.max(10, pw * (1 + (Math.random() * 2 - 1) * SHAKY)));   // 저주 '떨리는 손'
   if (g.players[i].dbl) { g.players[i].dbl = false; g.players[i].dblLive = true; }   // 피해 2배 사용: 이번 발사에만 적용돼요
   const BP = g.players[i], SG = !sup && BP.boss && BP.boss.sig && BOSS_SIG[BP.boss.sig];
   g.afx = [];   // ⚔️ 이번 발사에서 생긴 치명타 · 회피 · 반사 · 흡혈 문구
@@ -2881,7 +2909,10 @@ function doFire(r, i, angle, power, useSup, auto, useUlt) {
   }
   if (g.mode === 'brawl') brawlTrait(g, i);   // 🥊 난전: 안 고르고 쏘면 무작위 특성
   const ult = (!!useUlt || (g.mode === 'brawl' && isBot(r, i))) && (!!g.adv || g.mode === 'brawl') && (g.players[i].ult || 0) >= 100 && !!ultKind(g.players[i]);
-  if (ult) { g.players[i].ult = 0; g._noCharge = true; }
+  if (ult) {   // ⚡ 궁극기 발동: 게이지 비우기 (잔열 증강이면 일부 유지) · 재생의 비 증강이면 체력 회복
+    const up = g.players[i], um = up.mods || {}; up.ult = Math.round(100 * (um.ultKeep || 0)); g._noCharge = true;
+    if (um.ultHeal && up.hp > 0) { up.hp = Math.min(up.maxHp, up.hp + um.ultHeal); up.lastHp = Math.max(up.lastHp || 0, up.hp); }
+  }
   const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); g._noCharge = false;
   if (ult && msg && msg.shells && msg.shells.length) { const s = msg.shells.find(x => x.impact) || msg.shells[0]; g.ultRain = { i, angle: ang, pt: (s.impact || s.path[s.path.length - 1])[0] }; msg.ult = true; }
   if (msg && g.afx && g.afx.length) msg.afx = g.afx; g.afx = null;

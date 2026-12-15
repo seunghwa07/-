@@ -394,8 +394,8 @@
   #wind[data-dir="-1"] .wnum i{transform:scaleX(-1);animation-name:wnudgeL}
   #wind[data-dir="0"] .wnum i{display:none}
   #wind.chg{animation:wpop .5s ease-out}
-  @keyframes wflowR{from{background-position:0 0}to{background-position:20px 0}}
-  @keyframes wflowL{from{background-position:0 0}to{background-position:-20px 0}}
+  @keyframes wflowR{from{background-position:0 0;animation-timing-function:steps(20)}to{background-position:20px 0}}   /* ⚡ 1px씩 */
+  @keyframes wflowL{from{background-position:0 0;animation-timing-function:steps(20)}to{background-position:-20px 0}}
   @keyframes wnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
   @keyframes wnudgeL{0%,100%{transform:scaleX(-1) translateX(0)}50%{transform:scaleX(-1) translateX(4px)}}
   @keyframes wsway{0%,100%{transform:translateX(-1.5px) rotate(-6deg)}50%{transform:translateX(1.5px) rotate(6deg)}}
@@ -527,7 +527,7 @@
   #fire > .orn{width:122%;height:122%}
   #fire:disabled > .orn{opacity:.35}
   .pad.on > .orn{opacity:1;filter:drop-shadow(0 0 5px rgba(var(--acr),1))}
-  @keyframes joyspin{to{transform:rotate(360deg)}}
+  @keyframes joyspin{from{transform:rotate(0);animation-timing-function:steps(180)}to{transform:rotate(360deg)}}   /* ⚡ 천천히 도는 장식이라 2°씩 끊어서 돌려요 (매 프레임 다시 계산하지 않게) */
   @media (prefers-reduced-motion:reduce){.orn g{animation:none!important}}
 
   /* 조준: 눈금 다이얼 + 중심에서 노브까지 이어지는 빛줄기 */
@@ -1989,7 +1989,7 @@ body:has(#aclr:not([hidden])) #banner,body:has(#aclr:not([hidden])) #bossbar{vis
 #bossbar .bb i::before{content:'';position:absolute;top:0;bottom:0;right:0;width:2px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.55));opacity:.8}
 #bossbar .bb i::after{content:'';position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-120%);animation:bbsw 3.6s ease-in-out infinite}
 @keyframes bbsw{0%{transform:translateX(-120%)}55%,100%{transform:translateX(420%)}}
-@keyframes bbsh{0%{background-position:-30% 0}100%{background-position:130% 0}}   /* 좌우 HP 칸(.hpcol)에서도 써요 */
+@keyframes bbsh{0%{background-position:-30% 0;animation-timing-function:steps(60)}100%{background-position:130% 0}}   /* 좌우 HP 칸(.hpcol)에서도 써요 */
 /* 보호막: 체력 뒤쪽에 하늘색 빗금 */
 #bossbar .bb u{left:100%;width:0;background:repeating-linear-gradient(135deg,rgba(191,246,255,.95) 0 3px,rgba(90,216,255,.82) 3px 6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 8px #5ad8ff;transition:width .35s,left .35s}
 /* 덮개: 10% 눈금 + 윗면 광택 + 위·아래 가는 선 */
@@ -3163,7 +3163,7 @@ svg.ri.sm{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.35em;
 .hpcol .hc .hn>span::before{display:none}
 .hpcol .hc .hn>span .eb{width:100%;height:100%;margin:0;vertical-align:baseline;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 45%,transparent)) drop-shadow(0 1px 2px #000)}
 .hpcol .hc.turn .hn>span .eb{animation:hbturn 1.1s ease-in-out infinite}
-@keyframes hbturn{50%{filter:drop-shadow(0 0 9px var(--c)) drop-shadow(0 1px 2px #000)}}
+@keyframes hbturn{0%{animation-timing-function:steps(9)}50%{filter:drop-shadow(0 0 9px var(--c)) drop-shadow(0 1px 2px #000);animation-timing-function:steps(9)}}
 .hpcol .hc .eb::before{background:linear-gradient(135deg,#dfe6fa 0,#7b87a6 34%,#1c2239 68%,#8f9cbe 100%)}
 .hpcol .hc .eb::after{inset:6.5%;background:var(--c);opacity:.95}
 .hpcol .hc .eb .ebi{inset:9.5%;background:linear-gradient(180deg,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 16%,#0b0e22),#070914 78%)}
@@ -3444,3 +3444,13 @@ body.ultarm .pad .glass{border-color:var(--uc)!important;box-shadow:inset 0 0 26
 #mpop button#mbrawl{--c:#ffd36b}
 #mpop .minfo{margin-top:8px;padding-top:8px;min-height:32px;border-top:1px solid #1d2749;font-size:12px;line-height:1.35;color:#9fb3e6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:700px){#mpop .mwrap{flex-direction:column}#mpop .mnav{flex-direction:row;width:auto}#mpop .mnav button{flex:1}#mpop .mgr{grid-template-columns:repeat(2,1fr)}}
+
+/* ⚡ 경량 모드(화면이 계속 느릴 때 자동으로 켜져요): 항상 돌아가는 장식 애니메이션만 꺼요 (등장·퇴장 연출은 그대로) */
+#game.lite .orn g,
+#game.lite .hpcol .hf::before,
+#game.lite .hpcol .hc.turn .hn>span .eb,
+#game.lite #wind #wfill,
+#game.lite #wind .wnum i,
+#game.lite #wind .wi,
+#game.lite #wind::before,
+#game.lite #wind::after{animation:none!important}

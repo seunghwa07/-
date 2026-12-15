@@ -61,10 +61,17 @@ const augSvg = (() => {
     nat: S('M3 4h18M5 8h14M8 12h10M9 16h6M12 20h2'),
     relic: F('M2 7l5 4 5-8 5 8 5-4-2 13H4Z'),
     skull: S('M4 4l16 16M20 4L4 20M12 2v3M12 19v3'),
+    // ⚡ 궁극기 전용 증강
+    ucharge: c => S('M2.500 7.500h16v9h-16ZM18.500 10.500h3v3h-3Z')(c) + F('M11.500 9L8 12.500h3L9.500 16l4.500-4h-3Z')(c),
+    umeteor: c => `<circle cx="16.500" cy="7.500" r="4.200" fill="${c}"/>` + S('M13.200 10.800L3 21M10 6.500L4 12.500M17.500 14L11.500 20')(c),
+    uburst: c => S('M12 2.500v6M5 5.500l3.500 5M19 5.500l-3.500 5')(c) + [[12, 16.500], [5.500, 19], [18.500, 19]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.600" fill="${c}"/>`).join(''),
+    ukeep: c => S('M12 2.500c1 4.500 5.500 6 5.500 10.800a5.500 5.500 0 0 1-11 0c0-2.300 1-3.800 2.300-4.800 0 1.800.9 2.700 2 3C10.300 8.700 10.500 5.700 12 2.500Z')(c) + `<circle cx="12" cy="15" r="2" fill="${c}"/>` + S('M4 21h16')(c),
+    uheal: c => S('M12 21C5 16 2 12 2 8.500 2 3.500 9 2 12 7c3-5 10-3.500 10 1.500C22 12 19 16 12 21Z')(c) + S('M12 9v6M9 12h6')(c),
+    ustart: c => S('M12 4.500a8.500 8.500 0 1 0 .01 0ZM12 8.500v4l3 1.800M9.500 1.500h5')(c) + F('M19.500 3.500l2 2-2 2Z')(c),
   };
   const ALIAS = { heal: 'heal', regen: 'heal', drain: 'drain', leech: 'drain', crit: 'crit', critX: 'crit', exec: 'kill', killHeal: 'kill', rage: 'dmg', lastStand: 'taken', first: 'crit', far: 'aim', close: 'dmg', thornsR: 'taken', dodge: 'wind', guard: 'taken', windx: 'wind',
     kindDmg: 'kind', dmg: 'dmg', bossDmg: 'dmg', crowdDmg: 'dmg', bossTaken: 'taken', crowdTaken: 'taken', natTaken: 'nat', natKind: 'nat', poolDud: 'nat', shells: 'multi', missiles: 'multi', split: 'multi', dual: 'multi', frags: 'multi', jumbo: 'rad', size: 'rad', drills: 'drill', thru: 'drill',
-    spread: 'arc', arc: 'arc', fall: 'aim', grav: 'aim', hitr: 'aim', scope: 'aim', homeLock: 'aim', icptR: 'aim', icptP: 'aim', tickets: 'multi', hiAngle: 'arc', charge0: 'crit', relicFuse: 'relic', shaky: 'dud', vmul: 'wind', rev: 'turns', attr: 'push' };
+    spread: 'arc', arc: 'arc', fall: 'aim', grav: 'aim', hitr: 'aim', scope: 'aim', homeLock: 'aim', icptR: 'aim', icptP: 'aim', tickets: 'multi', hiAngle: 'arc', charge0: 'crit', relicFuse: 'relic', shaky: 'dud', vmul: 'wind', rev: 'turns', attr: 'push', ultGain: 'ucharge', ultMul: 'umeteor', ultN: 'uburst', ultKeep: 'ukeep', ultHeal: 'uheal', ultBoost: 'ustart' };
   // 특별한 효과를 먼저 가운데에 둬요 (흔한 탱크 피해 증가는 맨 뒤)
   const ORDER = k => k === 'kindDmg' ? 9 : k === 'relicFuse' ? 8 : ['hp', 'dmg', 'taken', 'fuel', 'rad'].includes(k) ? 5 : 1;
   const RC = { common: '#c9d3f2', rare: '#4dd2ff', epic: '#c06bff', legendary: '#ffb62e', curse: '#ff4d8a' };
@@ -75,10 +82,10 @@ const augSvg = (() => {
   let n = 0;
   return (id, pool) => {
     const a = (pool || FAUG.byId)[id]; if (!a) return '';
-    const r = a.curse ? 'curse' : a.rarity || 'common', c = a.tank && !a.curse ? TANK_C : RC[r], u = 'ag' + (++n), sh = FRAME[r], tube = tubeOf(c);
+    const r = a.curse ? 'curse' : a.rarity || 'common', c = (a.tank || a.ultOf) && !a.curse ? TANK_C : RC[r], u = 'ag' + (++n), sh = FRAME[r], tube = tubeOf(c);
     const mods = a.mods || (a.lv && a.lv[0]) || {};
     const keys = [...new Set(Object.keys(mods).sort((x, y) => ORDER(x) - ORDER(y)).map(k => ALIAS[k] || (G[k] ? k : null)).filter(Boolean))];
-    const tank = a.tank && TANK[a.tank];
+    const tank = (a.tank || (a.ultOf && ((FAUG.byId[a.ultOf] || {}).mods || {}).relicFuse)) && TANK[a.tank || FAUG.byId[a.ultOf].mods.relicFuse];   // 🎖️ 궁극기 능력 전용: 그 속성 포탄 모양
     const main = keys[0] === 'kind' || !keys.length ? null : keys[0];
     const glyph = main ? G[main] : tank || (a.curse ? G.skull : G.dmg);
     const at = (g, x, y, s, col) => `<g transform="translate(${x - 12 * s} ${y - 12 * s}) scale(${s})">${g(col)}</g>`;

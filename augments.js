@@ -356,6 +356,30 @@
     { id: 'el_frost', lv: [{ relicFuse: 'frost', taken: .94 }, { relicFuse: 'frost', taken: .9, area: 1.25 }, { relicFuse: 'frost', taken: .85, area: 1.5 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '❄️', name: '원소 각인 · 얼음', desc: '기본탄이 맞힌 자리를 얼려요 · 받는 피해 ×0.94', mods: { relicFuse: 'frost', taken: .94 } },
     { id: 'el_volt',  lv: [{ relicFuse: 'electro', windx: .8 }, { relicFuse: 'electro', windx: .65, fireMs: 1.3 }, { relicFuse: 'electro', windx: .5, fireMs: 1.6, dmg: 1.08 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '⚡', name: '원소 각인 · 전기', desc: '기본탄이 전기장을 깔아요 · 바람 영향 ×0.8', mods: { relicFuse: 'electro', windx: .8 } },
     { id: 'el_blood', lv: [{ relicFuse: 'vampire' }, { relicFuse: 'vampire', drain: .15, hp: 8 }, { relicFuse: 'vampire', drain: .3, hp: 16 }], tank: 'basic', sub: 'el_pick', rarity: 'epic', icon: '🩸', name: '원소 각인 · 흡혈', desc: '기본탄이 준 피해 일부를 체력으로 흡수해요', mods: { relicFuse: 'vampire' } },
+    // ----- ⚡ 궁극기 전용 증강 (ult: true · 보스 특성(궁극기)을 융합한 사람에게만 나와요 · 필살기 게이지/필살기 포탄을 강화) -----
+    { id: 'ult_charge',  tank: null, ult: true, b3: null, rarity: 'rare',   icon: '🔋', name: '급속 충전',  desc: '필살기 게이지 충전량 ×1.5', mods: { ultGain: 1.5 } },
+    { id: 'ult_power',   tank: null, ult: true, b3: null, rarity: 'epic',   icon: '☄️', name: '파괴의 비',  lv: [{ ultMul: 1.25 }, { ultMul: 1.5 }, { ultMul: 1.8 }],     desc: '궁극기 포탄 피해 ×1.25', mods: { ultMul: 1.25 } },
+    { id: 'ult_barrage', tank: null, ult: true, b3: null, rarity: 'epic',   icon: '🎆', name: '포화 사격',  lv: [{ ultN: 1 }, { ultN: 2 }, { ultN: 3 }],                  desc: '궁극기 포탄이 1발 더 쏟아져요', mods: { ultN: 1 } },
+    { id: 'ult_keep',    tank: null, ult: true, b3: null, rarity: 'rare',   icon: '♨️', name: '잔열',      desc: '궁극기를 쓴 뒤에도 게이지 40% 남아요', mods: { ultKeep: .4 } },
+    { id: 'ult_heal',    tank: null, ult: true, b3: null, rarity: 'rare',   icon: '💚', name: '재생의 비',  lv: [{ ultHeal: 15 }, { ultHeal: 25 }, { ultHeal: 40 }],      desc: '궁극기를 쓰면 체력 +15 회복', mods: { ultHeal: 15 } },
+    { id: 'ult_start',   tank: null, ult: true, b3: null, rarity: 'common', icon: '⏱️', name: '예열 장치',  desc: '고르는 즉시 필살기 게이지 +50', mods: { ultBoost: 50 } },
+    // ----- 🎖️ 궁극기 능력별 전용 증강 (ultOf: 그 보스 특성을 융합한 사람에게만 나와요 · 그 속성 포탄과 궁극기 포탄을 함께 강화해요) -----
+    { id: 'ut_grove', tank: null, ult: true, ultOf: 'r_grove', rarity: 'rare', icon: '🌿', name: '덩굴의 축복', desc: '가시 피해 ×1.25 · 박힌 가시가 남는 차례 +1', mods: { turns: 1, kindDmg: { cactus: 1.25 } } },
+    { id: 'ut_sand', tank: null, ult: true, ultOf: 'r_sand', rarity: 'rare', icon: '🏜️', name: '모래 폭풍', desc: '곡사포 피해 ×1.2 · 더 빨리 달아올라요', mods: { mortarGrow: 1.25, kindDmg: { mortar: 1.2 } } },
+    { id: 'ut_glacier', tank: null, ult: true, ultOf: 'r_glacier', rarity: 'rare', icon: '🧊', name: '빙하기', desc: '얼음 범위 ×1.3 · 얼음 바닥이 남는 차례 +1', mods: { area: 1.3, turns: 1 } },
+    { id: 'ut_flame', tank: null, ult: true, ultOf: 'r_flame', rarity: 'epic', icon: '🔥', name: '불의 군주', desc: '불길 반경 ×1.25 · 지속 ×1.3 · 소이탄 피해 ×1.2', mods: { area: 1.25, fireMs: 1.3, kindDmg: { incendiary: 1.2 } } },
+    { id: 'ut_storm', tank: null, ult: true, ultOf: 'r_storm', rarity: 'epic', icon: '⚡', name: '폭풍의 눈', desc: '감전 범위 ×1.25 · 일렉트로 피해 ×1.3', mods: { area: 1.25, kindDmg: { electro: 1.3 } } },
+    { id: 'ut_steel', tank: null, ult: true, ultOf: 'r_steel', rarity: 'rare', icon: '🗿', name: '강철 심장', desc: '광폭탄 피해 ×1.25 · 폭발 범위 ×1.15', mods: { rad: 1.15, kindDmg: { heavy: 1.25 } } },
+    { id: 'ut_abyss', tank: null, ult: true, ultOf: 'r_abyss', rarity: 'epic', icon: '🌀', name: '심연의 부름', desc: '중력탄 피해 ×1.3 · 끌어당기는 범위 ×1.2', mods: { rad: 1.2, kindDmg: { gravity: 1.3 } } },
+    { id: 'ut_serpent', tank: null, ult: true, ultOf: 'r_serpent', rarity: 'rare', icon: '🐍', name: '독사의 추적', desc: '유도탄 피해 ×1.25 · 불발 확률 절반', mods: { dud: .5, kindDmg: { homing: 1.25 } } },
+    { id: 'ut_witch', tank: null, ult: true, ultOf: 'r_witch', rarity: 'rare', icon: '🧙', name: '마녀의 갈증', desc: '흡혈탄 피해 ×1.2 · 회복 비율 +20%p', mods: { drain: .2, kindDmg: { vampire: 1.2 } } },
+    { id: 'ut_neon', tank: null, ult: true, ultOf: 'r_neon', rarity: 'epic', icon: '🤖', name: '네온 프리즘', desc: '레이저 피해 ×1.25 · 반사 +1 · 굵기 ×1.15', mods: { bounce: 1, beam: 1.15, kindDmg: { laser: 1.25 } } },
+    { id: 'ut_kraken', tank: null, ult: true, ultOf: 'r_kraken', rarity: 'rare', icon: '🐙', name: '심해의 파도', desc: '물폭탄 피해 ×1.25 · 물 범위가 남는 차례 +1', mods: { turns: 1, kindDmg: { water: 1.25 } } },
+    { id: 'ut_sakura', tank: null, ult: true, ultOf: 'r_sakura', rarity: 'rare', icon: '🌸', name: '벚꽃 칼날', desc: '저격탄 피해 ×1.25 · 피격 범위 ×1.15', mods: { hitr: 1.15, kindDmg: { sniper: 1.25 } } },
+    { id: 'ut_grave', tank: null, ult: true, ultOf: 'r_grave', rarity: 'rare', icon: '🏮', name: '혼불', desc: '섀도우 피해 ×1.25 · 어둠 영역 반경 ×1.2', mods: { area: 1.2, kindDmg: { shadow: 1.25 } } },
+    { id: 'ut_ruins', tank: null, ult: true, ultOf: 'r_ruins', rarity: 'rare', icon: '⚙️', name: '파편 폭풍', desc: '소탄 수 ×1.5 · 집속탄 피해 ×1.15', mods: { shells: 1.5, kindDmg: { cluster: 1.15 } } },
+    { id: 'ut_sky', tank: null, ult: true, ultOf: 'r_sky', rarity: 'rare', icon: '🪶', name: '순풍', desc: '곡사포 피해 ×1.2 · 바람 영향 ×0.8', mods: { windx: .8, mortarGrow: 1.15, kindDmg: { mortar: 1.2 } } },
+    { id: 'ut_reaper', tank: null, ult: true, ultOf: 'r_reaper', rarity: 'epic', icon: '🌙', name: '영혼 수확', desc: '섀도우 피해 ×1.3 · 어둠 영역이 남는 차례 +1', mods: { turns: 1, kindDmg: { shadow: 1.3 } } },
     // ----- 🧬 보스 특성 (relic: true · 어드벤처에서 그 보스를 쓰러뜨리면 융합할 수 있어요 · 한 개만 · 선택지에는 안 나와요) · relicFuse: 내 포탄에 보스의 탄 특성이 녹아들어요 (조화 융합) -----
     { id: 'r_grove',   tank: null, relic: true, rarity: 'legendary', icon: '🌳', name: '자연 속성',  desc: '보스의 자연 능력 · 포탄에 가시가 깃들어요 · 내 차례마다 체력 +4', mods: { relicFuse: 'cactus', regen: 4 } },
     { id: 'r_sand',    tank: null, relic: true, rarity: 'legendary', icon: '🦂', name: '모래 속성',    desc: '보스의 모래 능력 · 포탄이 곡사포처럼 멀리 갈수록 강해져요 · 주는 피해 ×1.1', mods: { relicFuse: 'mortar', dmg: 1.1 } },
@@ -424,6 +448,8 @@
   const DUAL_MAX = 6;                   // ✌️ 유도탄 여러 발: 최대 6발 (듀얼·사냥꾼이 늘려 주는 발수는 서로 더해져요)                     // 어드벤처 최대 단계       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
   const DUAL_MUL = { 2: .7, 3: .55, 4: .45, 5: .38, 6: .33 };   // 6발 = 최대   // 유도탄 듀얼: 발수별 한 발의 피해 배율
   const NAT_SLOT = .65;                 // 자연재해 모드: 선택지 한 칸이 재해 전용 증강으로 채워질 확률
+  const ULT_OWN_SLOT = .45;             // 내 궁극기 능력 전용 증강이 한 칸 나올 확률
+  const ULT_SLOT = .5;                  // 궁극기를 가진 사람: 선택지 한 칸이 궁극기 전용 증강으로 채워질 확률
   const WAVE_SLOT = .65;                // 웨이브 서바이벌: 선택지 한 칸이 웨이브 전용 증강으로 채워질 확률
   const UPGRADE_CHANCE = .4;            // 이미 가진 증강(3단계 미만)이 있을 때, 선택지 한 칸이 그 증강의 강화로 채워질 확률
   const r2 = x => Math.round(x * 100) / 100;
@@ -572,6 +598,12 @@
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
     if (x.homeLock) out.push('막히면 지형을 따라 반드시 명중');
+    if (x.ultGain) out.push(`필살기 게이지 충전량 ×${n2(x.ultGain)}`);
+    if (x.ultMul) out.push(`궁극기 포탄 피해 ×${n2(x.ultMul)}`);
+    if (x.ultN) out.push(`궁극기 포탄 +${x.ultN}발`);
+    if (x.ultKeep) out.push(`궁극기를 쓴 뒤 게이지 ${Math.round(x.ultKeep * 100)}% 유지`);
+    if (x.ultHeal) out.push(`궁극기를 쓰면 체력 +${x.ultHeal}`);
+    if (x.ultBoost) out.push(`고르는 즉시 필살기 게이지 +${x.ultBoost}`);
     if (x.relicFuse) out.push('포탄에 다른 탄의 특성이 깃들어요');
     if (x.regen) out.push(`내 차례마다 체력 +${x.regen}`);
     if (x.bossDmg) out.push(`보스에게 주는 피해 ×${n2(x.bossDmg)}`);
@@ -680,7 +712,7 @@
   }
 
   function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { relic: [], crit: 0, critX: 1.7, exec: 1, first: 1, rage: 0, far: 0, close: 0, leech: 0, thornsR: 0, dodge: 0, guard: 0, regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false };
+    const m = { relic: [], crit: 0, critX: 1.7, exec: 1, first: 1, rage: 0, far: 0, close: 0, leech: 0, thornsR: 0, dodge: 0, guard: 0, regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false, ultGain: 1, ultMul: 1, ultN: 0, ultKeep: 0, ultHeal: 0 };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     const xs = [];
     Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a, LV_EXT))), A)); });
@@ -699,12 +731,13 @@
       m.crit += x.crit || 0; m.critX = Math.max(m.critX, x.critX || 0); m.exec *= x.exec || 1; m.first *= x.first || 1; m.rage += x.rage || 0; m.far += x.far || 0; m.close += x.close || 0;   // ⚔️ 전투 특성
       m.leech += x.leech || 0; m.thornsR += x.thornsR || 0; m.dodge += x.dodge || 0; m.guard += x.guard || 0;
       m.homeLock = m.homeLock || !!x.homeLock;   // 🔒 절대 추적
+      m.ultGain *= x.ultGain || 1; m.ultMul *= x.ultMul || 1; m.ultN += x.ultN || 0; m.ultKeep = Math.max(m.ultKeep, x.ultKeep || 0); m.ultHeal += x.ultHeal || 0;   // ⚡ 궁극기 전용
       if (x.relicFuse) m.relic.push(x.relicFuse);
       m.regen += x.regen || 0; m.bossDmg *= x.bossDmg || 1; m.bossTaken *= x.bossTaken || 1; m.attr += x.attr || 0; m.lastStand = Math.max(m.lastStand, x.lastStand || 0);   // ⏳ 장기전
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
     });
-    m.crit = Math.min(.6, m.crit); m.dodge = Math.min(.4, m.dodge); m.leech = Math.min(.45, m.leech); m.thornsR = Math.min(.6, m.thornsR); m.rage = Math.min(.15, m.rage); m.far = Math.min(1, m.far); m.close = Math.min(1, m.close);   // 폭주해도 이 이상은 안 돼요
+    m.crit = Math.min(.6, m.crit); m.dodge = Math.min(.4, m.dodge); m.leech = Math.min(.45, m.leech); m.thornsR = Math.min(.6, m.thornsR); m.rage = Math.min(.15, m.rage); m.far = Math.min(1, m.far); m.close = Math.min(1, m.close); m.ultKeep = Math.min(.75, m.ultKeep); m.ultN = Math.min(4, m.ultN);   // 폭주해도 이 이상은 안 돼요
     if (A !== 1 || (extras && extras.length)) m.taken = Math.max(.3, m.taken);   // 폭주해도 무적은 안 돼요 (받는 피해 최소 ×0.3)
     return m;
   }
@@ -730,13 +763,16 @@
   function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
     const m0 = have.length ? calc(have) : null, noDud = m0 && m0.dud === 0;   // 이미 불발 없음이면 불발을 줄이는 증강은 빼요 (다른 큰 효과가 있는 에픽·전설은 남겨요)
     const dudAug = a => (a.mods && a.mods.dud !== undefined) || (a.lv && a.lv[0] && a.lv[0].dud !== undefined);
-    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+    const hasUlt = have.some(h => byId[h] && byId[h].relic);   // ⚡ 궁극기(보스 특성)를 가진 사람만 궁극기 전용 증강이 나와요
+    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.ult || hasUlt) && (!a.ultOf || have.includes(a.ultOf)) && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     const ownSub = own.filter(a => a.sub);   // 🔮 고른 원소 각인은 강화 카드로 자주 나와요
     if (ownSub.length && n > 0 && Math.random() < .7) takeOne(ownSub);
     else if (own.length && n > 0 && Math.random() < UPGRADE_CHANCE) takeOne(own);
     if (wave && n > 1 && Math.random() < WAVE_SLOT) { const wv = ok.filter(a => a.wave); if (wv.length) takeOne(wv); }   // 웨이브: 선택지 한 칸은 웨이브 전용 증강으로 (확률)
+    if (hasUlt && n > 1 && Math.random() < ULT_SLOT) { const uv = ok.filter(a => a.ult && levelOf(have, a.id) < maxLv(a, cap)); if (uv.length) takeOne(uv); }   // ⚡ 선택지 한 칸은 궁극기 전용 증강으로 (확률)
+    if (hasUlt && n > 1 && Math.random() < ULT_OWN_SLOT) { const ov = ok.filter(a => a.ultOf && levelOf(have, a.id) < maxLv(a, cap)); if (ov.length) takeOne(ov); }   // 🎖️ 내 궁극기 전용 증강 한 칸 (확률)
     if (nat && n > 1 && Math.random() < NAT_SLOT) { const nv = ok.filter(a => a.disaster); if (nv.length) takeOne(nv); }   // 🌋 자연재해 모드: 선택지 한 칸은 재해 전용 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
     while (out.length < n && ok.length) takeOne(ok);
@@ -746,7 +782,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.sub && !SUBS[a.id] && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.ult && !a.sub && !SUBS[a.id] && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;
@@ -774,7 +810,35 @@
     const x = typeof a === 'string' ? byId[a] : a; if (!x) return String(a);
     const ns = LV_NAMES[x.id]; return ns ? ns[Math.max(1, Math.min(ns.length - 1, L | 0 || 1))] : x.name;
   }
-  const api = { SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+
+  // ----- 🥊 난전(궁극기 모드): 특성은 수치 버프(피해·이동력·체력 등) 없이 '상태 효과'만 줘요 -----
+  //   · 특성 포탄에 맞은 적에게 상태 효과가 걸려요 (같은 효과를 또 맞히면 지속 시간만 갱신 · 쌓이지 않아요)
+  //   · t: 지속(맞은 사람의 차례 시작마다 1씩 줄어요) · dot: 차례 시작 피해 (쓰러뜨리지는 못해요)
+  const ST_DEF = {
+    burn:   { ic: '🔥', nm: '화상', col: '#ff8a3d', t: 3, dot: 4, ds: '3차례 동안 차례 시작마다 피해 4' },
+    poison: { ic: '☠️', nm: '중독', col: '#8dff5a', t: 3, dot: 3, ds: '3차례 동안 차례 시작마다 피해 3' },
+    bleed:  { ic: '🩸', nm: '출혈', col: '#ff4d6a', t: 2, dot: 5, ds: '2차례 동안 차례 시작마다 피해 5' },
+    shock:  { ic: '⚡', nm: '감전', col: '#ffe14d', t: 2, dot: 3, aim: true, ds: '2차례 동안 피해 3 · 다음 조준이 흔들려요' },
+    freeze: { ic: '❄️', nm: '동결', col: '#9fe8ff', t: 1, ds: '다음 차례에 이동할 수 없어요' },
+    root:   { ic: '🌿', nm: '속박', col: '#6dff9a', t: 1, ds: '다음 차례에 이동할 수 없어요' },
+    slow:   { ic: '🐢', nm: '둔화', col: '#ffd36b', t: 2, ds: '이동력이 절반으로 줄어요' },
+    wet:    { ic: '💧', nm: '젖음', col: '#5ab0ff', t: 2, ds: '다음 차례 포탄이 25% 확률로 불발' },
+    daze:   { ic: '😵', nm: '혼란', col: '#c8a0ff', t: 2, aim: true, ds: '다음 조준이 크게 흔들려요' },
+    vuln:   { ic: '💥', nm: '취약', col: '#ff9f6b', t: 2, ds: '받는 피해 +15%' },
+    weak:   { ic: '🔻', nm: '약화', col: '#b0b8c8', t: 2, ds: '주는 피해 -20%' }
+  };
+  const BRAWL_ST = { r_flame: 'burn', r_kraken: 'wet', r_storm: 'shock', r_glacier: 'freeze', r_grove: 'root', r_serpent: 'poison', r_witch: 'bleed', r_sakura: 'bleed', r_sand: 'daze', r_neon: 'daze', r_steel: 'vuln', r_ruins: 'vuln', r_abyss: 'root', r_sky: 'slow', r_grave: 'weak', r_reaper: 'weak' };
+  function pure(m, on) {   // 난전: 보스 특성에 붙어 있던 수치 버프를 모두 걷어내요 (포탄 종류 relic 은 그대로)
+    if (on === false || !m) return m;
+    m.hp = 0; m.dmg = 1; m.taken = 1; m.fuel = 1; m.regen = 0; m.windx = 1; m.rad = 1; m.bossDmg = 1; m.killHeal = 0;
+    return m;
+  }
+  POOL.forEach(a => {   // 난전 설명: 포탄 모양 + 상태 효과 (수치 버프 문구는 빼요)
+    const k = a.relic && BRAWL_ST[a.id], D = k && ST_DEF[k]; if (!D) return;
+    a.bd = (String(a.desc || '').split(' · ')[1] || '') + ' · 맞힌 적에게 ' + D.ic + ' ' + D.nm + ' (' + D.ds + ')';
+    a.st = k;
+  });
+  const api = { ST_DEF, BRAWL_ST, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);
