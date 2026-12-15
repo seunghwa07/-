@@ -274,6 +274,9 @@ function onMsg(m) {
   else if (m.type === 'elem') { if (st && st.players && st.players[m.i] && m.i !== me) { SFX.clack(st.players[m.i].x, false); st.players[m.i].elem = m.e; ui(); } }   // 다른 엘리먼트 탱크가 원소를 바꿨어요 (포탑 구슬 색)
   else if (m.type === 'chaos') showChaos(m);
   else if (m.type === 'ult') startUlt(m);
+  else if (m.type === 'trait') { const q = st && st.players && st.players[m.i]; if (q) { q.aug = (q.aug || []).concat(m.id); advHud(); }
+    if (brawlFuse && st && st.mode === 'brawl' && m.i === me) { brawlFuse = false; const t = FAUG.byId[m.id], k = q && TK[looksAs(q, m.i)] ? looksAs(q, m.i) : 'basic'; if (t) setTimeout(() => { try { showBrawlDeploy({ cur: k, tcol: TANKC[k] || pc(me), col: relicAcc(t), trait: t, names: [TN[k] || k, t.name] }); } catch (e) { console.error('brawlDeploy', e); } }, 250); } }   // 🥊 난전: 확정하면 출전 화면이 나와요
+  else if (m.type === 'brawlkill') { if (m.i === me) ultMsg('처치! 체력 +30 · 궁극기 +50', '#ffd36b'); }
   else if (m.type === 'bopick') openBoPick(m);   // BO5: 다음 세트 탱크 고르기
   else if (m.type === 'bopicked') { if (boP && (!m.stage || m.stage === boP.stage)) { boP.picked = m.picked; paintBoPick(); } }
   else if (m.type === 'draft') { augGot = new Set(); closeTour(); openDraft(m); }   // 미러전: 증강 드래프트 시작
@@ -336,7 +339,7 @@ function renderRooms() {
   rooms.forEach(r => {
     const b = el('button', null, box), cap = r.mode === 'mirror' || r.mode === 'banpick' ? 2 : 6, full = r.count >= cap, dead = r.playing || full, col = dead ? '#ff8a6a' : TM(r) ? '#4dd2ff' : r.mode === 'escalation' ? '#ffb347' : r.mode === 'laser' ? '#7df3ff' : r.mode === 'sniper' ? '#c58cff' : r.mode === 'tournament' ? '#ffd23a' : r.mode === 'chaos' ? '#ff4d8a' : r.mode === 'mirror' ? '#d9a8ff' : r.mode === 'banpick' ? '#ff9f5a' : r.mode === 'squad' ? '#5ad6a0' : r.mode === 'bomb' ? '#ff6a3d' : r.mode === 'disaster' ? '#ff7a3a' : '#5dffb0';
     b.className = 'rc'; b.style.setProperty('--c', col);
-    b.innerHTML = `<span class="blob"></span><span class="rt"><span class="cp pp">${r.team && r.mode !== 'team' ? '팀 ' : ''}${r.mode === 'team' ? '팀전' : r.mode === 'escalation' ? '에스컬레이션' : r.mode === 'laser' ? '레이저' : r.mode === 'sniper' ? '스나이퍼' : r.mode === 'tournament' ? '토너먼트' : r.mode === 'chaos' ? '카오스' : r.mode === 'zero' ? '제로 포인트' : r.mode === 'bull' ? '불스아이' : r.mode === 'bo3' ? 'BO5' : r.mode === 'mirror' ? '미러전' : r.mode === 'banpick' ? 'BO5 밴픽' : r.mode === 'squad' ? '드래프트' : r.mode === 'bomb' ? '폭탄 돌리기' : r.mode === 'disaster' ? '자연재해' : r.mode === 'cosmic' ? '코스믹' : r.mode === 'glitch' ? '시스템:오류' : r.mode === 'ap' ? '행동력' : '개인전'}</span><span class="st">${r.playing ? '게임 중' : full ? '가득 참' : r.count + ' / ' + cap}</span></span><span class="rcode">${esc(r.code)}</span><span class="rb"><span class="rh">${esc(r.host)}의 방</span><span class="chp"><i></i>${FMAP.DUEL[r.mode] !== undefined ? esc(MAPS[FMAP.DUEL[r.mode]].name) : r.map === RANDOM ? '랜덤 맵' : esc(MAPS[r.map].name)}</span></span>`;
+    b.innerHTML = `<span class="blob"></span><span class="rt"><span class="cp pp">${r.team && r.mode !== 'team' ? '팀 ' : ''}${r.mode === 'team' ? '팀전' : r.mode === 'escalation' ? '에스컬레이션' : r.mode === 'laser' ? '레이저' : r.mode === 'sniper' ? '스나이퍼' : r.mode === 'brawl' ? '난전' : r.mode === 'tournament' ? '토너먼트' : r.mode === 'chaos' ? '카오스' : r.mode === 'zero' ? '제로 포인트' : r.mode === 'bull' ? '불스아이' : r.mode === 'bo3' ? 'BO5' : r.mode === 'mirror' ? '미러전' : r.mode === 'banpick' ? 'BO5 밴픽' : r.mode === 'squad' ? '드래프트' : r.mode === 'bomb' ? '폭탄 돌리기' : r.mode === 'disaster' ? '자연재해' : r.mode === 'cosmic' ? '코스믹' : r.mode === 'glitch' ? '시스템:오류' : r.mode === 'ap' ? '행동력' : '개인전'}</span><span class="st">${r.playing ? '게임 중' : full ? '가득 참' : r.count + ' / ' + cap}</span></span><span class="rcode">${esc(r.code)}</span><span class="rb"><span class="rh">${esc(r.host)}의 방</span><span class="chp"><i></i>${FMAP.DUEL[r.mode] !== undefined ? esc(MAPS[FMAP.DUEL[r.mode]].name) : r.map === RANDOM ? '랜덤 맵' : esc(MAPS[r.map].name)}</span></span>`;
     b.disabled = r.playing || r.count >= cap;
     b.onclick = () => joinRoom(r.code);
   });
@@ -524,9 +527,9 @@ function renderRoom() {
     pb.innerHTML = st.priv ? '<i>🔒</i><span>비공개</span>' : '<i>🔓</i><span>공개</span>'; pb.onclick = () => { if (canP) sendMsg({ type: 'priv', on: !st.priv }); }; } roomTabs().style.display = solo ? 'none' : 'flex';   // 솔로는 방 코드 · 팀전이 없어요
   const team = !solo && TM(st), isHost = me === st.host, filled = st.names.map((n, i) => n ? i : -1).filter(i => i >= 0), cnt = filled.length;
   // 모드 전환
-  const fixm = !solo && (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper') ? st.mode : null, escm = !!fixm || (!solo && (st.mode === 'mirror' || st.mode === 'bomb')), two = !solo && (st.mode === 'mirror' || st.mode === 'banpick'), tour = !solo && st.mode === 'tournament', chaos = !solo && st.mode === 'chaos', nm3 = !solo && ['zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch'].includes(st.mode) ? st.mode : null, mdn = nm3 || (chaos ? 'chaos' : team ? 'team' : fixm === 'escalation' ? 'esc' : fixm === 'laser' ? 'laser' : fixm === 'sniper' ? 'sniper' : tour ? 'tour' : 'ffa');
+  const fixm = !solo && (st.mode === 'escalation' || st.mode === 'laser' || st.mode === 'sniper') ? st.mode : null, escm = !!fixm || (!solo && (st.mode === 'mirror' || st.mode === 'bomb')), two = !solo && (st.mode === 'mirror' || st.mode === 'banpick'), tour = !solo && st.mode === 'tournament', chaos = !solo && st.mode === 'chaos', nm3 = !solo && ['zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'brawl', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch'].includes(st.mode) ? st.mode : null, mdn = nm3 || (chaos ? 'chaos' : team ? 'team' : fixm === 'escalation' ? 'esc' : fixm === 'laser' ? 'laser' : fixm === 'sniper' ? 'sniper' : tour ? 'tour' : 'ffa');
   const canPick = isHost && !solo;   // 솔로에서는 개인전 고정 · 방장만 바꿀 수 있어요
-  [['mffa', 'ffa'], ['mteam', 'team'], ['mesc', 'esc'], ['mlaser', 'laser'], ['msniper', 'sniper'], ['mtour', 'tour'], ['mchaos', 'chaos'], ['mzero', 'zero'], ['mbull', 'bull'], ['mbo3', 'bo3'], ['mmirror', 'mirror'], ['mbanpick', 'banpick'], ['msquad', 'squad'], ['mbomb', 'bomb'], ['mdisaster', 'disaster'], ['mapmode', 'ap'], ['mcosmic', 'cosmic'], ['mglitch', 'glitch']].forEach(([id, k]) => { const b = $(id); b.classList.toggle('on', mdn === k); b.classList.toggle('lock', !canPick); b.setAttribute('aria-selected', mdn === k); if (mdn === k) paintModeBtn(b); });
+  [['mffa', 'ffa'], ['mteam', 'team'], ['mesc', 'esc'], ['mlaser', 'laser'], ['msniper', 'sniper'], ['mtour', 'tour'], ['mchaos', 'chaos'], ['mzero', 'zero'], ['mbull', 'bull'], ['mbo3', 'bo3'], ['mmirror', 'mirror'], ['mbanpick', 'banpick'], ['msquad', 'squad'], ['mbomb', 'bomb'], ['mbrawl', 'brawl'], ['mdisaster', 'disaster'], ['mapmode', 'ap'], ['mcosmic', 'cosmic'], ['mglitch', 'glitch']].forEach(([id, k]) => { const b = $(id); b.classList.toggle('on', mdn === k); b.classList.toggle('lock', !canPick); b.setAttribute('aria-selected', mdn === k); if (mdn === k) paintModeBtn(b); });
   $('mbtn').classList.toggle('lock', !canPick); $('mps').textContent = canPick ? '함께 할 규칙을 골라요 · 고르면 바로 바뀌어요' : '방장만 모드를 바꿀 수 있어요 · 지금 모드를 확인해요';
   // 참가자 / 팀 구성
   { const tb = $('mteamon'), able = !solo && !st.ranked && ['bo3', 'squad', 'chaos'].includes(st.mode), canT = able && me === st.host;   // 👥 BO5 · 드래프트 · 카오스는 팀전으로도 할 수 있어요
@@ -534,7 +537,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'brawl' ? '🥊 난전 · 16개 특성 중 하나를 골라요 · 피해를 주고받으면 궁극기가 충전돼요 · 처치하면 체력 +30, 궁극기 +50 · 마지막 1명이 승리해요' : nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave && st.adv) { const ab = +ls.get('advBest') || 0; $('ptitle').textContent = '🗺️ 어드벤처'; $('pcount').textContent = ab ? `최고 ${advLabel(ab)}` : '';
     $('psub').textContent = '🗺️ 챕터마다 스테이지 5개 · 1~4 스테이지는 몹 전투 (그중 한 곳은 보상 카드 3장 중 하나 고르기) · 5 스테이지는 거대 보스 · 보스는 차례마다 공격 패턴이 바뀌어요 · 증강과 체력은 다음 스테이지로 이어져요 · 보스를 잡으면 더 강한 다음 챕터가 끝없이 이어져요'; }
   else if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
@@ -615,11 +618,28 @@ $('mbtn').onclick = () => { if (!$('mbtn').classList.contains('lock')) $('mpop')
 $('mpop').querySelector('.mx').onclick = closeModes;
 $('mpop').onclick = e => { if (e.target.id === 'mpop') closeModes(); else if (e.target.closest('.mgr button')) setTimeout(closeModes, 160); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mpop').hidden) closeModes(); });
+(() => {   // 🎮 모드 선택: 분류(기본 · 특수 규칙 · 이벤트)를 왼쪽에 두고 한 분류씩 보여줘요 · 카드에 손을 올리면 규칙 설명이 아래에 떠요
+  const pop = $('mpop'), box = pop && pop.querySelector('.mpb'); if (!box) return;
+  const groups = [...box.querySelectorAll('.mg')]; if (!groups.length) return;
+  const wrap = document.createElement('div'), nav = document.createElement('div'), body = document.createElement('div'), info = document.createElement('div');
+  wrap.className = 'mwrap'; nav.className = 'mnav'; body.className = 'mbody'; info.className = 'minfo';
+  groups.forEach(g => body.appendChild(g)); wrap.append(nav, body); box.append(wrap, info);
+  const tabs = groups.map((g, i) => { const h = g.querySelector('h4'), t = document.createElement('button'); t.type = 'button'; t.innerHTML = `<span>${h ? h.textContent.trim() : ''}</span><em>${g.querySelectorAll('.mgr button').length}</em>`; t.onclick = () => show(i); nav.appendChild(t); return t; });
+  const now = () => box.querySelector('.mgr button.on'), hint = b => { info.textContent = b ? (b.title || '') : ''; };
+  function show(i) { groups.forEach((g, k) => g.classList.toggle('cur', k === i)); tabs.forEach((t, k) => { t.classList.toggle('cur', k === i); t.classList.toggle('has', !!groups[k].querySelector('.mgr button.on')); }); }
+  const open = () => { const o = now(), gi = o ? groups.indexOf(o.closest('.mg')) : 0; show(Math.max(0, gi)); hint(o); };
+  new MutationObserver(() => { if (!pop.hidden) open(); }).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
+  box.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.mgr button'); if (b) hint(b); });
+  body.addEventListener('pointerleave', () => hint(now()));
+  open();
+})();
+
 $('mbull').onclick = () => sendMsg({ type: 'mode', mode: 'bull' });
 $('mbo3').onclick = () => sendMsg({ type: 'mode', mode: 'bo3' });
 $('mmirror').onclick = () => sendMsg({ type: 'mode', mode: 'mirror' });
 $('mbanpick').onclick = () => sendMsg({ type: 'mode', mode: 'banpick' });
 $('msquad').onclick = () => sendMsg({ type: 'mode', mode: 'squad' });
+$('mbrawl').onclick = () => sendMsg({ type: 'mode', mode: 'brawl' });
 $('mbomb').onclick = () => sendMsg({ type: 'mode', mode: 'bomb' });
 $('start').onclick = () => { enterFS(); sendMsg({ type: 'start' }); };
 $('leave').onclick = () => { sendMsg({ type: 'leave' }); me = -1; st = null; show('menu'); };
@@ -7196,25 +7216,81 @@ function bossAura(col, now, crown = true) {   // 탱크 좌표계(×2 배율) �
   ctx.restore();
 }
 let bossPatKey = null, advIntroKey = null, ultArm = false;
-const ULT_G = { r_grove: 'M12 21V10M12 14C7 14 4 11 4 7c5 0 8 3 8 7M12 12c0-5 3-8 8-8 0 5-3 8-8 8M8 21h8', r_sand: 'M3 20C5 6 15 2 19 16M15 13.5l4 3.5 2-5', r_glacier: 'M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2.5 3-2.5M9 20.500l3-2.500 3 2.500', r_flame: 'M12 2.500c.7 4 6 6.500 6 12a6 6 0 0 1-12 0c0-2.500 1-4 2.500-5.500.2 2 1 3 2.200 3.500-1-4-.4-7 1.300-10z', r_storm: 'M13.500 2L5 13.500h6L10 22l9-12.500h-6z', r_steel: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v8M8 12h8', r_abyss: 'M12 12c1.500-1 3 .500 2 2-1.500 2-5 1-5-2s3-5 6-4 4.500 5 2 8-7 4-10 1-3-9 1-12 8-3 11-1', r_serpent: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M12 2v5M12 17v5M2 12h5M17 12h5M10.7 12a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0', r_witch: 'M12 2.500c4 5 6.500 8.500 6.500 12a6.500 6.500 0 0 1-13 0c0-3.500 2.500-7 6.500-12zM12 11v7M8.500 14.500h7', r_neon: 'M2.5 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M10.500 12H22M14 8l4-2.500M14 16l4 2.500', r_kraken: 'M12 2.500c3 4 5 6.500 5 9.500a5 5 0 0 1-10 0c0-3 2-5.500 5-9.500zM3 21q3-2.500 6 0t6 0 6 0', r_sakura: 'M12 12C8.500 9 9 4 10.500 3L12 4.500 13.500 3C15 4 15.500 9 12 12z', r_grave: 'M5 21V11a7 7 0 0 1 14 0v10l-3.500-2.500L12 21l-3.500-2.500zM9.500 10.500v2M14.500 10.500v2', r_ruins: 'M8.5 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0M3 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M3 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', r_sky: 'M20 4C11 4 6 10 5.500 18.500 14 18 20 13 20 4zM3 21L15 9', r_reaper: 'M5 22L14.500 4M13.500 5.500C18 2 22 6 21.500 12c-2-4-5-5-9-4.500z' };   // 필살기 버튼 문양 (24×24 네온 선 · 증강 뱃지 아이콘과 같은 방식)
+const ULT_G = { r_grove: 'M12 21V10M12 14C7 14 4 11 4 7c5 0 8 3 8 7M12 12c0-5 3-8 8-8 0 5-3 8-8 8M8 21h8', r_sand: 'M3 20C5 6 15 2 19 16M15 13.5l4 3.5 2-5', r_glacier: 'M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2.5 3-2.5M9 20.500l3-2.500 3 2.500', r_flame: 'M12 2.500c.7 4 6 6.500 6 12a6 6 0 0 1-12 0c0-2.500 1-4 2.500-5.500.2 2 1 3 2.200 3.500-1-4-.4-7 1.300-10z', r_storm: 'M13.500 2L5 13.500h6L10 22l9-12.500h-6z', r_steel: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v8M8 12h8', r_abyss: 'M12 12c1.500-1 3 .500 2 2-1.500 2-5 1-5-2s3-5 6-4 4.500 5 2 8-7 4-10 1-3-9 1-12 8-3 11-1', r_serpent: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M12 2v5M12 17v5M2 12h5M17 12h5M10.7 12a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0', r_witch: 'M12 2.500c4 5 6.500 8.500 6.500 12a6.500 6.500 0 0 1-13 0c0-3.500 2.500-7 6.500-12zM12 11v7M8.500 14.500h7', r_neon: 'M2.5 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M10.500 12H22M14 8l4-2.500M14 16l4 2.500', r_kraken: 'M12 2.500c3 4 5 6.500 5 9.500a5 5 0 0 1-10 0c0-3 2-5.500 5-9.500zM3 21q3-2.500 6 0t6 0 6 0', r_sakura: 'M20 3l-1 5-9 9-3-3 9-9zM4.5 12.500l7 7M7.500 16.500L3 21', r_grave: 'M5 21V11a7 7 0 0 1 14 0v10l-3.500-2.500L12 21l-3.500-2.500zM9.500 10.500v2M14.500 10.500v2', r_ruins: 'M8.5 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0M3 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M3 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', r_sky: 'M20 4C11 4 6 10 5.500 18.500 14 18 20 13 20 4zM3 21L15 9', r_reaper: 'M5 22L14.500 4M13.500 5.500C18 2 22 6 21.500 12c-2-4-5-5-9-4.500z' };   // 필살기 버튼 문양 (24×24 네온 선 · 증강 뱃지 아이콘과 같은 방식)
 const ultMetal = id => {   // ⚡ 필살기 버튼: 납작한 금속 틀 + 네온 관(= 게이지) + 네온 선 문양
   const poly = (n, r, r2 = r) => Array.from({ length: n }, (_, i) => { const a = Math.PI * 2 * i / n - Math.PI / 2, q = i % 2 ? r2 : r; return (50 + q * Math.cos(a)).toFixed(1) + ',' + (50 + q * Math.sin(a)).toFixed(1); }).join(' ');
   const tube = poly(6, 38);
-  const d = ULT_G[id] || ULT_G.r_storm, petals = id === 'r_sakura' ? [0, 72, 144, 216, 288] : [0];
+  // 테두리: 분할 장갑판 + 모서리 장갑 + 가는 외곽선 · 위아래 속성 색 갈매기
+  const hv = r => Array.from({ length: 6 }, (_, i) => [50 + r * Math.sin(Math.PI / 3 * i), 50 - r * Math.cos(Math.PI / 3 * i)]);
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], pt = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const O = hv(46.8), I = hv(43), C = hv(49.6), J = hv(43.4);
+  const rim = `<polygon points="${pt(hv(49))}" stroke="#8792b4" stroke-width=".7"/>`
+    + O.map((o, k) => { const n = (k + 1) % 6; return `<polygon points="${pt([mix(o, O[n], .06), mix(o, O[n], .94), mix(I[k], I[n], .92), mix(I[k], I[n], .08)])}" fill="${['#69728f', '#535b78', '#454d6b', '#3f4764', '#4d5573', '#646d8b'][k]}"/>`; }).join('')
+    + C.map((c, k) => { const p = (k + 5) % 6, n = (k + 1) % 6, end = k % 3 === 0;
+      return `<polygon points="${pt([mix(c, C[p], .24), c, mix(c, C[n], .24), mix(J[k], J[n], .19), J[k], mix(J[k], J[p], .19)])}" fill="${k === 0 || k === 1 || k === 5 ? '#9aa4c5' : '#747ea1'}" stroke="#ccd3ea" stroke-width=".5"/>`
+        + (end ? `<path d="M${pt([mix(c, C[p], .2)])}L${pt([c])}L${pt([mix(c, C[n], .2)])}" style="stroke:var(--uc)" stroke-width="2.2"/>`
+          : `<circle cx="${(50 + (c[0] - 50) * .925).toFixed(1)}" cy="${(50 + (c[1] - 50) * .925).toFixed(1)}" r="1.5" style="fill:var(--uc)"/>`); }).join('');
+  const d = ULT_G[id] || ULT_G.r_storm, petals = [0];
   const art = c => `<g class="${c}" transform="translate(29 29) scale(1.75)">` + petals.map(r => `<path d="${d}" transform="rotate(${r} 12 12)"/>`).join('') + '</g>';
-  return `<svg class="um" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="umg"><stop offset="0" style="stop-color:var(--uc)" stop-opacity=".65"/><stop offset="1" style="stop-color:var(--uc)" stop-opacity="0"/></radialGradient><filter id="umf" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><polygon class="rim" points="${poly(6, 48)}"/><polygon class="face" points="${poly(6, 43)}"/><polygon class="off" points="${tube}"/>`
-    + '<circle class="core" cx="50" cy="50" r="33" fill="url(#umg)"/><g filter="url(#umf)">' + art('ag') + art('a1') + '</g>' + art('a2') + '<path class="shine" d="M28 36Q50 20 72 36"/></svg><span class="ug"><i></i></span>';
+  return `<svg class="um" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="umg-${id}"><stop offset="0" style="stop-color:var(--uc)" stop-opacity=".65"/><stop offset="1" style="stop-color:var(--uc)" stop-opacity="0"/></radialGradient><filter id="umf-${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><polygon class="face" points="${poly(6, 43)}"/>${rim}<polygon class="off" points="${tube}"/>`
+    + '<circle class="core" cx="50" cy="50" r="33" fill="url(#umg-${id})"/><g filter="url(#umf-${id})">' + art('ag') + art('a1') + '</g>' + art('a2') + '<path class="shine" d="M28 36Q50 20 72 36"/></svg><span class="ug"><i></i></span>';
 };
 function ultMsg(t, col) {   // 화면 중앙에 작게 잠깐 뜨는 필살기 안내
   let m = $('ultmsg'); if (!m) { m = document.createElement('div'); m.id = 'ultmsg'; m.setAttribute('role', 'status'); $('ultbtn').parentNode.appendChild(m); }
   m.textContent = t; m.style.setProperty('--uc', col); m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
+}
+let brawlFuse = false;   // 내가 방금 뱃지를 골라 확정했는지 (확정하면 어드벤처 융합 연출로 적용해요)
+function brawlPick(q, x) {   // 🥊 난전: 특성을 아직 안 골랐으면 출전 선택 화면 (가로형 · 뱃지를 고르면 융합 탱크로 바뀌어 보이고 → 확정)
+  const need = !!(st && st.mode === 'brawl' && q && q.on && q.hp > 0 && !x && st.winner === -1);
+  let box = $('brawlpick');
+  if (!need) { if (box) box.remove(); return; }
+  if (box) return;
+  const list = Object.values(FAUG.byId).filter(a => a.relic), badge = a => `<span class="bm" style="--v:100">${ultMetal(a.id)}</span>`;
+  const k0 = TK[looksAs(q, me)] ? looksAs(q, me) : 'basic', tc = TANKC[k0] || pc(me);
+  box = document.createElement('div'); box.id = 'brawlpick';
+  box.innerHTML = '<h3>궁극기 선택</h3><div class="grid">'
+    + list.map((a, n) => `<button data-id="${a.id}" style="--uc:${relicAcc(a)};--n:${n}">${badge(a)}<em>${a.name}</em></button>`).join('')
+    + `</div><div class="side"><div class="hero"><div class="pv"><i class="halo"></i>${tankSvg(210, 0, tc, k0)}</div><p class="hint">뱃지를 눌러 힘을 깨우세요</p></div><div class="acts"><button class="rnd">무작위</button><button class="go" disabled>출전</button></div></div>`;
+  let sel = null;
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('go')) { if (sel) { brawlFuse = true; sendMsg({ type: 'trait', id: sel.id }); } return; }
+    if (b.classList.contains('rnd')) { brawlFuse = true; sendMsg({ type: 'trait', id: list[Math.floor(Math.random() * list.length)].id }); return; }
+    sel = list.find(a => a.id === b.dataset.id);
+    box.querySelectorAll('.grid button').forEach(o => o.classList.toggle('on', o === b));
+    box.style.setProperty('--uc', relicAcc(sel));
+    const hero = box.querySelector('.hero');   // 🧬 고른 뱃지가 내 탱크에 스며든 융합 외형을 바로 보여줘요
+    hero.innerHTML = `<div class="pv fx"><i class="halo"></i>${tankSvg(210, 0, tc, k0, '', sel.id)}<span class="bdg">${badge(sel)}</span></div><b>${sel.name}</b><p>${String(sel.desc || '').replace(/^보스의 /, '')}</p>`;
+    drawTanks(hero);
+    box.querySelector('.go').disabled = false; SFX.card && SFX.card(3);
+  };
+  $('ultbtn').parentNode.appendChild(box);
+  drawTanks(box);
+}
+let bdepT = [];
+function showBrawlDeploy(p) {   // 🥊 난전 출전 화면 (가로형 · 네온 · 약 3.2초): 융합 탱크 입장 → 뱃지 결합 → 이름 · 장전 → 번쩍 → 옆으로 걷혀요
+  let v = $('bdeploy'); if (!v) { v = document.createElement('div'); v.id = 'bdeploy'; ($('game') || document.body).appendChild(v); }
+  bdepT.forEach(clearTimeout); bdepT = [];
+  v.style.setProperty('--uc', p.col);
+  v.innerHTML = `<div class="bd-bg"></div><div class="bd-ln t"></div><div class="bd-ln b"></div>
+    <div class="bd-top"><i></i><span>BRAWL · DEPLOY</span><i></i></div>
+    <div class="bd-stage"><span class="bd-glow"></span><div class="bd-tank">${tankSvg(250, 0, p.tcol, p.cur, '', p.trait.id)}</div><span class="bd-bdg"><span class="bm" style="--v:100">${ultMetal(p.trait.id)}</span></span><span class="bd-ring"></span><span class="bd-floor"></span></div>
+    <div class="bd-name"><small>${esc(p.names[0])} · 융합</small><b>「${esc(p.trait.name)}」</b><i class="bd-uline"></i><em>궁극기 장전 완료</em></div>
+    <div class="bd-flash"></div>`;
+  v.className = ''; void v.offsetWidth; v.className = 'on'; drawTanks(v);
+  const T = (f, ms) => bdepT.push(setTimeout(f, ms));
+  T(() => { v.classList.add('dock'); SFX.slam && SFX.slam(); }, 750);
+  T(() => { v.classList.add('nm'); SFX.shine && SFX.shine(); }, 1250);
+  T(() => { v.classList.add('go'); SFX.siren && SFX.siren(); }, 2000);
+  T(() => v.classList.add('out'), 2600);
+  T(() => { v.className = ''; v.innerHTML = ''; }, 3150);
 }
 function ultGlow(on, x) { document.body.classList.toggle('ultarm', !!on); if (on && x) document.body.style.setProperty('--uc', relicAcc(x)); }   // 장전하면 조이스틱이 속성 색으로 빛나요
 $('ultbtn').onclick = () => { if ($('ultbtn').classList.contains('full')) { ultArm = !ultArm; $('ultbtn').classList.toggle('arm', ultArm); $('ultbtn').querySelector('b').textContent = ultArm ? '장전 완료' : '필살기'; ultGlow(ultArm, myTrait(st.players[me])); if (ultArm) ultMsg('궁극기 장전', relicAcc(myTrait(st.players[me]))); SFX.card && SFX.card(3); } };
 function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴 배너 · 스테이지 시작 배너
   const bb = $('bossbar'); if (!bb) return;
   { const fc = $('fusechip'); if (fc) { fc.hidden = true; fc.innerHTML = ''; delete fc.dataset.k; } }   // 화면 중앙 상단의 융합 특성 뱃지는 없앴어요 (필살기 버튼에는 그대로 있어요)
-  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); u.hidden = !(st && st.adv && x && q.hp > 0 && st.winner === -1);   // ⚡ 필살기 게이지
+  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); u.hidden = !(st && (st.adv || st.mode === 'brawl') && x && q.hp > 0 && st.winner === -1); brawlPick(q, x);   // ⚡ 필살기 게이지
     if (!u.hidden) { const v = q.ult | 0, full = v >= 100; if (!full) ultArm = false; if (full && !u.classList.contains('full')) ultMsg('궁극기 준비 완료', relicAcc(x)); u.classList.toggle('full', full); u.classList.toggle('arm', ultArm); u.style.setProperty('--v', v); u.style.setProperty('--uc', relicAcc(x));
       if (u.dataset.k !== x.id) { u.dataset.k = x.id; u.innerHTML = `${ultMetal(x.id)}<b></b>`; }
       u.querySelector('b').textContent = ultArm ? '장전 완료' : full ? '필살기' : v + '%'; }
@@ -8325,7 +8401,7 @@ function introBanner() {   // 시작 연출 뒤에 뜨는 배너: 토너먼트�
   }
   if (st && st.type === 'state' && st.phase !== 'order' && st.mode !== 'bull') {   // 순서 정하기를 건너뛴 판(웨이브 2부터 · 다시 접속 등): 순서 정하기 문구 대신 누구 차례부터인지 알려줘요
     const tp = st.players && st.players[st.turn], who = st.turn === me ? '내 차례부터' : tp ? `${tp.name}의 차례부터` : '';
-    const T = st.bo ? `🏅 SET ${st.bo.set}` : { bomb: '💣 폭탄 돌리기', mirror: '🪞 미러전', disaster: '🌋 자연재해', ap: '⚡ 행동력', cosmic: '🌌 코스믹', zero: '💀 제로 포인트', team: '⚔️ 팀전', escalation: '🎲 에스컬레이션', laser: '🔦 레이저', sniper: '🔭 스나이퍼', chaos: '🃏 카오스' }[st.mode] || '⚔️ 전투 개시';
+    const T = st.bo ? `🏅 SET ${st.bo.set}` : { brawl: '🥊 난전', bomb: '💣 폭탄 돌리기', mirror: '🪞 미러전', disaster: '🌋 자연재해', ap: '⚡ 행동력', cosmic: '🌌 코스믹', zero: '💀 제로 포인트', team: '⚔️ 팀전', escalation: '🎲 에스컬레이션', laser: '🔦 레이저', sniper: '🔭 스나이퍼', chaos: '🃏 카오스' }[st.mode] || '⚔️ 전투 개시';
     return [T, `${st.bo ? boLine(st) + ' · ' : ''}${who ? who + ' 시작해요' : '전투 개시!'}`];
   }
   if (st && st.mode === 'bull') { const b = st.bullR || { round: 1, rounds: 3, miss: 2500 }; return [`🏹 불스아이 · ${b.round}/${b.rounds} 라운드`, `모두 같은 맵 · 거리 · 바람 · 라운드마다 한 발 · 목표물에서 떨어진 거리를 ${b.rounds}라운드 동안 더해 가장 짧은 사람이 우승! · 못 맞히면 +${Math.round(b.miss / MPP)}m`]; }

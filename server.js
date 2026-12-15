@@ -553,7 +553,7 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   }
   if (P1 && P1.boss && d > 0) d = gateDmg(P1, d);   // 🔥 각성 전 보스는 체력 50% 에서 딱 멈춰요
   if (foe && d > 0 && !g._sim) {
-    if (g.adv && !g._noCharge) { const n = Math.min(d, Math.max(0, P1.hp)); if (!P0.boss) ultCharge(P0, n * ULT_DEALT); if (!P1.boss) ultCharge(P1, n * ULT_TAKEN); }   // ⚡ 필살기 게이지: 맞혀도 · 맞아도
+    if ((g.adv || g.mode === 'brawl') && !g._noCharge) { const n = Math.min(d, Math.max(0, P1.hp)); if (!P0.boss) ultCharge(P0, n * ULT_DEALT); if (!P1.boss) ultCharge(P1, n * ULT_TAKEN); }   // ⚡ 필살기 게이지: 맞혀도 · 맞아도
     if (P1.gsh > 0) { const a2 = Math.min(P1.gsh, d); P1.gsh -= a2; d -= a2; AF && AF.push({ i: to, txt: `🔰 -${a2} 흡수`, c: '#7fd8ff' }); }   // 🔰 에너지 보호막이 먼저 막아요
     const hit = Math.min(d, Math.max(0, P1.hp));
     if (b.thornsR && hit > 0 && P0.hp > 1) { const t2 = Math.min(P0.hp - 1, Math.max(1, Math.round(hit * b.thornsR))); P0.hp -= t2; AF && AF.push({ i: from, txt: `🦔 반사 -${t2}`, c: '#ff9f6b' }); }   // 🦔 가시 장갑 (반사로는 쓰러지지 않아요)
@@ -649,6 +649,7 @@ function newGame(r) {
     players: SPAWN.map((sx, i) => ({ x: xs[i] ?? sx, hp: r.slots[i] ? 100 : 0, maxHp: 100, zero: r.mode === 'zero', charge: 0, mods: FAUG.calc([]), aug: [], lastHp: 100, lostFrac: 0, augTaken: 0, on: !!r.slots[i], team: r.slots[i] ? r.slots[i].team : 0, tank: r.slots[i] ? (r.mode === 'glitch' ? 'basic' : pickTank(r, i)) : 'basic', name: r.slots[i] ? r.slots[i].name : '', icon: r.slots[i] ? r.slots[i].icon : '' })),
   };
   const g = r.game; Object.defineProperty(g, '_r', { value: r, writable: true, enumerable: false });   // ⏱ 차례 시계가 방을 알 수 있게 (직렬화에는 안 들어가요)
+  if (r.mode === 'brawl') g.players.forEach((q, i) => { if (q.on && isBot(r, i)) brawlTrait(g, i); });
   if (r.wave) g.players.forEach((q, i) => { if (q.on && isBot(r, i)) { q.fragile = true; q.baseHp = q.hp = q.maxHp = q.lastHp = BOT_WAVE_HP; } });   // 웨이브 서바이벌: AI 는 한두 방이면 쓰러지는 약한 체력 (증강으로도 늘어나지 않아요)
   g.advMode = !!(r.wave && r.wave.adv);
   if (r.wave) { g.wv = { n: r.wave.n }; if (r.wave.carry) g.players.forEach((q, i) => { if (q.on && !isBot(r, i)) waveCarry(q, r.wave.carry); }); }   // 웨이브 서바이벌: 증강과 체력을 다음 웨이브로 이어가요
@@ -788,7 +789,8 @@ function checkEnd(r, animMs = 0) {   // animMs: 이번 포탄 화면 연출 길�
   phoenixRise(g);
   if (arguments.length > 1 && g.mode === 'bomb' && g.bomb && g.winner === -1) bombStep(r, g);   // 포탄을 쏜 직후: 폭탄 전달 · 심지 · 폭발
   g.deadOrder = g.deadOrder || []; g.kills = g.kills || {};   // 티어: 쓰러진 순서 (순위 계산) · 파괴 수 (보너스) — 쏜 사람이 파괴한 걸로 쳐요
-  g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; } });
+  g.players.forEach((p, i) => { if (p.on && p.hp <= 0 && !(p.res && p.res.length) && !g.deadOrder.includes(i)) { g.deadOrder.push(i); if (g.turn >= 0 && g.turn !== i) { g.kills[g.turn] = (g.kills[g.turn] | 0) + 1; const k = g.players[g.turn];
+    if (g.mode === 'brawl' && k && k.on && k.hp > 0) { k.hp = Math.min(k.maxHp, k.hp + BRAWL_HEAL); k.lastHp = k.hp; ultCharge(k, BRAWL_ULT); toRoom(r, { type: 'brawlkill', i: g.turn }); } } } });
   if (r.wave && g.kills) g.players.forEach((p, i) => {   // 🌊 웨이브 전용 '처치 시 회복': 사람이 AI 를 쓰러뜨릴 때마다 체력이 차올라요
     if (!p.on || p.hp > 0 || !isBot(r, i) || g.healed && g.healed.has(i)) return;
     g.healed = g.healed || new Set(); g.healed.add(i);
@@ -2824,6 +2826,14 @@ function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은
 const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45;
 const ultKind = p => (p.mods && p.mods.relic && p.mods.relic[0]) || null;
 function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n); }
+const BRAWL_HEAL = 30, BRAWL_ULT = 50;   // 🥊 난전: 처치 보상
+const TRAITS = () => Object.values(FAUG.byId).filter(a => a.relic).map(a => a.id);
+function brawlTrait(g, i, id) {   // 특성은 한 판에 하나만 · 고른 뒤에는 못 바꿔요
+  const p = g.players[i], all = TRAITS();
+  if (!p || !p.on || p.hp <= 0 || ultKind(p)) return null;
+  const t = all.includes(id) ? id : all[Math.floor(Math.random() * all.length)];
+  applyAug(p, t, g); return t;
+}
 function ultRain(r, g) {
   const { i, pt, angle } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;
   if (!tr || p.hp <= 0 || g.winner !== -1) return false;
@@ -2869,7 +2879,8 @@ function doFire(r, i, angle, power, useSup, auto, useUlt) {
   if (SG) {   // 💥 보스 고유 필살기: 포탄 대신 전장 자체를 공격해요
     const msg = castUlt(r, g, i); BP.boss.sig = null; if (g.afx.length) msg.afx = g.afx; g.afx = null; toRoom(r, msg); return true;
   }
-  const ult = !!useUlt && !!g.adv && (g.players[i].ult || 0) >= 100 && !!ultKind(g.players[i]);
+  if (g.mode === 'brawl') brawlTrait(g, i);   // 🥊 난전: 안 고르고 쏘면 무작위 특성
+  const ult = (!!useUlt || (g.mode === 'brawl' && isBot(r, i))) && (!!g.adv || g.mode === 'brawl') && (g.players[i].ult || 0) >= 100 && !!ultKind(g.players[i]);
   if (ult) { g.players[i].ult = 0; g._noCharge = true; }
   const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); g._noCharge = false;
   if (ult && msg && msg.shells && msg.shells.length) { const s = msg.shells.find(x => x.impact) || msg.shells[0]; g.ultRain = { i, angle: ang, pt: (s.impact || s.path[s.path.length - 1])[0] }; msg.ult = true; }
@@ -3518,7 +3529,7 @@ wss.on('connection', (ws, req) => {
     } else if (r && m.type === 'teamon' && !r.game && !r.bo && !r.sq && !r.solo && !r.ranked && ws.slot === host(r) && TEAMABLE.includes(r.mode)) {   // 방장이 팀전 켜기 / 끄기
       r.teamOn = !!m.on; toRoom(r, roomMsg(r)); pushList();
     } else if (r && m.type === 'mode' && !r.game && !r.bo && !r.sq && !r.solo && ws.slot === host(r)) {
-      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch'].includes(m.mode) ? m.mode : 'ffa';
+      const nm = ['team', 'escalation', 'laser', 'sniper', 'tournament', 'chaos', 'zero', 'bull', 'bo3', 'mirror', 'banpick', 'squad', 'bomb', 'disaster', 'ap', 'cosmic', 'glitch', 'brawl'].includes(m.mode) ? m.mode : 'ffa';
       if (TWO_MODES.includes(nm) && count(r) > 2) return send(ws, { type: 'error', msg: TWO_MSG });
       const wasTeam = r.mode === 'team'; r.mode = nm;
       if (!TEAMABLE.includes(nm)) r.teamOn = false; else if (wasTeam) r.teamOn = true;   // 팀전에서 BO5 · 드래프트 · 카오스로 바꾸면 팀 구성을 그대로 이어가요
@@ -3593,6 +3604,8 @@ wss.on('connection', (ws, req) => {
       advPick(r, ws.slot, m.k | 0, m.sub);
     } else if (r && m.type === 'fuse') {   // ⚠ 시스템:오류: 융합할 두 장
       fuseMsg(r, ws.slot, m.pick);
+    } else if (r && m.type === 'trait' && r.game && r.game.mode === 'brawl') {   // 🥊 난전: 특성(궁극기) 자유 선택
+      const t = brawlTrait(r.game, ws.slot, m.id); if (t) toRoom(r, { type: 'trait', i: ws.slot, id: t });
     } else if (r && m.type === 'ap') {
       apAct(r, ws.slot, m.act);
     }
