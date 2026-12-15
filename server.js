@@ -2821,9 +2821,9 @@ function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은
   out.sup = true; return out;
 }
 // ⚡ 필살기: 게이지가 가득 차면 그 한 발이 떨어진 곳에 융합한 특성이 5번 쏟아져요
-const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45, ULT_HIT_MAX = 20;   // ULT_HIT_MAX: 한 번 맞히거나 맞을 때 게이지가 한꺼번에 차는 최대치 (스나이퍼 · 고폭탄 한두 방에 가득 차는 걸 막아요)
+const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45;
 const ultKind = p => (p.mods && p.mods.relic && p.mods.relic[0]) || null;
-function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + Math.min(ULT_HIT_MAX, n)); }
+function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n); }
 function ultRain(r, g) {
   const { i, pt, angle } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;
   if (!tr || p.hp <= 0 || g.winner !== -1) return false;
@@ -2844,7 +2844,7 @@ function ultRain(r, g) {
   if (g.fires.length) startBurn(r);
   const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / FMAP.SHOT_SPEED + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
   if (!checkEnd(r, ms - 2000)) g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
-  toRoom(r, { type: 'shot', by: i, angle, kind, shells, grav, zone, icpt: [], el: null, beam: 1, ult: true, rain: true });   // rain: 클라이언트 궁극기 2막 연출 신호
+  toRoom(r, { type: 'shot', by: i, angle, kind, shells, grav, zone, icpt: [], el: null, beam: 1, ult: true });
   return true;
 }
 function doFire(r, i, angle, power, useSup, auto, useUlt) {
@@ -3206,15 +3206,14 @@ function advReward(r, g) {   // 보상 스테이지: 카드 3장 (증강 1장은
 }
 function advPick(r, i, k, sub) {
   const W = r.wave; if (!W || !W.reward || W.reward.hi !== i) return;
-  const { cards, g, swap } = W.reward, c = cards[Math.max(0, Math.min(cards.length - 1, k))], C = W.carry; W.reward = null; clearTimeout(W.rwTimer);
+  const { cards, g } = W.reward, c = cards[Math.max(0, Math.min(cards.length - 1, k))], C = W.carry; W.reward = null; clearTimeout(W.rwTimer);
   if (c.t === 'aug') { const vs = FAUG.SUBS[c.id]; C.aug.push(vs ? (vs.includes(sub) ? sub : vs[Math.floor(Math.random() * vs.length)]) : c.id); }   // 🔮 원소 각인: 고른 원소 (안 골랐으면 무작위)
   else if (c.t === 'heal') C.frac = Math.min(1, C.frac + .6);
   else if (c.t === 'maxhp') { C.advHp = (C.advHp || 0) + 30; C.frac = Math.min(1, C.frac + .15); }
   else if (c.t === 'dmg') C.advDmg = (C.advDmg || 1) * 1.12;
   C.noHeal = false;
   const sl = r.slots[i]; if (sl && sl.ws) send(sl.ws, { type: 'advPicked', k });
-  if (swap) setTimeout(() => (swap > 1 ? advSwapReward(r, g, swap - 1) : advGo(r, g, 0)), 900);   // 🔁 교체 보너스: 한 번 더 고르거나, 끝났으면 다음 스테이지로
-  else setTimeout(() => waveNext(r, g), 900);
+  setTimeout(() => waveNext(r, g), 900);
 }
 const ADV_SWAP_N = 3, ADV_BOSS_DIE_MS = 3000;   // 👑 보스 전용 최후 연출 시간만큼 더 기다려요   // 🔁 보스 처치 후 탱크 교체: 후보 3대 + 그대로
 function advTank(r, g) {   // 👑 보스 처치 뒤: ① 🧬 보스 특성 융합 → ② 짝수 챕터면 🔁 탱크 교체
@@ -3223,7 +3222,7 @@ function advTank(r, g) {   // 👑 보스 처치 뒤: ① 🧬 보스 특성 융
   const sp = advSpec(r, W.n), sl = r.slots[hi], trait = W.traitOffer; W.traitOffer = null;
   if (!trait && sp.c % 2 === 1) return advGo(r, g, 900);   // 고를 것이 없으면 바로 다음으로
   const pool = trait ? [] : KINDS.filter(k => k !== p.tank).sort(() => Math.random() - .5).slice(0, ADV_SWAP_N);
-  const lost = W.carry.aug.filter(id => { const a = FAUG.byId[id]; return a && a.tank && a.tank !== 'all'; }).length;   // 교체하면 사라지는 전용 증강 수 (카드에 안내)
+  const lost = W.carry.aug.filter(id => { const a = FAUG.byId[id]; return a && a.tank && a.tank !== 'all'; }).length;
   const BB = BOSS_BY[sp.boss];
   W.swap = { hi, g, pool, trait };
   if (sl && sl.ws) send(sl.ws, { type: 'advTank', turn: trait ? 'fuse' : 'swap', cur: p.tank, pool, trait, curTrait: advTrait(W.carry.aug), lost, c: sp.c, fboss: BB ? { name: BB.name, icon: BB.icon, col: BB.col } : null });
@@ -3246,27 +3245,18 @@ function advSwap(r, i, k) {
     if (advSpec(r, W.n).c % 2 === 0) return setTimeout(() => advTank(r, g), ms);
     return advGo(r, g, ms);
   }
-  const swapped = !!(k && pool.includes(k) && sl);
-  if (swapped) {   // 🔁 탱크 교체: 공통 증강 · 보스 특성은 그대로, 전용 증강은 사라지고 → 그 대신 새 탱크로 증강을 2번 골라요
+  if (k && pool.includes(k) && sl) {
     sl.tank = k;
-    C.aug = C.aug.filter(id => { const a = FAUG.byId[id]; return !a || !a.tank || a.tank === 'all' || a.tank === k; });
-    W.swapTank = k;
+    const keep = [], conv = [];   // 전용 증강은 같은 등급의 공통 증강으로 바뀌어요 (단계는 그대로 이어가요)
+    C.aug.forEach(id => { const a = FAUG.byId[id]; if (a && a.tank && a.tank !== k) conv.push(a); else keep.push(id); });
+    conv.forEach(a => {
+      const cand = FAUG.POOL.filter(b => !b.tank && !b.curse && (b.rarity || 'common') === (a.rarity || 'common') && FAUG.levelOf(keep, b.id) < FAUG.maxLv(b, ADV_LV_MAX));
+      const b = cand[Math.floor(Math.random() * cand.length)]; if (b) keep.push(b.id);
+    });
+    C.aug = keep;
   }
-  if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k: swapped ? k : null });
-  if (swapped) setTimeout(() => advSwapReward(r, g, ADV_SWAP_PICKS), 900); else advGo(r, g, 900);
-}
-const ADV_SWAP_PICKS = 2;   // 탱크를 바꾸면 받는 증강 선택 횟수
-function advSwapReward(r, g, left) {   // 🎁 교체 보너스: 새 탱크 기준 증강 카드 3장 중 하나 (left 번 반복)
-  const W = r.wave; if (rooms.get(r.code) !== r || r.game !== g || !W) return;
-  const hi = g.players.findIndex((p, i) => p.on && !isBot(r, i)); if (hi < 0) return;
-  const have = W.carry.aug, tank = W.swapTank || g.players[hi].tank;
-  const offers = FAUG.offer(tank, have, 3, [], true, false, ADV_LV_MAX), cards = [];
-  offers.forEach(a => { const A = FAUG.byId[a] || a; cards.push({ t: 'aug', id: A.id, icon: A.icon, name: A.name, desc: FAUG.describe(A.id, FAUG.levelOf(have, A.id) + 1), lv: FAUG.levelOf(have, A.id) + 1, rarity: A.rarity || 'common' }); });
-  if (!cards.length) return advGo(r, g, 600);
-  W.reward = { cards, hi, g, swap: left };
-  const sp = advSpec(r, W.n), sl = r.slots[hi];
-  if (sl && sl.ws) send(sl.ws, { type: 'advReward', cards: cards.map(({ t, id, icon, name, desc, lv, rarity }) => ({ t, id, icon, name, desc, lv, rarity })), c: sp.c, s: sp.s, sw: [ADV_SWAP_PICKS - left + 1, ADV_SWAP_PICKS] });
-  clearTimeout(W.rwTimer); W.rwTimer = setTimeout(() => advPick(r, hi, 0), 60000);
+  if (sl && sl.ws) send(sl.ws, { type: 'advSwapped', k: k && pool.includes(k) ? k : null });
+  advGo(r, g, 900);
 }
 function waveReset(r) {   // 한 번의 도전이 끝났어요: 대기실로 돌아가면 1웨이브부터 다시 해요
   const W = r.wave, hi = r.slots.findIndex(s => s && !s.bot);
