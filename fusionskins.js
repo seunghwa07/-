@@ -19,6 +19,10 @@
     r_ruins:   ['#c98d4a', '#8a6238', .32, 'crack', 'smoke', 'grain'],
     r_sky:     ['#f2f6ff', '#ffffff', .28, null, 'wind', 'feather'],
     r_reaper:  ['#e24fc8', '#6b1f6e', .46, null, null, 'soul'],
+    r_blast:   ['#ff7a45', '#d9552f', .36, 'crackHot', 'smoke', 'ember'],
+    r_burst:   ['#ff3d8b', '#c42a6a', .34, null, null, 'spark'],
+    r_star:    ['#ffe97a', '#fff3b0', .26, null, null, 'glint'],
+    r_barrage: ['#8fb0ff', '#5a78c8', .4, 'rivet', 'smoke', 'glint'],
   };
   const W = 170, H = 120, OX = 85, OY = 92;
   let off = null;

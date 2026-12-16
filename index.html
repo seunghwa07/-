@@ -191,7 +191,7 @@
         <button id="mlaser" role="tab" title="모두 레이저 탱크 · 한 방이면 끝"><span class="mi">🔦</span><span class="mt"><b>레이저</b><small>벽에 튕기는 즉사 빔</small></span></button>
         <button id="msniper" role="tab" title="모두 스나이퍼 탱크 · 한 방 한 방이 묵직해요"><span class="mi">🔭</span><span class="mt"><b>스나이퍼</b><small>모두 저격탄 탱크</small></span></button>
         <button id="mzero" role="tab" title="모두 체력 1 · 한 방만 맞아도 파괴 · 플라즈마/에코/레일건/유도탄 탱크 금지"><span class="mi">💀</span><span class="mt"><b>제로 포인트</b><small>한 방이면 끝</small></span></button>
-        <button id="mbrawl" role="tab" title="16개 특성 중 골라 궁극기로 싸워요 · 처치하면 체력과 게이지 회복"><span class="mi">🥊</span><span class="mt"><b>난전</b><small>궁극기 개인전</small></span></button>
+        <button id="mbrawl" role="tab" title="20개 특성 중 골라 궁극기로 싸워요 · 처치하면 체력과 게이지 회복"><span class="mi">🥊</span><span class="mt"><b>난전</b><small>궁극기 개인전</small></span></button>
         <button id="mbomb" role="tab" title="포탄은 피해가 없어요 · 맞히면 폭탄이 그 사람에게 · 넘겨도 심지는 이어져요 · 심지가 다 타면 든 사람이 탈락"><span class="mi">💣</span><span class="mt"><b>폭탄 돌리기</b><small>맞히면 폭탄 전달 · 터지면 탈락</small></span></button>
         <button id="mchaos" role="tab" title="2턴마다 증강 선택 · 저주가 섞여 나와요"><span class="mi">🃏</span><span class="mt"><b>카오스</b><small>무작위 증강 · 저주</small></span></button>
         <button id="mdisaster" role="tab" title="3차례마다 자연재해 · 중앙 토네이도 · 지진 · 화산 분출 · 유성우 · 해일"><span class="mi">🌋</span><span class="mt"><b>자연재해</b><small>토네이도 · 지진 · 화산 · 해일</small></span></button>
@@ -271,6 +271,8 @@
   <div id="am" class="pad" data-l="조준"><div class="glass"></div><b id="amdeg">45°</b><svg class="arc" viewBox="-50 -43.3 100 86.6"><path class="orbit" d="M -27 0 A 27 27 0 0 1 27 0"/><path class="ticks" d="M37.60 -0.00L41.40 -0.00M37.48 -10.04L39.02 -10.46M33.60 -19.40L34.99 -20.20M27.44 -27.44L28.57 -28.57M19.40 -33.60L20.20 -34.99M10.04 -37.48L10.46 -39.02M0.00 -37.60L0.00 -41.40M-10.04 -37.48L-10.46 -39.02M-19.40 -33.60L-20.20 -34.99M-27.44 -27.44L-28.57 -28.57M-33.60 -19.40L-34.99 -20.20M-37.48 -10.04L-39.02 -10.46M-37.60 -0.00L-41.40 -0.00"/><circle class="dot" r="1.8"/></svg><i id="beam" class="beam"></i><div class="knob"></div></div>
   <div id="appip" hidden></div><button id="apfix" class="apbtn" hidden title="행동력 2 · 체력 +10 · 차례당 1번"><span>🔧</span><b>수리</b><i>2</i></button><button id="apend" class="apbtn" hidden title="남은 행동력을 아끼고 차례를 넘겨요"><span>⏭</span><b>넘기기</b></button>
   <button id="ultbtn" hidden></button>
+  <div id="hudcap" hidden></div>
+  <div id="hudbar" hidden><span>✋ 버튼을 끌어서 옮기세요</span><button type="button" id="hudbarreset">되돌리기</button><button type="button" id="hudbarok">완료</button></div>
   <button id="fire"><svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><b>발사</b></button>
   <button id="elem" hidden title="원소 바꾸기 (E)"><span class="ei">🔥</span><b>불</b><span class="ed"><i></i><i></i><i></i><i></i></span></button>
   <button id="sup" hidden title="보급탄 사용 / 해제 (Q)"><span class="si">📦</span><b>보급탄</b><small id="supn"></small></button>
@@ -385,6 +387,15 @@
       <div class="row"><div><b>BGM</b><small>로비 · 선택 화면 · 전투(위기 때 긴박하게) · 승리/패배</small></div><button id="bgon" class="tg" role="switch" aria-checked="true"><i></i><b>켜짐</b></button></div>
       <div class="row vol"><div><b>BGM 크기</b><small>효과음보다 작게 깔리는 게 기본이에요</small></div><span id="bgv">60%</span></div>
       <div class="sl"><span aria-hidden="true">🔈</span><input id="bgvol" type="range" min="0" max="100" step="5" value="60" aria-label="BGM 크기"><span aria-hidden="true">🔊</span></div>
+    </section>
+    <section id="hudsec">
+      <h5>🎮 조작 배치</h5>
+      <div class="row"><div><b>조이스틱</b><small>이동과 조준의 좌우 위치</small></div></div>
+      <div class="abtns" data-hud="swap"><button type="button" data-v="0">이동 ◀ ▶ 조준</button><button type="button" data-v="1">조준 ◀ ▶ 이동</button></div>
+      <div class="row"><div><b>궁극기 버튼</b><small>난전 · 어드벤처의 필살기 버튼 위치</small></div></div>
+      <div class="abtns" data-hud="ult"><button type="button" data-v="auto">기본</button><button type="button" data-v="fire">발사 위</button><button type="button" data-v="move">이동 옆</button><button type="button" data-v="center">가운데</button></div>
+      <div class="row"><div><b>직접 옮기기</b><small>이동·조준 조이스틱, 발사, 궁극기 버튼을 손가락으로 끌어서 원하는 자리에 놓아요</small></div></div>
+      <div class="abtns"><button type="button" id="hudedit">✋ 화면에서 직접 옮기기</button><button type="button" id="hudreset">↺ 위치 되돌리기</button></div>
     </section>
     <p class="note">설정은 이 기기에 저장돼요. 휴대폰은 무음 모드를 꺼야 소리가 나요.</p>
     <p class="note" id="adiag"></p>

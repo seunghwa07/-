@@ -4,7 +4,7 @@ const relicSvg = (() => {
   const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim()); const v = m ? parseInt(m[1], 16) : 0xffd36b; return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
   const mix = (h, t, w) => { const a = hx(h), b = hx(t); return '#' + a.map((x, i) => Math.round(x + (b[i] - x) * w).toString(16).padStart(2, '0')).join(''); };
   const O = 'rgba(10,12,30,.4)', ST = '#9aa6c2';   // O: 테두리(거의 검정) · ST: 강철 선
-  const COL = { r_grove: '#6dff9a', r_sand: '#ffc24d', r_glacier: '#8fe6ff', r_flame: '#ff6a3d', r_storm: '#7df3ff', r_steel: '#b9c8ff', r_abyss: '#b98cff', r_serpent: '#3dffb0', r_witch: '#a6ff3d', r_neon: '#ff3dd8', r_kraken: '#2e8bff', r_sakura: '#ff8ac8', r_grave: '#8affd0', r_ruins: '#ffb35a', r_sky: '#ffe6a0', r_reaper: '#ff5fd0' };
+  const COL = { r_grove: '#6dff9a', r_sand: '#ffc24d', r_glacier: '#8fe6ff', r_flame: '#ff6a3d', r_storm: '#7df3ff', r_steel: '#b9c8ff', r_abyss: '#b98cff', r_serpent: '#3dffb0', r_witch: '#a6ff3d', r_neon: '#ff3dd8', r_kraken: '#2e8bff', r_sakura: '#ff8ac8', r_grave: '#8affd0', r_ruins: '#ffb35a', r_sky: '#ffe6a0', r_reaper: '#ff5fd0', r_blast: '#ff7a45', r_burst: '#ff3d8b', r_star: '#ffe97a', r_barrage: '#8fb0ff' };
   const build = (c, u) => {
     const M = `url(#${u}m)`, Md = `url(#${u}d)`, F = `url(#${u}f)`, L = mix(c, '#ffffff', .7);
     const sh = (d, f, sw = 2) => `<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${sw * .6}" stroke-linejoin="round"/>`;
@@ -75,6 +75,14 @@ const relicSvg = (() => {
     // 🌙 그림자 · 처치 회복 : 금속 낫 자루 + 네온 베는 날 + 영혼 불씨
     r_reaper: P => P.ln('M10 60 L36 13', 3.4, '#6f7a96') + P.sh('M35 14 C48 3 62 13 61 33 C56 21 46 18 33 22Z', P.M) + P.ng('M36 16 C47 8 57 14 59 28', 2) + P.sh('M31 20 L40 23 L36 29 L28 25Z', P.Md, 1.6) + P.nc(35, 14, 3.4) +
       P.nf('M14 7 C8 8 5 14 8 20 C9 14 12 11 18 11 C17 9 16 8 14 7Z') + P.nc(24, 26, 1.6) + P.nc(8, 34, 1.4) + P.nc(21, 40, 1.2),
+    // 💣 폭발 : 금속 폭탄 + 네온 심지 불꽃
+    r_blast: P => P.ci(28, 40, 18, P.M) + P.ci(28, 40, 13, '#0c0f1e', 2) + P.ng('M28 30 C36 32 39 38 37 47', 1.6) + P.sh('M23 19 H33 L31 24 H25Z', P.Md, 1.6) + P.ln('M30 19 C33 12 41 12 44 6', 2.4, '#9aa6c2') + P.nc(46, 5, 3.4) + P.ng('M52 10 L58 8 M54 16 L60 17 M49 0 L50 -3', 1.2) + P.nc(28, 40, 3.2),
+    // 🎇 파열 : 가시 기뢰 + 네온 코어
+    r_burst: P => [0, 45, 90, 135, 180, 225, 270, 315].map(r => `<path d="M32 4 L36 18 H28Z" fill="${P.M}" stroke="${O}" stroke-width="1.2" stroke-linejoin="round" transform="rotate(${r} 32 32)"/>`).join('') + P.ci(32, 32, 15, P.M) + P.ci(32, 32, 10.5, '#0c0f1e', 2) + P.ng('M32 24 V40 M24 32 H40', 1.8) + P.nc(32, 32, 4),
+    // ⭐ 별빛 : 금속 별 + 네온 가장자리
+    r_star: P => P.sh('M32 3 L38.5 25.5 L61 32 L38.5 38.5 L32 61 L25.5 38.5 L3 32 L25.5 25.5Z', P.M) + `<path d="M32 3 L38.5 25.5 L32 32Z M32 61 L25.5 38.5 L32 32Z" fill="#fff" fill-opacity=".14"/>` + P.ng('M32 10 L36.500 27.500 L54 32 L36.500 36.500 L32 54 L27.500 36.500 L10 32 L27.500 27.500Z', 1.5) + P.nc(32, 32, 4) + P.nc(51, 12, 1.8) + P.nc(13, 52, 1.6),
+    // ✈️ 폭격 : 금속 미사일 + 네온 불꽃
+    r_barrage: P => P.sh('M32 3 C41 12 41 30 39 44 H25 C23 30 23 12 32 3Z', '#e4ebfa') + `<path d="M32 3 C41 12 41 30 39 44 H32Z" fill="#8d9bbb"/>` + P.sh('M25 34 L14 50 L25 46Z', P.Md, 1.6) + P.sh('M39 34 L50 50 L39 46Z', P.Md, 1.6) + P.ng('M32 10 V40', 1.4) + P.nf('M27 46 L32 61 L37 46Z') + P.nc(32, 22, 3.2),
   };
   return (id, col, uid) => {
     const f = I[id]; if (!f) return '';
@@ -88,7 +96,7 @@ const relicSvg = (() => {
 
 // 뱃지 틀: 어두운 금속 육각 + 유물 색 네온 테두리 (아이콘과 같은 재질로 맞춰요)
 const relicHex = (id, col, uid) => {
-  const COLS = { r_grove: '#6dff9a', r_sand: '#ffc24d', r_glacier: '#8fe6ff', r_flame: '#ff6a3d', r_storm: '#7df3ff', r_steel: '#b9c8ff', r_abyss: '#b98cff', r_serpent: '#3dffb0', r_witch: '#a6ff3d', r_neon: '#ff3dd8', r_kraken: '#2e8bff', r_sakura: '#ff8ac8', r_grave: '#8affd0', r_ruins: '#ffb35a', r_sky: '#ffe6a0', r_reaper: '#ff5fd0' };
+  const COLS = { r_grove: '#6dff9a', r_sand: '#ffc24d', r_glacier: '#8fe6ff', r_flame: '#ff6a3d', r_storm: '#7df3ff', r_steel: '#b9c8ff', r_abyss: '#b98cff', r_serpent: '#3dffb0', r_witch: '#a6ff3d', r_neon: '#ff3dd8', r_kraken: '#2e8bff', r_sakura: '#ff8ac8', r_grave: '#8affd0', r_ruins: '#ffb35a', r_sky: '#ffe6a0', r_reaper: '#ff5fd0', r_blast: '#ff7a45', r_burst: '#ff3d8b', r_star: '#ffe97a', r_barrage: '#8fb0ff' };
   const c = col || COLS[id]; if (!c) return '';
   const hp = (r, k = 50) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i - Math.PI / 2; return (k + r * Math.cos(a)).toFixed(1) + ',' + (k + r * Math.sin(a)).toFixed(1); }).join(' ');
   const dots = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i - Math.PI / 2; return `<circle cx="${(50 + 46 * Math.cos(a)).toFixed(1)}" cy="${(50 + 46 * Math.sin(a)).toFixed(1)}" r="1.9" fill="${c}"/>`; }).join('');

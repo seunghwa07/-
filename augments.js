@@ -380,6 +380,10 @@
     { id: 'ut_ruins', tank: null, ult: true, ultOf: 'r_ruins', rarity: 'rare', icon: '⚙️', name: '파편 폭풍', desc: '소탄 수 ×1.5 · 집속탄 피해 ×1.15', mods: { shells: 1.5, kindDmg: { cluster: 1.15 } } },
     { id: 'ut_sky', tank: null, ult: true, ultOf: 'r_sky', rarity: 'rare', icon: '🪶', name: '순풍', desc: '곡사포 피해 ×1.2 · 바람 영향 ×0.8', mods: { windx: .8, mortarGrow: 1.15, kindDmg: { mortar: 1.2 } } },
     { id: 'ut_reaper', tank: null, ult: true, ultOf: 'r_reaper', rarity: 'epic', icon: '🌙', name: '영혼 수확', desc: '섀도우 피해 ×1.3 · 어둠 영역이 남는 차례 +1', mods: { turns: 1, kindDmg: { shadow: 1.3 } } },
+    { id: 'ut_blast', tank: null, ult: true, ultOf: 'r_blast', rarity: 'epic', icon: '💣', name: '대폭발', desc: '고폭탄 피해 ×1.25 · 폭발 범위 ×1.15', mods: { rad: 1.15, kindDmg: { explosive: 1.25 } } },
+    { id: 'ut_burst', tank: null, ult: true, ultOf: 'r_burst', rarity: 'rare', icon: '🎇', name: '연쇄 파열', desc: '파열탄 피해 ×1.25 · 폭발 범위 ×1.1', mods: { rad: 1.1, kindDmg: { burster: 1.25 } } },
+    { id: 'ut_star', tank: null, ult: true, ultOf: 'r_star', rarity: 'rare', icon: '⭐', name: '유성의 축복', desc: '별빛탄 피해 ×1.3 · 폭발 범위 ×1.1', mods: { rad: 1.1, kindDmg: { basic: 1.3 } } },
+    { id: 'ut_barrage', tank: null, ult: true, ultOf: 'r_barrage', rarity: 'rare', icon: '✈️', name: '전면 폭격', desc: '융단 폭격 피해 ×1.25 · 폭발 범위 ×1.1', mods: { rad: 1.1, kindDmg: { carpet: 1.25 } } },
     // ----- 🧬 보스 특성 (relic: true · 어드벤처에서 그 보스를 쓰러뜨리면 융합할 수 있어요 · 한 개만 · 선택지에는 안 나와요) · relicFuse: 내 포탄에 보스의 탄 특성이 녹아들어요 (조화 융합) -----
     { id: 'r_grove',   tank: null, relic: true, rarity: 'legendary', icon: '🌳', name: '자연 속성',  desc: '보스의 자연 능력 · 포탄에 가시가 깃들어요 · 내 차례마다 체력 +4', mods: { relicFuse: 'cactus', regen: 4 } },
     { id: 'r_sand',    tank: null, relic: true, rarity: 'legendary', icon: '🦂', name: '모래 속성',    desc: '보스의 모래 능력 · 포탄이 곡사포처럼 멀리 갈수록 강해져요 · 주는 피해 ×1.1', mods: { relicFuse: 'mortar', dmg: 1.1 } },
@@ -397,6 +401,10 @@
     { id: 'r_ruins',   tank: null, relic: true, rarity: 'legendary', icon: '⚙️', name: '파편 속성',      desc: '보스의 파편 능력 · 포탄이 작은 폭탄들로 흩어져요 · 폭발 범위 ×1.1 · 최대 체력 +10', mods: { relicFuse: 'cluster', rad: 1.1, hp: 10 } },
     { id: 'r_sky',     tank: null, relic: true, rarity: 'legendary', icon: '🪶', name: '바람 속성',    desc: '보스의 바람 능력 · 포탄이 곡사포처럼 멀리 날아가요 · 바람 영향 ×0.6 · 주는 피해 ×1.06', mods: { relicFuse: 'mortar', windx: .6, dmg: 1.06 } },
     { id: 'r_reaper',  tank: null, relic: true, rarity: 'legendary', icon: '🌙', name: '영혼 속성',      desc: '보스의 영혼 능력 · 포탄에 어둠이 깃들어요 · 적을 쓰러뜨리면 체력 +12', mods: { relicFuse: 'shadow', killHeal: 12 } },
+    { id: 'r_blast',   tank: null, relic: true, rarity: 'legendary', icon: '💣', name: '폭발 속성',    desc: '보스의 폭발 능력 · 포탄이 크게 터져요 · 주는 피해 ×1.05', mods: { relicFuse: 'explosive', dmg: 1.05 } },
+    { id: 'r_burst',   tank: null, relic: true, rarity: 'legendary', icon: '🎇', name: '파열 속성',    desc: '보스의 파열 능력 · 포탄이 넓게 터져 흩어져요 · 최대 체력 +10', mods: { relicFuse: 'burster', hp: 10 } },
+    { id: 'r_star',    tank: null, relic: true, rarity: 'legendary', icon: '⭐', name: '별빛 속성',    desc: '보스의 별빛 능력 · 포탄이 정확하게 꽂혀요 · 받는 피해 ×0.95', mods: { relicFuse: 'basic', taken: .95 } },
+    { id: 'r_barrage', tank: null, relic: true, rarity: 'legendary', icon: '✈️', name: '폭격 속성',    desc: '보스의 폭격 능력 · 융단처럼 쏟아부어요 · 이동력 ×1.1', mods: { relicFuse: 'carpet', fuel: 1.1 } },
     // ----- ⏳ 장기전 (wave: true · 웨이브·어드벤처에서만 · 보스처럼 오래 버티는 싸움에 강해요) · long: true 는 '⏳ 장기전' 표시 -----
     { id: 'l_nano',    tank: null, wave: true, long: true, rarity: 'rare',      icon: '🔧', name: '나노 수리',     desc: '내 차례가 시작될 때마다 체력 회복', lv: [{ regen: 4 }, { regen: 6 }, { regen: 9 }], mods: { regen: 4 } },
     { id: 'l_giant',   tank: null, wave: true, long: true, rarity: 'epic',      icon: '🗡️', name: '거인 사냥꾼',   desc: '보스에게 주는 피해 증가', lv: [{ bossDmg: 1.25 }, { bossDmg: 1.35 }, { bossDmg: 1.5 }], mods: { bossDmg: 1.25 } },
@@ -827,15 +835,15 @@
     vuln:   { ic: '💥', nm: '취약', col: '#ff9f6b', t: 2, ds: '받는 피해 +15%' },
     weak:   { ic: '🔻', nm: '약화', col: '#b0b8c8', t: 2, ds: '주는 피해 -20%' }
   };
-  const BRAWL_ST = { r_flame: 'burn', r_kraken: 'wet', r_storm: 'shock', r_glacier: 'freeze', r_grove: 'root', r_serpent: 'poison', r_witch: 'bleed', r_sakura: 'bleed', r_sand: 'daze', r_neon: 'daze', r_steel: 'vuln', r_ruins: 'vuln', r_abyss: 'root', r_sky: 'slow', r_grave: 'weak', r_reaper: 'weak' };
+  const BRAWL_ST = { r_flame: 'burn', r_kraken: 'wet', r_storm: 'shock', r_glacier: 'freeze', r_grove: 'root', r_serpent: 'poison', r_witch: 'bleed', r_sakura: 'bleed', r_sand: 'daze', r_neon: 'daze', r_steel: 'vuln', r_ruins: 'vuln', r_abyss: 'root', r_sky: 'slow', r_grave: 'weak', r_reaper: 'weak', r_blast: 'vuln', r_burst: 'shock', r_star: 'weak', r_barrage: 'slow' };
   function pure(m, on) {   // 난전: 보스 특성에 붙어 있던 수치 버프를 모두 걷어내요 (포탄 종류 relic 은 그대로)
     if (on === false || !m) return m;
     m.hp = 0; m.dmg = 1; m.taken = 1; m.fuel = 1; m.regen = 0; m.windx = 1; m.rad = 1; m.bossDmg = 1; m.killHeal = 0;
     return m;
   }
-  POOL.forEach(a => {   // 난전 설명: 포탄 모양 + 상태 효과 (수치 버프 문구는 빼요)
+  POOL.forEach(a => {   // 난전 설명: 궁극기 안내만 (수치 버프 · 상태 효과 문구는 없어요)
     const k = a.relic && BRAWL_ST[a.id], D = k && ST_DEF[k]; if (!D) return;
-    a.bd = (String(a.desc || '').split(' · ')[1] || '') + ' · 맞힌 적에게 ' + D.ic + ' ' + D.nm + ' (' + D.ds + ')';
+    a.bd = '궁극기 게이지가 가득 차면 이 속성의 포탄이 쏟아져요 (일반 포탄은 그대로예요)';   // 🥊 난전: 뱃지는 궁극기만 줘요 (상태 효과 · 포탄 융합 없음)
     a.st = k;
   });
   const api = { ST_DEF, BRAWL_ST, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
