@@ -832,10 +832,34 @@
     slow:   { ic: '🐢', nm: '둔화', col: '#ffd36b', t: 2, ds: '이동력이 절반으로 줄어요' },
     wet:    { ic: '💧', nm: '젖음', col: '#5ab0ff', t: 2, ds: '다음 차례 포탄이 25% 확률로 불발' },
     daze:   { ic: '😵', nm: '혼란', col: '#c8a0ff', t: 2, aim: true, ds: '다음 조준이 크게 흔들려요' },
-    vuln:   { ic: '💥', nm: '취약', col: '#ff9f6b', t: 2, ds: '받는 피해 +15%' },
-    weak:   { ic: '🔻', nm: '약화', col: '#b0b8c8', t: 2, ds: '주는 피해 -20%' }
+    vuln:   { ic: '💥', nm: '취약', col: '#ff9f6b', t: 2, vuln: .15, ds: '받는 피해 +15%' },
+    weak:   { ic: '🔻', nm: '약화', col: '#b0b8c8', t: 2, weak: .2, ds: '주는 피해 -20%' },
+    // ----- ⚡ 궁극기 전용 효과 (궁극기에 맞은 적에게만 걸려요 · 일반 포탄은 아무것도 안 걸어요) -----
+    //   t: 지속(맞은 사람의 차례 시작마다 1 줄어요 · 자기 조준에 영향을 주는 효과는 t2 라야 다음 차례에 적용돼요)
+    //   dot: 차례 시작 피해(쓰러뜨리지는 못해요) · leech: 그 피해의 몇 %를 쏜 사람이 회복 · mv: 이동력 배율 · vuln/weak: 받는/주는 피해 증감
+    //   aim: 조준 흔들림 · dud: 불발 확률 · pw: 발사 파워 배율 · gain: 궁극기 충전 배율 · seal: 궁극기 봉인 · drain: 걸리는 순간 궁극기 게이지 감소
+    u_grove:   { ic: '🌳', nm: '뿌리 흡수',   col: '#6dff9a', t: 2, dot: 4, leech: 1, mv: .6, ds: '2차례 동안 피해 4를 입고 쏜 사람이 그만큼 회복 · 이동력 -40%' },
+    u_sand:    { ic: '🏜️', nm: '갈증',       col: '#ffc24d', t: 2, mv: .5, gain: .5, ds: '2차례 동안 이동력 절반 · 궁극기 충전 절반' },
+    u_glacier: { ic: '🧊', nm: '냉기 침식',   col: '#8fe6ff', t: 2, weak: .25, mv: .6, ds: '2차례 동안 주는 피해 -25% · 이동력 -40%' },
+    u_flame:   { ic: '🌋', nm: '업화 낙인',   col: '#ff6a3d', t: 2, vuln: .2, dot: 4, ds: '2차례 동안 피해 4 · 받는 피해 +20%' },
+    u_storm:   { ic: '🔌', nm: '과부하',     col: '#7df3ff', t: 2, drain: 30, aim: true, ds: '궁극기 게이지 -30 · 다음 조준이 흔들려요' },
+    u_steel:   { ic: '⛓️', nm: '압쇄',       col: '#b9c8ff', t: 1, vuln: .25, mv: .5, ds: '받는 피해 +25% · 다음 차례 이동력 절반' },
+    u_abyss:   { ic: '🕳️', nm: '공허 봉인',   col: '#b98cff', t: 2, seal: true, mv: .7, ds: '다음 차례에 궁극기를 쓸 수 없어요 · 이동력 -30%' },
+    u_serpent: { ic: '🧪', nm: '맹독',       col: '#a6ff3d', t: 3, dot: 3, mv: .7, ds: '3차례 동안 피해 3 · 이동력 -30%' },
+    u_witch:   { ic: '🍷', nm: '진홍 계약',   col: '#ff4d8a', t: 2, dot: 5, leech: 1, ds: '2차례 동안 피해 5를 입고 쏜 사람이 그만큼 회복' },
+    u_neon:    { ic: '📡', nm: '조준 교란',   col: '#7df3ff', t: 2, aim: true, dud: .2, ds: '다음 조준이 흔들리고 포탄이 20% 확률로 불발' },
+    u_kraken:  { ic: '🫧', nm: '심해 압력',   col: '#4aa0ff', t: 2, dud: .3, mv: .6, ds: '다음 차례 포탄이 30% 확률로 불발 · 이동력 -40%' },
+    u_sakura:  { ic: '🥀', nm: '베인 자국',   col: '#ff8ac8', t: 2, dot: 6, vuln: .1, ds: '2차례 동안 피해 6 · 받는 피해 +10%' },
+    u_grave:   { ic: '👻', nm: '망령의 속삭임', col: '#c58cff', t: 2, weak: .25, gain: .5, ds: '2차례 동안 주는 피해 -25% · 궁극기 충전 절반' },
+    u_ruins:   { ic: '🔧', nm: '합선',       col: '#ffb35a', t: 2, pw: .8, dud: .15, ds: '다음 차례 발사 파워 -20% · 15% 확률로 불발' },
+    u_sky:     { ic: '🍃', nm: '역풍',       col: '#9fe8ff', t: 2, pw: .7, aim: true, ds: '다음 차례 발사 파워 -30% · 조준이 흔들려요' },
+    u_reaper:  { ic: '🌑', nm: '월식',       col: '#ff8a8a', t: 2, drain: 20, weak: .2, ds: '궁극기 게이지 -20 · 2차례 동안 주는 피해 -20%' },
+    u_blast:   { ic: '🧨', nm: '폭발 충격',   col: '#ff8a3a', t: 2, vuln: .3, aim: true, ds: '2차례 동안 받는 피해 +30% · 다음 조준이 흔들려요' },
+    u_burst:   { ic: '✨', nm: '파열 잔상',   col: '#ff3d8b', t: 2, dot: 3, dud: .25, ds: '2차례 동안 피해 3 · 다음 차례 포탄이 25% 확률로 불발' },
+    u_star:    { ic: '🌠', nm: '별빛 표식',   col: '#ffe97a', t: 2, drain: 25, vuln: .15, ds: '궁극기 게이지 -25 · 2차례 동안 받는 피해 +15%' },
+    u_barrage: { ic: '📣', nm: '폭격 혼란',   col: '#9fc2ff', t: 2, mv: .4, aim: true, ds: '다음 차례 이동력 -60% · 조준이 흔들려요' }
   };
-  const BRAWL_ST = { r_flame: 'burn', r_kraken: 'wet', r_storm: 'shock', r_glacier: 'freeze', r_grove: 'root', r_serpent: 'poison', r_witch: 'bleed', r_sakura: 'bleed', r_sand: 'daze', r_neon: 'daze', r_steel: 'vuln', r_ruins: 'vuln', r_abyss: 'root', r_sky: 'slow', r_grave: 'weak', r_reaper: 'weak', r_blast: 'vuln', r_burst: 'shock', r_star: 'weak', r_barrage: 'slow' };
+  const BRAWL_ST = { r_flame: 'u_flame', r_kraken: 'u_kraken', r_storm: 'u_storm', r_glacier: 'u_glacier', r_grove: 'u_grove', r_serpent: 'u_serpent', r_witch: 'u_witch', r_sakura: 'u_sakura', r_sand: 'u_sand', r_neon: 'u_neon', r_steel: 'u_steel', r_ruins: 'u_ruins', r_abyss: 'u_abyss', r_sky: 'u_sky', r_grave: 'u_grave', r_reaper: 'u_reaper', r_blast: 'u_blast', r_burst: 'u_burst', r_star: 'u_star', r_barrage: 'u_barrage' };
   function pure(m, on) {   // 난전: 보스 특성에 붙어 있던 수치 버프를 모두 걷어내요 (포탄 종류 relic 은 그대로)
     if (on === false || !m) return m;
     m.hp = 0; m.dmg = 1; m.taken = 1; m.fuel = 1; m.regen = 0; m.windx = 1; m.rad = 1; m.bossDmg = 1; m.killHeal = 0;
@@ -843,7 +867,7 @@
   }
   POOL.forEach(a => {   // 난전 설명: 궁극기 안내만 (수치 버프 · 상태 효과 문구는 없어요)
     const k = a.relic && BRAWL_ST[a.id], D = k && ST_DEF[k]; if (!D) return;
-    a.bd = '궁극기 게이지가 가득 차면 이 속성의 포탄이 쏟아져요 (일반 포탄은 그대로예요)';   // 🥊 난전: 뱃지는 궁극기만 줘요 (상태 효과 · 포탄 융합 없음)
+    a.bd = `궁극기 게이지가 가득 차면 이 속성의 포탄이 쏟아져요 · 궁극기에 맞은 적은 「${D.nm}」: ${D.ds} (일반 포탄은 그대로예요)`;   // 🥊 난전: 뱃지는 궁극기만 줘요 (상태 효과 · 포탄 융합 없음)
     a.st = k;
   });
   const api = { ST_DEF, BRAWL_ST, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
