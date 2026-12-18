@@ -2941,6 +2941,8 @@ const ULT_PAT = {
   r_star:{o:[-170,60,-60,170,0],t:9,n:20,x:-360,w:1,r:1},             // 비스듬한 유성우
   r_barrage:{o:[-240,-180,-120,-60,0,60,120,180,240],t:5,n:12,x:-60,w:.55,r:.8}, // 융단 폭격
 };
+// 🥊 난전 궁극기 피해 보정: 특성마다 '전부 맞았을 때' 합계가 20~230으로 들쭉날쭉했어요 (체력 300 기준 너무 약함) → 약한 특성일수록 더 크게 올려서 대략 150 안팎으로 맞춰요 (이미 센 모래 · 폭풍(스카이) · 네온은 그대로)
+const ULT_BRAWL_BOOST = { r_grove: 2, r_sand: 1, r_glacier: 1.8, r_flame: 3, r_storm: 2, r_steel: 1.7, r_abyss: 3, r_serpent: 3, r_witch: 3, r_neon: 1, r_kraken: 1.4, r_sakura: 1.4, r_grave: 1.5, r_ruins: 4, r_sky: 1, r_reaper: 2, r_blast: 1.4, r_burst: 1.7, r_star: 1.8, r_barrage: 1.5 };
 // 🎯 조준 중 예상 범위: 요청한 사람에게만 보내요 (게임 상태는 바꾸지 않아요)
 function ultSpots(g, i, angle, power, loose) {   // 궁극기가 떨어질 지점들 + 각 범위(반경) 계산 — 미리보기와 난전 궁극기 표식이 같은 계산을 써요 (loose: 탄도가 다른 탱크도 기본 포물선으로 어림해요)
   const p = g.players[i], uid = brTrait(p) || (loose ? 'r_star' : null);
@@ -2967,15 +2969,19 @@ function ultPreview(g, i, angle, power) {
   return { type: 'ultpv', uid: v.uid, spots: v.spots };
 }
 // 🥊 난전 궁극기: 쏘는 순간 터지지 않아요 — 범위가 표시되고, 쏜 사람의 '다음 차례가 시작될 때' 떨어져요 (그 사이에 다른 사람들이 한 차례씩 움직여서 피할 수 있어요)
-const ULT_DOOM_MS = 1600;   // 표식이 생기는 연출 길이
+const ULT_PRE_MS = 3000;   // 🎬 작은 궁극기: 범위가 천천히 펼쳐지는 시간(화면의 ULT_REVEAL_MS 2.4초) + 다 펼쳐진 범위를 보여주는 여유 → 그 뒤에 발동해요
+const ULT_DOOM_MS = 2900;   // 🐢 넓은 궁극기: 표식이 천천히 펼쳐지는 연출 길이 (ULT_REVEAL_MS 2.4초보다 길어야 다 펼쳐진 뒤에 차례가 넘어가요)
 const ULT_INSTANT_R = 90;   // ⚡ 범위가 이만큼(가장 큰 착탄 반경) 이하로 작은 궁극기는 표식 없이 쏘자마자 바로 떨어져요 (넓은 궁극기만 예고 후 다음 차례에 떨어져요)
 function ultCast(r, g, i, ang, pw) {
   const v = ultSpots(g, i, ang, pw, true); g._noCharge = false;
   if (!v) return false;
   if (Math.max(...v.spots.map(s => s.rad)) <= ULT_INSTANT_R) {   // 📏 범위가 작으면 예고 없이 바로 발동: 지금 곧장 떨어뜨리고 이번 차례로 끝나요
     g.ultRain = { i, angle: v.ang, pt: v.pt, ex: v.extra, inst: true }; g.busy = true;
-    if (ultRain(r, g)) return true;
-    g.busy = false; return false;
+    // 🎬 쏘자마자 우르르 떨어지면 정신없어서: 범위를 먼저 잠깐 보여주고(ULT_PRE_MS) 그 뒤에 떨어뜨려요 (차례는 그대로 이번 차례로 끝나요)
+    clearTimeout(g.busyTimer);
+    toRoom(r, { type: 'ultcast', by: i, uid: v.uid, spots: v.spots, ms: ULT_PRE_MS, pre: true, state: snapshot(r) });
+    g.busyTimer = setTimeout(() => resolveShot(r, g), ULT_PRE_MS + 300);   // resolveShot 이 대기 중인 궁극기를 떨어뜨려요 (실패하면 그냥 차례를 넘겨요)
+    return true;
   }
   g.ultDoom = (g.ultDoom || []).filter(m => m.by !== i).concat({ by: i, uid: v.uid, ang: v.ang, pt: v.pt, ex: v.extra, spots: v.spots });
   g.busy = true; clearTimeout(g.busyTimer); g.busyTimer = setTimeout(() => resolveShot(r, g), ULT_DOOM_MS + 400);
@@ -3015,7 +3021,7 @@ function ultRain(r, g) {
       const d = Math.round(len * 1000 / 60 / FMAP.SHOT_SPEED) + 300;
       if (kind === 'gravity' && !grav) grav = gravityWell(g, i, s.impact);
       else if (kind === 'electro' && !zone) zone = zoneRun(g, i, s.impact, 0, kind);
-      else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, (g.mode === 'brawl' ? ULT_MUL_BRAWL : ULT_MUL) * ((p.mods && p.mods.ultMul) || 1) * pick(P.w, n), pick(P.r, n));
+      else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, (g.mode === 'brawl' ? ULT_MUL_BRAWL * (ULT_BRAWL_BOOST[uid] || 1) : ULT_MUL) * ((p.mods && p.mods.ultMul) || 1) * pick(P.w, n), pick(P.r, n));
       const M = p.mods || {};
       s.rad = Math.round(n === 0 && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * pick(P.r, n) + 25);
       shells.push(s);

@@ -293,7 +293,8 @@ function onMsg(m) {
     const p = (st && st.players && st.players[m.by]);
     if (p) { SFX.charge(p.x, m.charge); (FX.charges = FX.charges || []).push({ i: m.by, lv: m.charge, t: 0 }); FX.floats.push({ x: p.x, y: p.y - 130, t: 0, txt: `⚡ 충전 ${m.charge}/${RAIL_MAX}`, big: m.charge >= RAIL_MAX }); }
   }
-  else if (m.type === 'shot') { if (m.harm && m.res && m.res.length && st && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 150, t: 0, txt: '✨ 공명 · ' + m.res.join(' · '), big: true }); }
+  else if (m.type === 'shot') { if (m.ult && doomShow && doomShow.pre) doomShow = null;   // 🎬 예고 표지는 궁극기가 떨어지기 시작하면 걷어요
+    if (m.harm && m.res && m.res.length && st && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 150, t: 0, txt: '✨ 공명 · ' + m.res.join(' · '), big: true }); }
     if (m.afx && m.afx.length) { const L = Math.max(30, ...(m.shells || []).map(s => (s.path || []).length)), d0 = L * 1000 / 60 / (FMAP.SHOT_SPEED || 1) + 150; m.afx.slice(0, 12).forEach((f, n) => setTimeout(() => { const q = st && st.players && st.players[f.i]; if (q) FX.floats.push({ x: q.x + (n % 2 ? 18 : -18), y: q.y - 150 - (n % 3) * 18, t: 0, txt: f.txt, big: /치명타/.test(f.txt), c: f.c }); }, d0 + n * 140)); }   // ⚔️ 치명타 · 회피 · 반사 · 흡혈 · 보호막
     if (m.tele) teleSched(m); if (m.swap) swapSched(m); if (m.cosHit) cosSched(m); aims[m.by] = m.angle; if (m.ult && (!m.rain || m.inst)) ultCastFx(m.by); fireFx(m.by, m.angle); SFX.fire(m); if (m.esc && st && st.players && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 130, t: 0, txt: '🎲 ' + (TN[m.kind] || m.kind), big: false }); } anim = { cr: m.cr, shells: m.shells.map(s => ({ path: s.path, impact: s.impact, hit: s.hit ?? null, hd: s.hd || 0, boomed: false, gen: s.gen || 0, splits: s.splits || [], small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lz: !!s.lz, lbn: s.lbn || null, tgt: s.tgt ?? null, w8: s.w8 | 0, rad: s.rad | 0, lock: !!s.lock, dual: !!s.dual, hk: s.k | 0, sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), i: 0, pending: m.state || (anim && anim.pending) || null, el: m.el || null, lzr: m.lzr || null, omni: m.omni || null, by: m.by, uid: m.uid || null, kind: m.kind, dud: m.dud, wet: !!m.wet, carpet: m.carpet, beam: m.beam || 1, rail: m.rail || null, plasma: m.plasma || null, echo: m.echo || null, grav: m.grav || null, zone: m.zone || null, mo: m.mo || null, fz: m.fz || null, harm: !!m.harm, car: m.car || null, pay: m.pay || null, pays: m.pays || (m.pay ? [m.pay] : []), icpt: (m.icpt || []).map(e => ({ ...e, done: false })), bsig: m.bsig || null, rain: !!m.rain, uz: m.uz || null }; ui(); }
 }
@@ -379,11 +380,11 @@ function preview(c, id) {
 // ---- 대기실 (1280×720 디자인 무대) ----
 const TANKC = { glitch: '#ff3b5c', swap: '#ff5fd2', cactus: '#6fd24a', teleport: '#c08aff', basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', mortar: '#a8c24a', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
 // ---------- 가벼운 모드: 프레임이 계속 느리면 번짐(shadowBlur) 효과를 꺼서 부드럽게 해요 (메인 화면 캔버스에만 적용) ----------
-let LITE = false;
+let LITE = false, SHCAP = 1e9;   // SHCAP: 궁극기 연출 중에는 번짐(shadowBlur) 반경을 이 값까지만 써요 (큰 번짐은 프레임마다 화면 가득 블러를 계산해서 렉의 주범이에요)
 (() => {
   const P = CanvasRenderingContext2D.prototype, db = Object.getOwnPropertyDescriptor(P, 'shadowBlur'), dc = Object.getOwnPropertyDescriptor(P, 'shadowColor');
   if (!db || !dc || !db.set || !dc.set) return;
-  Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get() { return db.get.call(this); }, set(v) { db.set.call(this, LITE ? 0 : v); } });
+  Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get() { return db.get.call(this); }, set(v) { db.set.call(this, LITE ? 0 : v > SHCAP ? SHCAP : v); } });
   Object.defineProperty(ctx, 'shadowColor', { configurable: true, get() { return dc.get.call(this); }, set(v) { dc.set.call(this, LITE ? 'rgba(0,0,0,0)' : v); } });
 })();
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -677,7 +678,7 @@ function apply(m) {
   if (m.fires) { const now = performance.now(); m.fires.forEach(f => { f.at = now; }); }   // 남은 시간을 화면에서 줄여가요
   if (m.type === 'room') { cancelAnimationFrame(chaosRaf); chaosT.forEach(clearTimeout); $('chaos').hidden = true; }
   if (m.type === 'room') { closeBoPick(); iceSeen.clear(); fresh = true; curGid = null; tourSt = null; closeTour(); champT.forEach(clearTimeout); $('champ').hidden = true; show('room'); renderRoom(); return; }
-  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; natFx = null; natZ = 1; bossZ = 0; ultZ = 0; rainZ = 0; armZ = 1; armOn = false; doomShow = null; doomWarnKey = ''; iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
+  if (m.gid !== curGid) { if (m.gid) SFX.start(); curGid = m.gid; fresh = true; natFx = null; natZ = 1; bossZ = 0; ultZ = 0; rainZ = 0; armZ = 1; armOn = false; doomShow = null; doomWarnKey = ''; doomRv.clear(); iceSeen.clear(); thornT.length = 0; closeBoPick(); lastBombN = 0; }
   show('game');
   if (m.phase === 'order') { const n = performance.now(); m.goAt = n + m.orderGo; m.endAt = n + m.orderLeft; }
   m.tEnd = m.tleft != null ? performance.now() + m.tleft : 0;
@@ -5511,31 +5512,42 @@ function drawUltScreen() {
 // ----- 🥊 난전: 걸어 둔 궁극기 — 쏘면 범위만 표시되고, 쏜 사람의 '다음 차례가 시작될 때' 떨어져요 (보스 필살기 예고와 같은 방식 · 그 전에 피해요) -----
 let doomShow = null;   // 방금 걸린 궁극기를 모두에게 잠깐 넓게 보여줘요 { until, spots, by }
 let doomWarnKey = '';
+const ULT_REVEAL_MS = 2400;   // 🐢 궁극기를 걸면 범위가 가운데에서 양옆으로 이만큼(ms) 천천히 펼쳐져요 (서버의 ULT_PRE_MS · ULT_DOOM_MS 가 이보다 길어야 다 펼쳐진 뒤에 떨어져요)
+const doomRv = new Map();   // 범위마다 '펼치기 시작한 시각' (키: 쏜 사람 + 첫 지점) — 없으면(중간에 들어온 사람 등) 이미 다 펼쳐진 것으로 봐요
+const doomKey = (by, spots) => by + '|' + (spots && spots[0] ? spots[0].x : 0);
+const easeInOut = u => u * u * (3 - 2 * u);
 function startDoom(m) {
   if (anim) return setTimeout(() => startDoom(m), 150);
   if (!st || !st.players) return apply(m.state);
   apply(m.state);
   const t = FAUG.byId[m.uid], q = st.players[m.by];
-  doomShow = { until: performance.now() + m.ms, spots: m.spots, by: m.by };
+  doomRv.set(doomKey(m.by, m.spots), performance.now());   // 🐢 지금부터 범위가 천천히 펼쳐져요
+  doomShow = { until: performance.now() + m.ms + (m.pre ? 6000 : 0), spots: m.spots, by: m.by, uid: m.uid, pre: !!m.pre };
   FX.shake = Math.max(FX.shake, 6); FX.flash = Math.max(FX.flash, .14);
-  if (t) bossCall(t.icon || '💥', m.by === me ? '궁극기 장전' : '궁극기 경고', `${m.by === me ? '' : (q ? q.name + ' · ' : '')}${t.name} — 다음 차례에 떨어져요`, relicAcc(t), false);
+  if (t) bossCall(t.icon || '💥', m.pre ? '궁극기 발동' : m.by === me ? '궁극기 장전' : '궁극기 경고', `${m.by === me ? '' : (q ? q.name + ' · ' : '')}${t.name} — ${m.pre ? '곧 떨어져요' : '다음 차례에 떨어져요'}`, relicAcc(t), false);
   SFX.card && SFX.card(3);
 }
 function doomZones() { return (st && st.mode === 'brawl' && st.doom && st.doom.length) ? st.doom : []; }
 function drawUltDoom() {
-  const D = doomZones(); if (!D.length || !st.players || !st.terrain) return;
+  const D = doomZones().slice(); if (!st || !st.players || !st.terrain) return;
+  const pre = doomShow && doomShow.pre && performance.now() < doomShow.until && st.players[doomShow.by] && !(anim && anim.rain && anim.i >= 14) ? doomShow : null;   // ⚡ 떨어지는 연출이 자기 범위를 이미 다 그리고 있으면 같은 범위를 두 번 그리지 않아요 (렉 방지)   // 🎬 쏘자마자 떨어지는 작은 궁극기도 떨어지기 전에 범위부터 그려요
+  if (pre) D.push({ by: pre.by, uid: pre.uid, spots: pre.spots, pre: true });
+  if (!D.length) { if (doomRv.size) doomRv.clear(); return; }
   const now = performance.now(), gy = x => st.terrain[clamp(Math.round(x), 0, W - 1)], lk = clamp(1 / (zm.z || 1), 1, 2.4);
+  if (doomRv.size > D.length) { const live = new Set(D.map(m => doomKey(m.by, m.spots))); doomRv.forEach((_, k) => { if (!live.has(k)) doomRv.delete(k); }); }   // 사라진 범위의 기록은 지워요
   D.forEach(m => {
     const t = FAUG.byId[m.uid]; if (!t) return;
-    ultRange({ uid: m.uid, i: 100, shells: m.spots.map(s => ({ impact: [s.x, 0], rad: s.rad })) });   // 지면 띠 · 빛의 장막 · 경계 기둥 (조준 미리보기와 같은 모양)
-    const col = relicAcc(t), q = st.players[m.by], iv = [];
+    const t0 = doomRv.get(doomKey(m.by, m.spots)), rv = t0 == null ? 1 : clamp01((now - t0) / ULT_REVEAL_MS);   // 🐢 0 → 1: 천천히 펼쳐지는 진행도
+    ultRange({ uid: m.uid, i: 100, rv, shells: m.spots.map(s => ({ impact: [s.x, 0], rad: s.rad })) });   // 지면 띠 · 빛의 장막 · 경계 기둥 (조준 미리보기와 같은 모양)
+    if (rv < .45) return;   // 범위가 어느 정도 펼쳐진 뒤에야 경고 표지가 떠올라요
+    const col = relicAcc(t), q = st.players[m.by], iv = [], mk = clamp01((rv - .45) / .35);
     m.spots.map(s => [s.x - s.rad, s.x + s.rad]).sort((a, b) => a[0] - b[0]).forEach(v => { const l = iv[iv.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else iv.push(v); });
     iv.forEach(([x0, x1]) => {   // 겹친 범위마다 경고 표지: 점멸하는 느낌표 + 누구의 궁극기인지
       const x = (x0 + x1) / 2, ty = gy(x) - 150 * lk, sc = (1 + .08 * Math.sin(now / 160)) * lk;
-      ctx.save(); ctx.globalAlpha = .85 + .15 * Math.sin(now / 220); ctx.translate(x, ty); ctx.scale(sc, sc);
-      ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.fillStyle = rgba(col, .88); ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(28, 20); ctx.lineTo(-28, 20); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.globalAlpha = (.85 + .15 * Math.sin(now / 220)) * mk; ctx.translate(x, ty); ctx.scale(sc, sc);
+      ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = rgba(col, .88); ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(28, 20); ctx.lineTo(-28, 20); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, 13);
-      ctx.font = '800 17px sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,4,20,.85)'; const lb = `${q ? q.name : ''} ${t.name}`.trim() + ' · 다음 차례'; ctx.strokeText(lb, 0, 46); ctx.fillText(lb, 0, 46);
+      ctx.font = '800 17px sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,4,20,.85)'; const lb = `${q ? q.name : ''} ${t.name}`.trim() + (m.pre ? ' · 곧 떨어져요' : ' · 다음 차례'); ctx.strokeText(lb, 0, 46); ctx.fillText(lb, 0, 46);
       ctx.restore();
     });
   });
@@ -6441,7 +6453,8 @@ function bossCall(icon, tag, name, col, sig) {   // 👑 보스 차례 알림: �
 let traitWait = false, traitWaitT = 0, traitTk = null;
 function traitFlush() { clearTimeout(traitWaitT); traitWait = false; const m = traitTk; traitTk = null; if (m) showAdvTank(m); }
 const relicIc = (x, uid, small) => { const s = typeof relicSvg === 'function' && relicSvg(x.id, '', uid); return s ? (small ? s.replace('class="ri"', 'class="ri sm"') : s) : `<span>${x.icon || '💎'}</span>`; };   // 유물 그림 (직접 그린 SVG · 없으면 이모티콘)
-const relicAcc = x => { const m = typeof relicHex === 'function' && /stroke="(#[0-9a-f]{6})" stroke-width="1.7"/i.exec(relicHex(x.id, '', 'q')); return m ? m[1] : '#ffd36b'; };
+const relicAccMemo = new Map();   // ⚡ 렉 방지: 특성 색은 한 번만 계산해요 (예전엔 궁극기 범위 · 암전 · 경고 표지를 그릴 때마다 프레임마다 SVG 문자열을 만들고 정규식을 돌렸어요)
+const relicAcc = x => { const id = x && x.id, hit = relicAccMemo.get(id); if (hit) return hit; const m = typeof relicHex === 'function' && /stroke="(#[0-9a-f]{6})" stroke-width="1.7"/i.exec(relicHex(x.id, '', 'q')), c = m ? m[1] : '#ffd36b'; if (typeof relicHex === 'function') relicAccMemo.set(id, c); return c; };
 const traitBadge = (x, uid) => `<span class="tb">${relicHex(x.id, '', uid)}<em>${relicIc(x, uid + 'i')}</em></span>`;   // 🏅 보스 특성 배지
 const myTrait = q => { const id = q && (q.aug || []).find(x => FAUG.byId[x] && FAUG.byId[x].relic); return id ? FAUG.byId[id] : null; };
 function showVictory(sub, small = 'VICTORY', big = '승리') {
@@ -9477,13 +9490,19 @@ function rainFocus(A) {   // 🎥 궁극기 낙하: 아직 떨어지지 않은 �
   else { let a = sh[0]; sh.forEach(s => { if (A.i >= (s.w8 | 0)) a = s; }); x = a.impact[0]; }   // 너무 넓게 흩어지면 지금 떨어지는(방금 떨어진) 착탄점을 따라가요
   return [x, gy(x) - VH * .1];   // 지면이 화면 아래쪽(약 70%)에 오게: 위에서 내리꽂는 연출 공간 확보
 }
+let rainDimCv = null, rainDimKey = '';   // ⚡ 렉 방지: 암전 그림(어둠 + 비네팅 + 색 테두리)은 작은 캔버스에 한 번만 그려 두고, 매 프레임 늘려서 찍기만 해요 (예전엔 프레임마다 화면 전체에 그라디언트 3장을 칠했어요)
 function rainDim(A) {   // 🌑 궁극기 낙하 동안 화면을 살짝 어둡게: 바닥 · 탱크는 가라앉고 궁극기 빛만 또렷해져요 (보스 궁극기와 같은 결)
   const end = Math.max(...A.shells.map(s => s.path.length)), d = clamp01((A.i + 2) / 16) * clamp01((end + RAIN_HOLD - A.i) / 20); if (d <= 0) return;
-  const c = relicAcc(FAUG.byId[A.uid]), W2 = ctx.canvas.width, H2 = ctx.canvas.height, D = Math.hypot(W2, H2);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
-  ctx.fillStyle = `rgba(4,2,14,${.26 * d})`; ctx.fillRect(0, 0, W2, H2);
-  const vg = ctx.createRadialGradient(W2 / 2, H2 * .62, Math.min(W2, H2) * .25, W2 / 2, H2 * .62, D * .6); vg.addColorStop(0, 'rgba(4,2,14,0)'); vg.addColorStop(1, `rgba(4,2,14,${.5 * d})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W2, H2);
-  const tg = ctx.createRadialGradient(W2 / 2, H2 / 2, Math.min(W2, H2) * .45, W2 / 2, H2 / 2, D * .55); tg.addColorStop(0, uxc(c, 0)); tg.addColorStop(1, uxc(c, .18 * d)); ctx.fillStyle = tg; ctx.fillRect(0, 0, W2, H2);
+  const c = relicAcc(FAUG.byId[A.uid]), W2 = ctx.canvas.width, H2 = ctx.canvas.height, SW = Math.max(8, W2 >> 2), SH = Math.max(8, H2 >> 2), key = c + '|' + SW + '|' + SH;
+  if (!rainDimCv || rainDimKey !== key) {
+    rainDimKey = key; if (!rainDimCv) rainDimCv = document.createElement('canvas'); rainDimCv.width = SW; rainDimCv.height = SH;
+    const g = rainDimCv.getContext('2d'), D = Math.hypot(SW, SH); g.clearRect(0, 0, SW, SH);
+    g.fillStyle = 'rgba(4,2,14,.26)'; g.fillRect(0, 0, SW, SH);
+    const vg = g.createRadialGradient(SW / 2, SH * .62, Math.min(SW, SH) * .25, SW / 2, SH * .62, D * .6); vg.addColorStop(0, 'rgba(4,2,14,0)'); vg.addColorStop(1, 'rgba(4,2,14,.5)'); g.fillStyle = vg; g.fillRect(0, 0, SW, SH);
+    const tg = g.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * .45, SW / 2, SH / 2, D * .55); tg.addColorStop(0, uxc(c, 0)); tg.addColorStop(1, uxc(c, .18)); g.fillStyle = tg; g.fillRect(0, 0, SW, SH);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = d; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
+  ctx.drawImage(rainDimCv, 0, 0, SW, SH, 0, 0, W2, H2);
   ctx.restore();
 }
 function rainScreen(A) {   // 🎆 착탄 연출: 선 · 원 대신 부드러운 빛무리 — 모이는 기운 → 첫 · 마지막 착탄에서 번지는 빛
@@ -11318,6 +11337,7 @@ function themeFx() {
 const COSMIC_TH = {}, ADV_SCN = {};
 function draw() {
   if (!st || st.type !== 'state') return;
+  SHCAP = (anim && anim.rain) || (doomShow && performance.now() < doomShow.until) || (st.mode === 'brawl' && st.doom && st.doom.length) ? 12 : 1e9;   // ⚡ 궁극기가 걸려 있거나 떨어지는 동안만 번짐을 줄여요 (렉 방지)
   const aT = st.adv && st.adv.th && FMAP.ADV_TH[st.adv.th], sid = st.map + (aT ? ':' + st.adv.th : '');   // 🗺️ 어드벤처 테마: 하늘·네온 색을 테마 것으로
   const th = aT ? (ADV_SCN[sid] = ADV_SCN[sid] || { ...MAPS[st.map], neon: aT.neon, sky: aT.sky, adv: st.adv.th }) : st.mode === 'cosmic' ? (COSMIC_TH[st.map] = COSMIC_TH[st.map] || { ...MAPS[st.map], cosmic: true, neon: '#b48cff', sky: ['#020109', '#100b2a'] }) : MAPS[st.map], now = performance.now();   // 🌌 코스믹 모드는 우주 배경 · 달 표면
   if (sceneKey !== st.terrain) {
@@ -13896,28 +13916,40 @@ function ultRange(A) {   // 📏 피해 범위: 보스 필살기 예고와 같�
   const col = relicAcc(FAUG.byId[A.uid]), now = performance.now(), endI = Math.max(0, ...A.shells.map(s => (s.path ? s.path.length : 0))), a = clamp01((A.i + 2) / 14) * (endI > 0 ? clamp01(1 - (A.i - endI) / 24) : 1), iv = [];   // 나타날 때 · 마지막 착탄 뒤에 부드럽게
   A.shells.filter(s => s.impact && s.rad).map(s => [s.impact[0] - s.rad, s.impact[0] + s.rad]).sort((p, q) => p[0] - q[0]).forEach(v => { const l = iv[iv.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else iv.push(v); });
   if (!iv.length || a <= .01) return;
-  const gy = x => uxGY(x) ?? 0, H = ULT_TALL[A.uid.slice(2)] || 360, pulse = .8 + .2 * Math.sin(now / 150);
+  const rv = A.rv == null ? 1 : clamp01(A.rv), ev = easeInOut(rv), fa = rv >= 1 ? 1 : clamp01(rv * 3);   // 🐢 rv: 천천히 펼쳐지는 진행도 (0 → 1) · ev: 부드럽게 가속·감속 · fa: 처음 1/3 동안 서서히 나타나요
+  if (ev <= .01) return;
+  const aa = a * fa, gy = x => uxGY(x) ?? 0, H = (ULT_TALL[A.uid.slice(2)] || 360) * (.3 + .7 * ev), pulse = .8 + .2 * Math.sin(now / 150), glow = glowSprite(col);   // 빛기둥도 범위와 함께 위로 자라요
   ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
   for (const [x0, x1] of iv) {
-    const x = (x0 + x1) / 2, R = (x1 - x0) / 2, g0 = gy(x), surf = off => Array.from({ length: 25 }, (_, k) => { const px = x - R + R * k / 12; return [px, gy(px) + off]; });
+    const x = (x0 + x1) / 2, R = (x1 - x0) / 2 * ev, g0 = gy(x); if (R < 2) continue;   // 가운데에서 양옆으로 펼쳐져요
+    const surf = off => Array.from({ length: 25 }, (_, k) => { const px = x - R + R * k / 12; return [px, gy(px) + off]; });
     const path = pts => { ctx.beginPath(); pts.forEach((v, i) => (i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1]))); };
     ctx.save(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
     const gr = ctx.createLinearGradient(x - R, 0, x + R, 0); gr.addColorStop(0, rgba(col, .45)); gr.addColorStop(.2, rgba(col, 1)); gr.addColorStop(.8, rgba(col, 1)); gr.addColorStop(1, rgba(col, .45));
     ctx.fillStyle = gr;
-    [[-46, 16, .2], [-20, 22, .4], [-3, 30, .7]].forEach(([top, bot, al]) => { ctx.globalAlpha = Math.min(1, a * al * pulse); path(surf(top).concat(surf(bot).reverse())); ctx.fill(); });   // 지면 굴곡을 따라 번지는 띠
+    [[-46, 16, .2], [-20, 22, .4], [-3, 30, .7]].forEach(([top, bot, al]) => { ctx.globalAlpha = Math.min(1, aa * al * pulse); path(surf(top).concat(surf(bot).reverse())); ctx.fill(); });   // 지면 굴곡을 따라 번지는 띠
     const cg = ctx.createLinearGradient(0, g0 - H, 0, g0 + 10); cg.addColorStop(0, rgba(col, 0)); cg.addColorStop(.6, rgba(col, .28)); cg.addColorStop(1, rgba(col, .7));
-    ctx.fillStyle = cg; ctx.globalAlpha = Math.min(1, a * pulse); path(surf(6).concat(surf(-H).reverse())); ctx.fill();   // 위로 번지는 빛의 장막
-    ctx.lineCap = 'butt';
+    ctx.fillStyle = cg; ctx.globalAlpha = Math.min(1, aa * pulse); path(surf(6).concat(surf(-H).reverse())); ctx.fill();   // 위로 번지는 빛의 장막
+    ctx.lineCap = 'butt';   // ⚡ 렉 방지: 크고 긴 도형에 shadowBlur 를 쓰면 프레임마다 화면 가득 번짐 계산을 해서 아주 느려요 → 굵은 반투명 선을 한 겹 덧대서 같은 빛무리를 내요
     [-1, 1].forEach(d => { const ex = x + d * R, ey = gy(ex), pg = ctx.createLinearGradient(0, ey - H * 1.25, 0, ey + 8); pg.addColorStop(0, rgba(col, 0)); pg.addColorStop(1, rgba(col, 1));   // 경계 기둥: 영역의 양끝
-      ctx.globalAlpha = Math.min(1, a * pulse); ctx.shadowColor = col; ctx.shadowBlur = 26; ctx.strokeStyle = pg; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey - H * 1.25); ctx.stroke();
-      ctx.shadowBlur = 10; ctx.strokeStyle = rgba('#ffffff', .9); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey - H * .8); ctx.stroke(); });
-    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 12; ctx.fillStyle = '#fff';
-    for (let k = 0; k < 14; k++) { const f = (now / 1400 + k * .0713) % 1, px = x + Math.sin(k * 12.9898) * R * .95; ctx.globalAlpha = Math.min(1, a) * Math.sin(f * Math.PI) * .9; ctx.beginPath(); ctx.arc(px, gy(px) - 6 - f * (H * .7), 2.2 + (k % 3), 0, 7); ctx.fill(); }   // 피어오르는 빛 알갱이
-    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = ctx.lineJoin = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 32; ctx.strokeStyle = col; ctx.globalAlpha = Math.min(1, a * pulse); ctx.lineWidth = 9; path(surf(-2)); ctx.stroke();   // 지면 경계선: 굵은 발광 + 흰 심지
-    ctx.shadowBlur = 10; ctx.strokeStyle = '#fff'; ctx.globalAlpha = Math.min(1, a) * .95; ctx.lineWidth = 3; path(surf(-2)); ctx.stroke();
+      ctx.strokeStyle = pg; ctx.globalAlpha = Math.min(1, aa * pulse) * .28; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey - H * 1.25); ctx.stroke();
+      ctx.globalAlpha = Math.min(1, aa * pulse); ctx.lineWidth = 9; ctx.stroke();
+      ctx.globalAlpha = Math.min(1, aa * pulse) * .9; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey - H * .8); ctx.stroke(); });
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 14; k++) { const f = (now / 1400 + k * .0713) % 1, px = x + Math.sin(k * 12.9898) * R * .95, r = (2.2 + (k % 3)) * 3.4; ctx.globalAlpha = Math.min(1, aa) * Math.sin(f * Math.PI) * .9; ctx.drawImage(glow, px - r, gy(px) - 6 - f * (H * .7) - r, r * 2, r * 2); }   // 피어오르는 빛 알갱이 (미리 만든 빛 그림을 찍어요)
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.globalAlpha = Math.min(1, aa * pulse) * .3; ctx.lineWidth = 24; path(surf(-2)); ctx.stroke();   // 지면 경계선: 굵은 발광 + 흰 심지
+    ctx.globalAlpha = Math.min(1, aa * pulse); ctx.lineWidth = 9; ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.globalAlpha = Math.min(1, aa) * .95; ctx.lineWidth = 3; ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
+}
+const glowMemo = new Map();
+function glowSprite(col) {   // 빛 알갱이 그림: 흰 중심 + 색 빛무리 (색마다 한 번만 만들어서 계속 써요)
+  let c = glowMemo.get(col); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.22, 'rgba(255,255,255,.9)'); gr.addColorStop(.45, rgba(col, .4)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); glowMemo.set(col, c); return c;
 }
 var ultPv = null, ultPvKey = '', ultPvAt = 0;
 function ultAim() {   // 🎯 궁극기 장전 + 내 차례에만, 내 화면에만 예상 범위를 보여줘요
