@@ -696,7 +696,8 @@ function newGame(r) {
 function snapshot(r) {
   const g = r.game; fzGrant(g); bossTurn(g);
   return {
-    type: 'state', adv: g.adv || null, bossPat: g.bossPat || null, omen: g.omen || null, glLeft: g.mode === 'glitch' ? GL_MAP_EVERY - (g.glN || 0) % GL_MAP_EVERY : null, fz: g.mode === 'glitch' ? g.fz || null : null, tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : g.adv && g.adv.kind !== 'reward' ? ADV_EV_EVERY - (g.thN || 0) % ADV_EV_EVERY : null, thEv: g.adv && g.adv.kind !== 'reward' ? (g.thNext || advEvNext(g))[1] : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, wv: g.wv || null, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, tleft: turnClock(g), fuelMax: fuelOf(g, g.turn),
+    type: 'state', adv: g.adv || null, bossPat: g.bossPat || null, omen: g.omen || null, doom: g.ultDoom && g.ultDoom.length ? g.ultDoom.map(m => ({ by: m.by, uid: m.uid, spots: m.spots })) : null,   // 🥊 난전: 다음 차례에 떨어질 궁극기 범위들
+ glLeft: g.mode === 'glitch' ? GL_MAP_EVERY - (g.glN || 0) % GL_MAP_EVERY : null, fz: g.mode === 'glitch' ? g.fz || null : null, tut: !!r.tut, bullR: g.mode === 'bull' && g.bullTotal ? { round: g.bullRound, rounds: BULL_ROUNDS, miss: BULL_MISS, tot: g.bullTotal.map(Math.round) } : null, bomb: g.bomb ? { h: g.bomb.holder, f: g.bomb.fuse, max: BOMB_FUSE, ev: g.bombEv || null } : null, bo: g.bo || null, bull: g.bull || null, chaosLeft: g.mode === 'chaos' ? CHAOS_EVERY - (g.chaosN || 0) % CHAOS_EVERY : null, natLeft: g.mode === 'disaster' ? NAT_EVERY - (g.natN || 0) % NAT_EVERY : g.adv && g.adv.kind !== 'reward' ? ADV_EV_EVERY - (g.thN || 0) % ADV_EV_EVERY : null, thEv: g.adv && g.adv.kind !== 'reward' ? (g.thNext || advEvNext(g))[1] : null, gid: g.gid, tm: g.tm || null, solo: !!r.solo, wv: g.wv || null, map: g.map, terrain: g.terrain, turn: g.turn, wind: g.wind, winner: g.winner, fuel: g.fuel, mode: g.mode, winTeam: g.winTeam, busy: !!g.busy, tleft: turnClock(g), fuelMax: fuelOf(g, g.turn),
     phase: g.phase, target: g.target, crate: crateOf(g), om: g.phase === 'order' && g.om ? g.om.map(o => o && { map: o.map, p: o.p, q: o.q, x: o.x, tx: o.tx, wind: o.wind }) : null, rings: g.rings, order: g.order, ofired: g.players.map((_, i) => !!g.oshots[i]),
     orderGo: Math.max(0, g.orderGoAt - Date.now()), orderLeft: Math.max(0, g.orderEnd - Date.now()),
     team: !!g.team, teams: g.players.map(p => p.team),
@@ -1308,19 +1309,19 @@ function explode(g, shooter, impact, kind, delay = 0, mul = 1, rm = 1) {   // mu
     if (kind === 'cactus' && before > q.hp && q.hp > 0) q.thorn = { left: CACTUS_TURNS + g.players[shooter].mods.turns, by: shooter };   // 🌵 맞은 탱크에 선인장이 박혀요 (또 맞으면 차례 수가 처음부터)
   });
   if (kind === 'vampire') { const sp = g.players[shooter]; if (sp.hp > 0 && drained > 0) sp.hp = Math.min(sp.maxHp, sp.hp + Math.round(drained * (VAMP_RATE + sp.mods.drain))); }   // 입힌 피해의 절반을 회복 (최대 체력까지)
-  // 🥊 궁극기(g._noCharge)는 기존 기술의 '남는 영역'(얼음 · 어둠 · 물장막)을 만들지 않아요 — 궁극기 전용 착탄 연출만 보여줘요
+  // ⚡ 궁극기도 기존 기술의 '남는 영역'(얼음 바닥 · 어둠 · 물장막)을 똑같이 남겨요 (불길은 원래부터 남았어요)
   if (kind === 'frost') {   // 냉각탄: 착탄 주변 바닥이 얼고, 그 위에 있는 (적) 탱크는 자기 다음 차례에 이동할 수 없어요
     const fx = Math.max(0, Math.min(W - 1, Math.round(impact[0]))), fy = g.terrain[fx], fr = Math.round(FROST_R * g.players[shooter].mods.area);
-    if (!g._noCharge) g.ice.push({ id: ++g.iceSeq, x: fx, y: fy, r: fr, left: FROST_TURNS + g.players[shooter].mods.turns + 1 });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
+    g.ice.push({ id: ++g.iceSeq, x: fx, y: fy, r: fr, left: FROST_TURNS + g.players[shooter].mods.turns + 1 });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
     g.players.forEach((q, i) => { if (q.hp > 0 && !isAlly(g, shooter, i) && Math.hypot(q.x - fx, tankY(g, q) - fy) < fr) q.frz = 1; });
   }
   if (kind === 'shadow') {   // 섀도우: 착탄 자리에 어둠 영역 생성
     const dx0 = Math.max(0, Math.min(W - 1, Math.round(impact[0]))), dr = Math.round(SHADOW_R * g.players[shooter].mods.area);
-    if (!g._noCharge) g.dark.push({ id: ++g.darkSeq, x: dx0, y: g.terrain[dx0] - Math.round(dr * SHADOW_LIFT), r: dr, left: SHADOW_TURNS + g.players[shooter].mods.turns + 1, by: shooter });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
+    g.dark.push({ id: ++g.darkSeq, x: dx0, y: g.terrain[dx0] - Math.round(dr * SHADOW_LIFT), r: dr, left: SHADOW_TURNS + g.players[shooter].mods.turns + 1, by: shooter });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
   }
   if (kind === 'water') {   // 물폭탄: 착탄 주변에 물 범위 생성 (그 안의 적 탱크가 쏘는 포탄은 50% 불발)
     const wx = Math.max(0, Math.min(W - 1, Math.round(impact[0]))), wy = g.terrain[wx], wr = Math.round(WATER_R * g.players[shooter].mods.area);
-    if (!g._noCharge) g.water.push({ id: ++g.waterSeq, x: wx, y: wy, r: wr, left: WATER_TURNS + g.players[shooter].mods.turns + 1, by: shooter });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
+    g.water.push({ id: ++g.waterSeq, x: wx, y: wy, r: wr, left: WATER_TURNS + g.players[shooter].mods.turns + 1, by: shooter });   // +1: 쏜 직후 차례가 넘어갈 때 하나 줄어요
   }
   if (kind === 'incendiary') {
     const fx = Math.max(0, Math.min(W - 1, Math.round(impact[0]))), t0 = Date.now() + delay;
@@ -1442,7 +1443,8 @@ function burnTick(r, g) {
 // 쏜 사람의 화면에서 포탄이 끝나면 'landed'를 보내고, 안 오면 예상 시간 뒤에 서버가 넘겨요.
 function endBusy(g) { g.busy = false; g.orderBusy = false; clearTimeout(g.busyTimer); }
 function resolveShot(r, g) {
-  if (g.ultRain && r.game === g && ultRain(r, g)) return;   // ⚡ 필살기 2막
+  if (g.ultRain && r.game === g && ultRain(r, g)) return;   // ⚡ 필살기 2막 (🥊 난전은 표식을 걸어 두고 다음 차례에 떨어져요 · ultCast)
+  if (g.doomLive && r.game === g) return doomDone(r, g);   // 🥊 걸어 둔 궁극기가 떨어진 뒤엔 차례를 넘기지 않고 이어서 진행해요 (타이머 · 'landed' 어느 쪽이 먼저 와도)
   if (r.game !== g || !g.busy || g.phase === 'augment' || g.phase === 'swap' || g.phase === 'trait') return;
   endBusy(g); g.shotSeq = (g.shotSeq | 0) + 1;
   reflowPools(g);   // 🌊 포탄 구덩이가 생겼으면 고인 물을 다시 담아요
@@ -1467,6 +1469,7 @@ function afterShot(r, g, skipAdvance, forceNext) {
   if (!skipAdvance && !forceNext && apKeep(g)) skipAdvance = true;   // forceNext: '넘기기'는 행동력이 남아도 차례를 넘겨요   // ⚡ 행동력이 2 이상 남았으면 같은 사람이 한 번 더 쏴요
   if (bossPhaseTick(r, g, skipAdvance, forceNext)) return;   // 🔥 보스 2페이즈 각성 연출 (끝나면 이어서 차례를 넘겨요)
   if (!skipAdvance) { advance(r, g.turn); if (startSwap(r, g, 'turn')) return; }   // 차례가 넘어갈 때 불길 피해로 쓰러질 수도 있어요
+  if (!skipAdvance && doomTick(r, g)) return;   // 🥊 난전: 차례가 넘어온 사람이 걸어 둔 궁극기가 있으면 먼저 떨어져요
   if (chaosTick(r, g)) return;   // 카오스 서든데스: 몇 턴마다 강제 증강 룰렛
   if (natureTick(r, g)) return;   // 🌋 자연재해: 몇 차례마다 재해 (연출이 끝나면 natureDone 이 다음 차례를 알려요)
   if (g.crateOwed && g.crateOwed.length) { const k = g.crateOwed.shift(); if (g.players[k] && g.players[k].on && g.players[k].hp > 0) { g.crateFuel = null; startAugment(r, g, [k], 'crate'); return; } }   // 쏘는 중에 먹은 보급 증강
@@ -2873,7 +2876,7 @@ function fireSup(r, shooter, angle, power) {   // 보급탄: 상자에서 얻은
   out.sup = true; return out;
 }
 // ⚡ 필살기: 게이지가 가득 차면 그 한 발이 떨어진 곳에 융합한 특성이 5번 쏟아져요
-const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .45, ULT_MUL_BRAWL = 1;   // ULT_MUL: 궁극기 포탄 1발의 피해 배율 (난전은 ULT_MUL_BRAWL · 어드벤처는 그대로)
+const ULT_DEALT = .8, ULT_TAKEN = 1, ULT_MUL = .9, ULT_MUL_BRAWL = 1;   // ULT_MUL: 궁극기 포탄 1발의 피해 배율 (난전은 ULT_MUL_BRAWL · 어드벤처는 그대로)
 const ultKind = p => (p.mods && p.mods.relic && p.mods.relic[0]) || null;
 function ultCharge(p, n) { if (ultKind(p)) p.ult = Math.min(100, (p.ult || 0) + n * ((p.mods && p.mods.ultGain) || 1) * stMul(p, 'gain')); }   // ⚡ 급속 충전 증강
 const brawlUltMul = g => g.mode === 'brawl' ? Math.max(1, g.players.filter(p => p.on).length / 2) : 1;   // 🥊 난전: 인원이 많을수록 피해가 여러 명에게 흩어지니 궁극기 충전도 비례해서 빨라져요 (2명 ×1 · 4명 ×2 · 8명 ×4)
@@ -2939,27 +2942,71 @@ const ULT_PAT = {
   r_barrage:{o:[-240,-180,-120,-60,0,60,120,180,240],t:5,n:12,x:-60,w:.55,r:.8}, // 융단 폭격
 };
 // 🎯 조준 중 예상 범위: 요청한 사람에게만 보내요 (게임 상태는 바꾸지 않아요)
-function ultPreview(g, i, angle, power) {
-  const p = g && g.players[i], uid = p && brTrait(p);
-  if (!uid || g.turn !== i || g.busy || g.winner !== -1 || p.hp <= 0 || (p.ult || 0) < 100 || !(g.adv || g.mode === 'brawl')) return null;
-  if (['rail', 'plasma', 'echo', 'escalation'].includes(p.tank)) return null;   // 탄도가 다른 탱크는 미리보기를 생략해요
+function ultSpots(g, i, angle, power, loose) {   // 궁극기가 떨어질 지점들 + 각 범위(반경) 계산 — 미리보기와 난전 궁극기 표식이 같은 계산을 써요 (loose: 탄도가 다른 탱크도 기본 포물선으로 어림해요)
+  const p = g.players[i], uid = brTrait(p) || (loose ? 'r_star' : null);
+  if (!uid || !p.mods || !p.mods.relic || !p.mods.relic[0]) return null;
   const P = ULT_PAT[uid] || ULT_PAT.r_star, kind = p.mods.relic[0] === 'laser' ? 'sniper' : p.mods.relic[0], M = p.mods, ang = Math.min(180, Math.max(0, +angle || 0)), pw = Math.min(100, Math.max(10, +power || 10));
   const was = g._sim; let s;
   try { g._sim = true; s = p.tank === 'laser' ? laserFlight(g, i, ang) : flight(g, i, ang, pw, SHELL[p.tank] ? p.tank : 'basic'); } finally { g._sim = was; }
-  const pt = (s.impact || s.path[s.path.length - 1])[0], dir = ang <= 90 ? 1 : -1, at = v => Array.isArray(v) ? v : [v], extra = Math.min(4, M.ultN | 0);
+  const pt = (s.impact || s.path[s.path.length - 1])[0];
+  return { uid, pt, ang, ...ultSpotsAt(g, i, uid, pt, ang) };
+}
+function ultSpotsAt(g, i, uid, pt, ang) {   // 착탄 x(pt)가 정해지면 궁극기가 떨어질 지점 + 반경 — 조준 미리보기 · 난전 표식 · 어드벤처 발사 직후 영역 공개가 모두 같은 계산을 써요
+  const p = g.players[i], P = ULT_PAT[uid] || ULT_PAT.r_star, kind = p.mods.relic[0] === 'laser' ? 'sniper' : p.mods.relic[0], M = p.mods;
+  const dir = ang <= 90 ? 1 : -1, at = v => Array.isArray(v) ? v : [v], extra = Math.min(4, M.ultN | 0);
   const spots = P.o.concat([-90, 90, -200, 200].slice(0, extra)).map((off, n) => ({ x: Math.round(Math.max(2, Math.min(W - 3, pt + off * dir * K))),
     rad: Math.round(n === 0 && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * (at(P.r)[n] || at(P.r)[at(P.r).length - 1]) + 25) }));
-  return { type: 'ultpv', uid, spots };
+  return { extra, spots };
+}
+function ultPreview(g, i, angle, power) {
+  const p = g && g.players[i];
+  if (!p || !brTrait(p) || g.turn !== i || g.busy || g.winner !== -1 || p.hp <= 0 || (p.ult || 0) < 100 || !(g.adv || g.mode === 'brawl')) return null;
+  const brawl = g.mode === 'brawl';   // 난전은 발사할 때도 같은 계산(loose)으로 표식을 남기니까 탄도가 다른 탱크도 미리 보여줘요
+  if (!brawl && ['rail', 'plasma', 'echo', 'escalation'].includes(p.tank)) return null;   // 탄도가 다른 탱크는 미리보기를 생략해요
+  const v = ultSpots(g, i, angle, power, brawl); if (!v) return null;
+  return { type: 'ultpv', uid: v.uid, spots: v.spots };
+}
+// 🥊 난전 궁극기: 쏘는 순간 터지지 않아요 — 범위가 표시되고, 쏜 사람의 '다음 차례가 시작될 때' 떨어져요 (그 사이에 다른 사람들이 한 차례씩 움직여서 피할 수 있어요)
+const ULT_DOOM_MS = 1600;   // 표식이 생기는 연출 길이
+const ULT_INSTANT_R = 90;   // ⚡ 범위가 이만큼(가장 큰 착탄 반경) 이하로 작은 궁극기는 표식 없이 쏘자마자 바로 떨어져요 (넓은 궁극기만 예고 후 다음 차례에 떨어져요)
+function ultCast(r, g, i, ang, pw) {
+  const v = ultSpots(g, i, ang, pw, true); g._noCharge = false;
+  if (!v) return false;
+  if (Math.max(...v.spots.map(s => s.rad)) <= ULT_INSTANT_R) {   // 📏 범위가 작으면 예고 없이 바로 발동: 지금 곧장 떨어뜨리고 이번 차례로 끝나요
+    g.ultRain = { i, angle: v.ang, pt: v.pt, ex: v.extra, inst: true }; g.busy = true;
+    if (ultRain(r, g)) return true;
+    g.busy = false; return false;
+  }
+  g.ultDoom = (g.ultDoom || []).filter(m => m.by !== i).concat({ by: i, uid: v.uid, ang: v.ang, pt: v.pt, ex: v.extra, spots: v.spots });
+  g.busy = true; clearTimeout(g.busyTimer); g.busyTimer = setTimeout(() => resolveShot(r, g), ULT_DOOM_MS + 400);
+  toRoom(r, { type: 'ultcast', by: i, uid: v.uid, spots: v.spots, ms: ULT_DOOM_MS, state: snapshot(r) });
+  return true;
+}
+function doomTick(r, g) {   // 차례가 넘어온 직후: 이 사람이 걸어 둔 궁극기가 있으면 지금 떨어뜨려요 (연출이 끝나면 이어서 이 사람의 차례가 시작돼요)
+  if (g.mode !== 'brawl' || !g.ultDoom || !g.ultDoom.length || g.winner !== -1) return false;
+  g.ultDoom = g.ultDoom.filter(m => { const q = g.players[m.by]; return q && q.on && q.hp > 0; });   // 쓰러졌거나 나간 사람의 궁극기는 사라져요
+  const k = g.ultDoom.findIndex(m => m.by === g.turn); if (k < 0) return false;
+  const m = g.ultDoom.splice(k, 1)[0];
+  g.ultRain = { i: m.by, angle: m.ang, pt: m.pt, ex: m.ex, doom: true }; g.busy = true; g.doomLive = true;
+  if (ultRain(r, g)) return true;
+  g.busy = false; g.doomLive = false; return false;
+}
+function doomDone(r, g) {   // 터진 궁극기의 연출이 끝났어요 → 차례를 넘기지 않고 이어서 이 사람의 차례를 진행해요
+  if (r.game !== g || !g.busy || g.phase === 'augment' || g.phase === 'swap' || g.phase === 'trait') return;
+  g.doomLive = false; endBusy(g); g.shotSeq = (g.shotSeq | 0) + 1;
+  reflowPools(g);
+  if (g.winner !== -1) return;
+  afterShot(r, g, true);
 }
 function ultRain(r, g) {
-  const { i, pt, angle } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;
+  const { i, pt, angle, ex, doom, inst } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;   // doom: 🥊 난전에서 미리 걸어 둔 궁극기가 지금 떨어져요 (ex: 걸어 둘 때의 포화 사격 수)
   if (!tr || p.hp <= 0 || g.winner !== -1) return false;
   toRoom(r, snapshot(r));   // 첫 발의 결과를 먼저 보여줘요
   const kind = tr === 'laser' ? 'sniper' : tr, shells = []; let grav = null, zone = null;
   g.bossAcc = {}; g._noCharge = true; g._cr = [];
   try {
     const uid = brTrait(p), P = ULT_PAT[uid] || ULT_PAT.r_star, dir = angle <= 90 ? 1 : -1, pick = (v, n) => Array.isArray(v) ? v[n] || v[v.length - 1] : v;
-    const extra = Math.min(4, (p.mods && p.mods.ultN) | 0);   // ⚡ 포화 사격
+    const extra = ex != null ? ex : Math.min(4, (p.mods && p.mods.ultN) | 0);   // ⚡ 포화 사격
     P.o.concat([-90, 90, -200, 200].slice(0, extra)).forEach((off, n) => {
       const x = Math.max(2, Math.min(W - 3, pt + off * dir * K)), y = g.terrain[Math.floor(x)], w8 = n * P.t + (uid === 'r_burst' && n ? 16 : 0), len = w8 + P.n;
       const side = P.alt ? (n % 2 ? -1 : 1) : 1;
@@ -2978,7 +3025,7 @@ function ultRain(r, g) {
   const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / FMAP.SHOT_SPEED + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
   clearTimeout(g.busyTimer);   // 1막에서 걸어 둔 예비 타이머가 남아 있으면 2막 포탄이 떨어지는 중에 차례/결과가 먼저 처리돼요
   if (!checkEnd(r, ms - 2000)) g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
-  toRoom(r, { type: 'shot', by: i, angle, kind, uid: brTrait(p), shells, grav, zone, icpt: [], el: null, beam: 1, ult: true, rain: true, cr: g._cr, state: snapshot(r) }); g._cr = null;   // state: 포탄이 다 떨어진 뒤에 적용될 결과 (승패 포함)
+  toRoom(r, { type: 'shot', by: i, angle, kind, uid: brTrait(p), shells, grav, zone, icpt: [], el: null, beam: 1, ult: true, rain: true, inst: !!inst, cr: g._cr, state: snapshot(r) }); g._cr = null;   // state: 포탄이 다 떨어진 뒤에 적용될 결과 (승패 포함)
   return true;
 }
 function doFire(r, i, angle, power, useSup, auto, useUlt) {
@@ -3009,11 +3056,13 @@ function doFire(r, i, angle, power, useSup, auto, useUlt) {
   if (ult) {   // ⚡ 궁극기 발동: 게이지 비우기 (잔열 증강이면 일부 유지) · 재생의 비 증강이면 체력 회복
     const up = g.players[i], um = up.mods || {}; up.ult = Math.round(100 * (um.ultKeep || 0)); g._noCharge = true;
     if (um.ultHeal && up.hp > 0) { up.hp = Math.min(up.maxHp, up.hp + um.ultHeal); up.lastHp = Math.max(up.lastHp || 0, up.hp); }
+    if (g.mode === 'brawl' && ultCast(r, g, i, ang, pw)) { g.afx = null; return true; }   // 🥊 난전: 바로 터뜨리지 않고 범위만 표시해요 → 내 다음 차례가 시작될 때 떨어져요 (그 전에 다른 사람들이 피할 수 있어요)
   }
   g._cr = [];
   const msg = sup ? fireSup(r, i, ang, pw) : fire(r, i, ang, pw); g._noCharge = false;
   if (msg) msg.cr = g._cr; g._cr = null;
-  if (ult && msg && msg.shells && msg.shells.length) { const s = msg.shells.find(x => x.impact) || msg.shells[0]; g.ultRain = { i, angle: ang, pt: (s.impact || s.path[s.path.length - 1])[0] }; msg.ult = true; }
+  if (ult && msg && msg.shells && msg.shells.length) { const s = msg.shells.find(x => x.impact) || msg.shells[0]; g.ultRain = { i, angle: ang, pt: (s.impact || s.path[s.path.length - 1])[0] }; msg.ult = true;
+    try { const uid = brTrait(g.players[i]); if (uid) msg.uz = { uid, spots: ultSpotsAt(g, i, uid, g.ultRain.pt, ang).spots }; } catch (e) {} }   // 📏 첫 탄이 날아가는 동안 궁극기가 떨어질 영역을 미리 보여줘요 (착탄하면 그 자리에서 발동)
   if (msg && g.afx && g.afx.length) msg.afx = g.afx; g.afx = null;
   toRoom(r, msg);
   return true;

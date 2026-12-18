@@ -287,6 +287,16 @@ module.exports = function (X) {
     }
     return xs;
   }
+  // 🥊 난전: 다른 사람이 걸어 둔 궁극기(g.ultDoom) 범위 안이면, 걸어서 닿는 가장 가까운 안전한 자리를 찾아요 (쉬움은 가끔 놓쳐요)
+  function dodgeSpot(g, i, lv) {
+    if (g.mode !== 'brawl' || !g.ultDoom || !g.ultDoom.length || !(g.fuel > 0)) return null;
+    const p = g.players[i], zones = g.ultDoom.filter(m => m.by !== i && g.players[m.by] && g.players[m.by].hp > 0).flatMap(m => m.spots);
+    const hit = x => zones.some(s => Math.abs(s.x - x) < s.rad + 25);
+    if (!zones.length || !hit(p.x) || (lv.aug === 0 && Math.random() < .5)) return null;
+    const icy = onIce(g, p), maxSteps = Math.floor(g.fuel / (STEP * (icy ? ICE_FUEL : 1))); let best = null;
+    [1, -1].forEach(dir => { const x = walkPath(g, i, dir, maxSteps).find(v => !hit(v)); if (x != null && (best == null || Math.abs(x - p.x) < Math.abs(best - p.x))) best = x; });
+    return best;
+  }
   // 자리 후보를 한 곳씩 '다른 틱'에서 재 봐요 (한꺼번에 계산하면 서버가 몇 초씩 멈춰서 다른 사람 연결이 끊긴 것처럼 보였어요) · cb(x | null) · 그사이 판이 바뀌면 cb(undefined)
   function chooseSpot(r, g, i, lv, cur, ok, cb) {
     const ret = v => { cb(v); };
@@ -383,6 +393,20 @@ module.exports = function (X) {
       done();
       if (pl.fire) doFire(r, i, clamp(pl.angle + gauss() * lv.sa * .35, RAIL_AIM_MIN, 180 - RAIL_AIM_MIN), 100); else doCharge(r, i);
       return;
+    }
+    const esc = dodgeSpot(g, i, lv);   // 🥊 난전: 상대가 걸어 둔 궁극기 범위 안이면 먼저 빠져나가요 (다음 차례에 떨어져요)
+    if (esc != null) {
+      const dir = Math.sign(esc - p.x) || 1;
+      const walk = () => {
+        if (!ok()) return done();
+        const icy = onIce(g, p);
+        if (Math.abs(esc - p.x) < STEP * .5 || !doMove(r, i, dir)) {
+          later(g, 350, () => { if (!ok()) return done(); const pl = planAt(r, g, i, lv, false); done(); doFire(r, i, ...fireArgs(noisy(pl, lv))); });
+          return;
+        }
+        later(g, icy ? ICE_GAP + 10 : 30, walk);
+      };
+      return later(g, 0, walk);
     }
     const cur = planAt(r, g, i, lv, false);
     const good = nominal(g, i) * .55;
