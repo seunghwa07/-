@@ -3565,3 +3565,172 @@ body.ultarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index
 #augp .ag.ul{border-radius:3px 12px 3px 12px;border-left-width:4px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 6px,transparent 6px 12px),linear-gradient(160deg,color-mix(in srgb,var(--rc) 18%,#080d1c),#060914)}
 #augp .ag.ul .i{border-radius:3px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:color-mix(in srgb,var(--rc) 22%,#050818);border:0;box-shadow:inset 0 0 0 1px var(--rc)}
 #aown i.ul{border-radius:3px;box-shadow:0 0 0 1px var(--rc),0 0 8px color-mix(in srgb,var(--rc) 50%,transparent)}
+
+/* ===== 📱 로비 위쪽 줄(서버 · 제목 · 버튼 · 방 코드)이 잘리던 문제 =====
+   로비는 1280×720 무대를 화면 크기에 맞춰 늘이고 줄이는 구조예요. 예전 '1fr auto 1fr' 3칸 격자는 오른쪽 칸 안에 버튼 4개 + 방 코드 칸이 다 들어가야 해서
+   칸이 늘어나 무대(1224px)보다 약 76px 넓어졌고, 그 만큼 오른쪽 끝(방 코드 · 참가 버튼)이 화면 밖으로 잘렸어요 (태블릿 · PC 어디서나, 화면 크기와 상관없이).
+   → 서버 입력 칸이 남는 폭만큼 줄어들고, 오른쪽 묶음(버튼 · 방 코드)은 절대 줄지도 잘리지도 않게 한 줄 flex 로 바꿨어요. */
+#top{display:flex!important;align-items:center;gap:14px;column-gap:14px}
+#top > #srv{flex:0 1 290px;min-width:0;justify-self:auto}
+#top > #srv #url{flex:1 1 auto;min-width:0;width:auto}
+#top > #ttl{flex:1 1 0;min-width:0;text-align:center;font-size:29px!important;letter-spacing:.08em!important;padding-left:0}
+#top > div:last-of-type{flex:none;margin-left:auto;justify-self:auto}
+#top > div:last-of-type .tierbtn{padding:0 10px}
+#jbox{flex:none}
+
+/* 🫀 체력 특성: 고르면 체력바(HUD 카드) 색이 바뀌어요 — 체력이 적을 때도 색을 유지하고 깜빡임만 남겨요 */
+.hc[data-ht="regen"],.hc[data-ht="regen"][data-lv]{--hc:#8dff4a}
+.hc[data-ht="vamp"],.hc[data-ht="vamp"][data-lv]{--hc:#ff3b5c}
+.hc[data-ht="last"],.hc[data-ht="last"][data-lv]{--hc:#b45cff}
+
+/* 🔩 받는 피해 감소 증강: 체력바(HUD 카드)가 금속처럼 — 위쪽 하이라이트 · 가운데 어두운 띠 · 아래 반사광 + 지나가는 반짝임 */
+.hc[data-mt] .hf,.hpcol .hc[data-mt] .hf{background:linear-gradient(180deg,color-mix(in srgb,#fff 82%,var(--hc,#3dff7a)) 0,color-mix(in srgb,#fff 40%,var(--hc,#3dff7a)) 16%,var(--hc,#3dff7a) 42%,color-mix(in srgb,#000 55%,var(--hc,#3dff7a)) 56%,color-mix(in srgb,#000 25%,var(--hc,#3dff7a)) 70%,color-mix(in srgb,#fff 50%,var(--hc,#3dff7a)) 88%,color-mix(in srgb,#fff 75%,var(--hc,#3dff7a)) 100%);box-shadow:none;overflow:hidden}
+.hc[data-mt] .hb{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(205,215,232,.85),inset 0 -1px 0 rgba(0,0,0,.55)}   /* 🔩 입체 은색 테두리: 위는 밝고 아래는 어두워요 */
+.hpcol .hc[data-mt]:not(.burn) .hf::before{display:none}
+.hc[data-mt] .hf::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);animation:mtshine 3.4s ease-in-out infinite}
+@keyframes mtshine{0%{left:-45%}55%,100%{left:125%}}
+
+/* 🛡 보호막: 체력 끝에서 보호막 양만큼만 파랗게 이어져요 */
+.hc .hb s.hs{background:linear-gradient(180deg,#d4f1ff 0,#4db8ff 38%,#1d6fd1 100%);box-shadow:0 0 6px rgba(77,184,255,.75);width:0;opacity:0;transition:left .35s ease-out,width .35s ease-out,opacity .2s;border-radius:0 5px 5px 0}
+
+/* 🎛️ 커스텀 모드: 능력치 · 속성 · 궁극기 선택 화면 (난전의 #brawlpick 틀을 그대로 쓰고, 왼쪽에 탭만 얹어요) */
+#brawlpick.cx h3{display:flex;align-items:center;gap:12px}
+#brawlpick.cx .cxt{font:700 12px 'Noto Sans KR',sans-serif;letter-spacing:.04em;color:#c9d3f2;text-shadow:none}
+#brawlpick.cx .cxt.hot{color:#ff6a6a;animation:cxhot .8s ease-in-out infinite alternate}
+@keyframes cxhot{to{opacity:.45}}
+#brawlpick .cxl{grid-column:1;grid-row:2;min-height:0;display:flex;flex-direction:column;gap:6px}
+#brawlpick .cxtabs{display:flex;gap:6px;flex:none}
+#brawlpick .cxtabs button{flex:1;height:32px;padding:0;border:1px solid #2f3756;border-radius:8px;background:rgba(8,10,24,.6);color:#8f99b8;font:800 12px 'Noto Sans KR',sans-serif}
+#brawlpick .cxtabs button.on{color:#fff;border-color:var(--uc);background:color-mix(in srgb,var(--uc) 16%,#080a18);box-shadow:0 0 10px color-mix(in srgb,var(--uc) 45%,transparent)}
+#brawlpick .cxp{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px;padding:2px}
+#brawlpick .cxp[hidden]{display:none}
+#brawlpick .cxp .grid{flex:1;min-height:0;align-content:start;overflow:visible}
+#brawlpick .cxel button i{font-style:normal;font-size:24px;line-height:44px;height:44px}
+#brawlpick .cxpt{display:flex;align-items:center;gap:10px;font:700 12px 'Noto Sans KR',sans-serif;color:#b4bdd8;flex:none}
+#brawlpick .cxpt .pb{flex:1;display:grid;grid-template-columns:repeat(15,1fr);gap:2px}
+#brawlpick .cxpt .pb i{height:8px;border-radius:2px;background:#1b2240}
+#brawlpick .cxpt .pb i.on{background:var(--uc)}
+#brawlpick .cxpt b{font-size:18px;color:var(--uc);text-shadow:0 0 8px var(--uc)}
+#brawlpick .cxr{display:flex;flex-direction:column;gap:2px;flex:none;padding:8px 10px 6px;border:1px solid #232a4a;border-radius:12px;background:rgba(8,10,24,.55);transition:border-color .12s}
+#brawlpick .cxr:has(.cxs.drag){border-color:var(--uc)}
+#brawlpick .cxhd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#brawlpick .cxn{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0;font:800 14px 'Noto Sans KR',sans-serif;text-align:left;word-break:keep-all}
+#brawlpick .cxn em{font-style:normal}
+#brawlpick .cxn small{font:500 11px 'Noto Sans KR',sans-serif;color:#8f99b8}
+#brawlpick .cxvv{display:flex;align-items:baseline;gap:6px;margin-left:auto}
+#brawlpick .cxv{min-width:3ch;text-align:right;font:800 20px/1.1 'Chakra Petch','Noto Sans KR',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#brawlpick .cxr:has(.cxs.drag) .cxv{color:var(--uc)}
+#brawlpick .cxdl{min-width:3.2em;text-align:right;font:700 11px 'Noto Sans KR',sans-serif;color:#7f89a8}
+#brawlpick .cxdl.up{color:#5dffb0}
+#brawlpick .cxdl.dn{color:#ff8a6a}
+#brawlpick .cxsl{display:flex;align-items:center;gap:6px}
+#brawlpick .cxr button{flex:none;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid var(--uc);background:rgba(8,10,24,.7);color:var(--uc);font:800 17px/1 'Noto Sans KR',sans-serif}
+#brawlpick .cxr button:disabled{border-color:#363d58;color:#4a5272}
+#brawlpick .cxr button:active:not(:disabled){scale:.92}
+#brawlpick .cxs{flex:1;min-width:0;position:relative;height:40px;box-sizing:border-box;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;outline:0}
+#brawlpick .cxs:focus-visible{box-shadow:0 0 0 2px var(--uc)}
+#brawlpick .cxs .rl{position:absolute;left:14px;right:14px;top:50%;height:10px;margin-top:-5px;border-radius:5px;background:#1b2240;overflow:hidden;pointer-events:none;transition:height .1s,margin-top .1s}
+#brawlpick .cxs .rl::before{content:'';position:absolute;inset:0;width:calc(var(--lv)/var(--mx)*100%);background:var(--uc);box-shadow:0 0 8px var(--uc);transition:width .06s}
+#brawlpick .cxs .rl::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),rgba(8,10,24,.65) calc(10% - 1px),rgba(8,10,24,.65) 10%)}
+#brawlpick .cxs .mk{position:absolute;left:calc(14px + (100% - 28px)*.5);bottom:1px;width:2px;height:6px;margin-left:-1px;border-radius:1px;background:#8f99b8;pointer-events:none}
+#brawlpick .cxs .th{position:absolute;top:50%;left:calc(14px + (100% - 28px)*var(--lv)/var(--mx));width:26px;height:26px;margin:-13px 0 0 -13px;box-sizing:border-box;border-radius:50%;background:#fff;border:4px solid var(--uc);box-shadow:0 2px 6px rgba(0,0,0,.55);pointer-events:none;transition:left .06s,transform .1s}
+#brawlpick .cxs.drag .th{transform:scale(1.2);transition:transform .1s}
+#brawlpick .cxs.drag .rl{height:12px;margin-top:-6px}
+#brawlpick .cxh{margin:0;flex:none;font-size:11px;color:#8f99b8;line-height:1.45;word-break:keep-all}
+#brawlpick .cxsum{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:2px;font:800 12px 'Noto Sans KR',sans-serif;color:#fff}
+#brawlpick .cxsum span{padding:2px 8px;border-radius:999px;background:rgba(8,10,24,.65);border:1px solid color-mix(in srgb,var(--uc) 45%,#2f3756)}
+#brawlpick .hero .cxd{min-height:30px;font-size:10.5px}
+#brawlpick .hero .cxu{min-height:16px}
+#bdeploy .bd-cx{display:block;margin-top:10px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#dfe6ff}
+@media (orientation:portrait){#brawlpick.cx .cxl{grid-row:3}}
+
+/* 🎛️ 커스텀: 글씨가 가려지지 않게 — 오른쪽(미리보기) 칸은 넘치면 스크롤 · 짧은 가로 화면에서는 탱크를 줄여요 */
+#brawlpick.cx .side{overflow-y:auto;justify-content:flex-start;touch-action:pan-y}
+#brawlpick.cx .side>:first-child{margin-top:auto}
+#brawlpick.cx .side>:last-child{margin-bottom:auto;flex:none}
+#brawlpick.cx .hero p{word-break:keep-all;overflow-wrap:anywhere}
+#brawlpick.cx .hero .cxd{min-height:0;font-size:11px}
+#brawlpick.cx .cxp{padding-bottom:10px}
+@media (orientation:portrait){#brawlpick.cx .pv canvas{width:132px!important;height:auto!important}}
+@media (orientation:landscape) and (max-height:520px){#brawlpick.cx .pv canvas{width:112px!important;height:auto!important}#brawlpick.cx .cxr{padding:5px 8px 3px}#brawlpick.cx .cxs{height:34px}#brawlpick.cx .cxr button{width:32px;height:32px}#brawlpick.cx .cxv{font-size:18px}}
+
+/* ===== 🔬 커스텀 모드: 하늘색 · 흰색 홀로그램 연구소 화면 ===== */
+#brawlpick.cx{--uc:#8fe3ff;--ec:#8fe3ff;--ink:#eaf9ff;--dim:#7fb4c9;font-family:'Chakra Petch','Noto Sans KR',sans-serif;background:linear-gradient(rgba(143,227,255,.07) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,rgba(143,227,255,.07) 1px,transparent 1px) 0 0/24px 100%,radial-gradient(ellipse at 76% 42%,rgba(120,210,255,.26),transparent 62%),radial-gradient(ellipse at 8% 100%,rgba(255,255,255,.07),transparent 50%),#031420}
+#brawlpick.cx::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+#brawlpick.cx::after{content:'';position:absolute;left:0;right:0;top:-90px;height:90px;z-index:5;pointer-events:none;background:linear-gradient(transparent,rgba(190,240,255,.12),transparent);animation:cxscan 7s linear infinite}
+@keyframes cxscan{to{top:100%}}
+@keyframes cxflick{0%,100%{opacity:.96}46%{opacity:.96}48%{opacity:.72}50%{opacity:.96}}
+#brawlpick.cx h3{gap:10px;font-weight:700;letter-spacing:.22em;color:var(--ink);text-shadow:0 0 10px var(--uc)}
+#brawlpick.cx h3::before{content:'';width:8px;height:8px;flex:none;background:var(--uc);box-shadow:0 0 8px var(--uc);transform:rotate(45deg)}
+#brawlpick.cx h3 .cxlogo{color:var(--uc)}
+#brawlpick.cx h3 small{font:500 11px 'Noto Sans KR',sans-serif;letter-spacing:.06em;color:var(--dim);text-shadow:none}
+#brawlpick.cx .cxt{margin-left:auto;font-family:'Chakra Petch',sans-serif;color:var(--ink);border:1px solid rgba(143,227,255,.4);padding:1px 8px;letter-spacing:.08em}
+#brawlpick.cx .cxtabs button{border:1px solid rgba(143,227,255,.3);border-radius:2px;background:rgba(143,227,255,.05);color:var(--dim);letter-spacing:.06em}
+#brawlpick.cx .cxtabs button.on{color:#fff;border-color:var(--uc);background:rgba(143,227,255,.16);box-shadow:0 0 10px rgba(143,227,255,.35),inset 0 -2px 0 var(--uc)}
+#brawlpick.cx .cxpt{color:var(--dim)}
+#brawlpick.cx .cxpt .pb i{border-radius:0;background:rgba(143,227,255,.14)}
+#brawlpick.cx .cxpt .pb i.on{background:var(--uc);box-shadow:0 0 6px var(--uc)}
+#brawlpick.cx .cxpt b{color:#fff;text-shadow:0 0 10px var(--uc)}
+#brawlpick.cx .cxr{position:relative;border:1px solid rgba(143,227,255,.32);border-radius:2px;background:linear-gradient(180deg,rgba(143,227,255,.12),rgba(143,227,255,.03))}
+#brawlpick.cx .cxr::before,#brawlpick.cx .cxr::after{content:'';position:absolute;width:10px;height:10px;border:2px solid var(--uc);pointer-events:none}
+#brawlpick.cx .cxr::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+#brawlpick.cx .cxr::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+#brawlpick.cx .cxr:has(.cxs.drag){box-shadow:0 0 14px rgba(143,227,255,.3)}
+#brawlpick.cx .cxn{color:var(--ink)}
+#brawlpick.cx .cxn small{color:var(--dim)}
+#brawlpick.cx .cxen{font:600 11px 'Chakra Petch',sans-serif;letter-spacing:.14em;color:var(--uc)}
+#brawlpick.cx .cxv{color:var(--ink);text-shadow:0 0 10px rgba(143,227,255,.7)}
+#brawlpick.cx .cxr button{border-radius:2px;border-color:rgba(143,227,255,.6);background:rgba(143,227,255,.08);color:var(--ink)}
+#brawlpick.cx .cxr button:disabled{border-color:rgba(143,227,255,.15);color:#3f6578;background:none}
+#brawlpick.cx .cxs .rl{height:8px;margin-top:-4px;border-radius:0;box-sizing:border-box;background:rgba(143,227,255,.14);border:1px solid rgba(143,227,255,.38)}
+#brawlpick.cx .cxs .rl::before{background:linear-gradient(90deg,rgba(143,227,255,.35),#bff0ff);box-shadow:0 0 10px #8fe3ff}
+#brawlpick.cx .cxs .rl::after{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),rgba(3,20,32,.85) calc(10% - 1px),rgba(3,20,32,.85) 10%)}
+#brawlpick.cx .cxs .mk{height:8px;bottom:0;background:var(--ink)}
+#brawlpick.cx .cxs .th{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:2px;border:2px solid #fff;background:#8fe3ff;transform:rotate(45deg);box-shadow:0 0 12px #8fe3ff}
+#brawlpick.cx .cxs.drag .th{transform:rotate(45deg) scale(1.25)}
+#brawlpick.cx .cxs.drag .rl{height:10px;margin-top:-5px}
+#brawlpick.cx .cxh{color:var(--dim)}
+#brawlpick.cx .grid button{border:1px solid rgba(143,227,255,.16);border-radius:2px;color:var(--dim)}
+#brawlpick.cx .grid button.on{color:#fff;background:rgba(143,227,255,.12)}
+#brawlpick.cx .pv{padding:16px 26px 24px}
+#brawlpick.cx .pv::before{content:'';position:absolute;left:10%;right:10%;top:0;bottom:8px;z-index:-1;background:linear-gradient(0deg,rgba(143,227,255,.34),rgba(143,227,255,.02) 85%);clip-path:polygon(16% 100%,84% 100%,100% 0,0 0)}
+#brawlpick.cx .pv::after{content:'';position:absolute;left:4%;right:4%;bottom:0;height:16px;border:2px solid var(--uc);border-radius:50%;box-shadow:0 0 14px var(--uc),inset 0 0 10px rgba(143,227,255,.5)}
+#brawlpick.cx .pv .halo{background:radial-gradient(closest-side,color-mix(in srgb,var(--ec) 36%,transparent),transparent 72%)}
+#brawlpick.cx .pv canvas{filter:grayscale(.5) sepia(.5) hue-rotate(155deg) saturate(2.4) brightness(1.2) drop-shadow(0 0 8px #8fe3ff)}
+#brawlpick.cx .pv:not(.fx) canvas{animation:cxflick 3.2s steps(1) infinite}
+#brawlpick.cx .hero b{color:var(--ink);text-shadow:0 0 10px var(--uc);letter-spacing:.04em}
+#brawlpick.cx .hero .cxu{color:var(--uc)}
+#brawlpick.cx .cxsum span{border-radius:2px;border-color:rgba(143,227,255,.4);background:rgba(143,227,255,.08);color:var(--ink)}
+#brawlpick.cx .acts button{border-radius:2px;border:1px solid var(--uc);background:rgba(143,227,255,.08);color:var(--ink);letter-spacing:.1em}
+#brawlpick.cx .acts .go{background:rgba(143,227,255,.3);box-shadow:0 0 14px rgba(143,227,255,.45)}
+#brawlpick.cx .acts .go:disabled{opacity:.45;box-shadow:none}
+@media (prefers-reduced-motion:reduce){#brawlpick.cx::after,#brawlpick.cx .pv canvas{animation:none!important}}
+
+/* 🎛️ 커스텀 홀로그램: 속성 색이 보이도록 색 보정을 낮추고, 바뀔 때 주사선으로 재구성 */
+#brawlpick.cx .pv canvas{filter:saturate(1.15) brightness(1.15) drop-shadow(0 0 7px #8fe3ff)}
+#brawlpick.cx .pv.morph canvas{animation:cxmorph .4s ease-out}
+@keyframes cxmorph{0%{clip-path:inset(100% 0 0 0);filter:brightness(2.6) drop-shadow(0 0 16px #8fe3ff)}100%{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){#brawlpick.cx .pv.morph canvas{animation:none}}
+
+#brawlpick.cx .pvw .pv canvas{width:min(250px,100%)!important;height:auto!important}
+@media (orientation:landscape) and (max-height:520px){#brawlpick.cx .pvw .pv canvas{width:200px!important}#brawlpick.cx .pvw .pv{padding:0 20px 8px}}
+
+/* 📺 커스텀 출격: 전용 화면 중앙에서 지직거리며 변신 */
+#brawlpick.cx .cxmorph{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#030b14 repeating-linear-gradient(0deg,transparent 0 3px,rgba(111,232,255,.06) 3px 4px);animation:cxmin .3s ease-out both}
+.cxmorph .holo{position:relative;width:min(94%,560px,100vh);aspect-ratio:608/416}
+.cxmorph canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:repeating-linear-gradient(0deg,#000 0 3px,rgba(0,0,0,.55) 3px 5px);mask-image:repeating-linear-gradient(0deg,#000 0 3px,rgba(0,0,0,.55) 3px 5px);filter:drop-shadow(0 0 8px rgba(111,232,255,.45));animation:cxrise .5s .12s steps(12) both}
+.cxmorph .cxm-beam{display:block;width:auto;height:auto;position:absolute;left:6%;right:6%;top:4%;bottom:9%;background:linear-gradient(0deg,rgba(111,232,255,.34),rgba(111,232,255,.03));clip-path:polygon(24% 100%,76% 100%,100% 0,0 0);transform-origin:bottom;animation:cxbeam .45s .08s ease-out both,cxflick 2.2s .6s steps(2) infinite}
+.cxmorph .cxm-ring{display:block;position:absolute;left:8%;right:8%;bottom:3%;height:13%;border:2px solid #6fe8ff;border-radius:50%;box-shadow:0 0 16px #6fe8ff,inset 0 0 22px rgba(111,232,255,.6);animation:cxring .35s ease-out both}
+#brawlpick.cx.morphed .cxmorph .cxm-ring{display:block;border-color:var(--uc);box-shadow:0 0 16px var(--uc),inset 0 0 22px var(--uc)}
+.cxmorph p{margin:14px 0 0;text-align:center;color:#fff;opacity:0;transform:translateY(8px);transition:.25s}
+.cxmorph p b{display:block;font-size:22px;text-shadow:0 0 14px var(--uc)}
+.cxmorph p span{font-size:13px;color:var(--uc)}
+#brawlpick.cx.morphed .cxmorph p{opacity:1;transform:none}
+@keyframes cxmin{from{opacity:0}to{opacity:1}}
+@keyframes cxring{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes cxbeam{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes cxrise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes cxflick{50%{opacity:.75}}
+#brawlpick.cx .pv.fx canvas{filter:saturate(1.15) brightness(1.1)}
+#brawlpick.cx .cxs .mk{left:calc(14px + (100% - 28px)*var(--df)/var(--mx))}
+#brawlpick.cx .cxs .rl::after{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(5% - 1px),rgba(3,20,32,.85) calc(5% - 1px),rgba(3,20,32,.85) 5%)}

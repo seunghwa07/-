@@ -289,11 +289,12 @@ module.exports = function (X) {
   }
   // 🥊 난전: 다른 사람이 걸어 둔 궁극기(g.ultDoom) 범위 안이면, 걸어서 닿는 가장 가까운 안전한 자리를 찾아요 (쉬움은 가끔 놓쳐요)
   function dodgeSpot(g, i, lv) {
+    return null;   // 🙈 궁극기 범위는 이제 상대에게 보이지 않아요 → 봇도 몰래 피하지 않아요 (공정하게)
     if (g.mode !== 'brawl' || !g.ultDoom || !g.ultDoom.length || !(g.fuel > 0)) return null;
     const p = g.players[i], zones = g.ultDoom.filter(m => m.by !== i && g.players[m.by] && g.players[m.by].hp > 0).flatMap(m => m.spots);
     const hit = x => zones.some(s => Math.abs(s.x - x) < s.rad + 25);
     if (!zones.length || !hit(p.x) || (lv.aug === 0 && Math.random() < .5)) return null;
-    const icy = onIce(g, p), maxSteps = Math.floor(g.fuel / (STEP * (icy ? ICE_FUEL : 1))); let best = null;
+    const icy = onIce(g, p), maxSteps = Math.floor(g.fuel / (STEP * (icy ? ICE_FUEL : 1) * 2)); let best = null;   // 궁극기 범위 안에서는 이동력이 2배로 닳아요 (서버의 ULT_ZONE_SLOW)
     [1, -1].forEach(dir => { const x = walkPath(g, i, dir, maxSteps).find(v => !hit(v)); if (x != null && (best == null || Math.abs(x - p.x) < Math.abs(best - p.x))) best = x; });
     return best;
   }

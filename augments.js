@@ -63,6 +63,11 @@
     { id: 'barrier',    tank: null, rarity: 'epic',      icon: '🔰', name: '에너지 보호막', desc: '내 차례가 시작될 때마다 피해 12를 막는 보호막 (쌓이지 않음)', mods: { guard: 12 }, lv: [{ guard: 10 }, { guard: 15 }, { guard: 20 }], b3: { hp: 10 } },
     { id: 'keel',       tank: null, rarity: 'common',    icon: '🧭', name: '자이로 안정기', desc: '바람 영향 ×0.6',                                      mods: { windx: .6 }, lv: [{ windx: .65 }, { windx: .45 }, { windx: .25 }], b3: { dmg: 1.05 } },
     { id: 'tyrant',     tank: null, rarity: 'legendary', icon: '👹', name: '전장의 폭군',   desc: '잃은 체력 10%마다 피해 +6% · 준 피해의 10% 회복',       mods: { rage: .06, leech: .1 }, lv: [{ rage: .05, leech: .08 }, { rage: .065, leech: .12 }, { rage: .08, leech: .16 }], b3: { taken: .92 } },
+    // ----- 🫀 체력 특성: 고르면 체력바 색이 바뀌어요 (hpT = 체력바 색 종류 · game.js 의 HPT_COL / style.css 의 data-ht) -----
+    { id: 'hp_regen', hpT: 'regen', tank: null, rarity: 'rare', icon: '🌿', name: '재생 체질',   desc: '최대 체력 +10 · 내 차례마다 체력 +3 (체력바가 연두색)',            mods: { hp: 10, regen: 3 }, lv: [{ hp: 8, regen: 2 }, { hp: 12, regen: 3 }, { hp: 16, regen: 5 }], b3: { hp: 10 } },
+    { id: 'hp_guard', hpT: 'guard', tank: null, rarity: 'rare', icon: '💠', name: '수호 체질',   desc: '최대 체력 +10 · 내 차례마다 피해 10을 막는 보호막 (막아 주는 양만큼 체력바 끝이 파랗게 채워져요)', mods: { hp: 10, guard: 10 }, lv: [{ hp: 8, guard: 8 }, { hp: 12, guard: 12 }, { hp: 16, guard: 18 }], b3: { hp: 10 } },
+    { id: 'hp_vamp',  hpT: 'vamp',  tank: null, rarity: 'rare', icon: '🩸', name: '혈기 체질',   desc: '최대 체력 +10 · 준 피해의 8%만큼 체력 회복 (체력바가 붉은색)',     mods: { hp: 10, leech: .08 }, lv: [{ hp: 8, leech: .06 }, { hp: 12, leech: .09 }, { hp: 16, leech: .13 }], b3: { hp: 10 } },
+    { id: 'hp_last',  hpT: 'last',  tank: null, rarity: 'rare', icon: '🔮', name: '배수진 체질', desc: '최대 체력 +10 · 잃은 체력 10%마다 주는 피해 +4% (체력바가 보라색)', mods: { hp: 10, rage: .04 }, lv: [{ hp: 8, rage: .03 }, { hp: 12, rage: .045 }, { hp: 16, rage: .06 }], b3: { hp: 10 } },
     // ----- 탱크 전용 -----
     { id: 'precision', tank: 'basic', rarity: 'rare', icon: '🎯', name: '정밀 조준',  desc: '기본탄 피해 ×1.3',   mods: { kindDmg: { basic: 1.3 } } },
     { id: 'overcharge', tank: 'heavy', rarity: 'rare', icon: '☄️', name: '과충전 장약', desc: '광폭탄 피해 ×1.25', mods: { kindDmg: { heavy: 1.25 } } },
@@ -870,7 +875,57 @@
     a.bd = `궁극기 게이지가 가득 차면 이 속성의 포탄이 쏟아져요 · 궁극기에 맞은 적은 「${D.nm}」: ${D.ds} (일반 포탄은 그대로예요)`;   // 🥊 난전: 뱃지는 궁극기만 줘요 (상태 효과 · 포탄 융합 없음)
     a.st = k;
   });
-  const api = { ST_DEF, BRAWL_ST, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+  // ----- 🎛️ 커스텀 모드: 능력치(피해 · 방어 · 이동)에 포인트를 나눠 주고, 속성(상태 효과)과 궁극기를 직접 골라요 -----
+  //   · 서버와 화면이 같은 규칙을 써야 해서 여기에 모아 뒀어요 (BUDGET · MAX 만 바꾸면 포인트 규칙이 바뀌어요)
+  //   · dm 피해 · df 방어 · mv 이동력: 각각 0~MAX 단계 (5단계 = 기본 ×1) · 세 단계의 합이 BUDGET 을 넘을 수 없어요
+  //   · el 속성: 일반 포탄이 맞으면 EL_CHANCE 확률로, 궁극기에 맞으면 반드시 그 속성의 상태 효과(ST_DEF)가 걸려요
+  const CX_ELEMENTS = [
+    { id: 'fire',   ic: '🔥', nm: '불',   col: '#ff8a3d', st: 'burn' },
+    { id: 'water',  ic: '💧', nm: '물',   col: '#5ab0ff', st: 'wet' },
+    { id: 'elec',   ic: '⚡', nm: '전기', col: '#ffe14d', st: 'shock' },
+    { id: 'ice',    ic: '❄️', nm: '얼음', col: '#9fe8ff', st: 'freeze' },
+    { id: 'nature', ic: '🌿', nm: '자연', col: '#6dff9a', st: 'root' },
+    { id: 'poison', ic: '☠️', nm: '독',   col: '#8dff5a', st: 'poison' },
+    { id: 'blood',  ic: '🩸', nm: '피',   col: '#ff4d6a', st: 'bleed' },
+    { id: 'sand',   ic: '🏜️', nm: '모래', col: '#ffd36b', st: 'slow' },
+    { id: 'wind',   ic: '🌪️', nm: '바람', col: '#c8a0ff', st: 'daze' },
+    { id: 'dark',   ic: '🌑', nm: '어둠', col: '#b0b8c8', st: 'weak' },
+    { id: 'blast',  ic: '💥', nm: '충격', col: '#ff9f6b', st: 'vuln' },
+    { id: 'none',   ic: '⚪', nm: '없음', col: '#c9d3f2', st: null },
+  ];
+  const CX = {
+    BUDGET: 30, MAX: 20, DEF: { dm: 5, df: 5, mv: 5 }, EL_CHANCE: .4,
+    ELEMENTS: CX_ELEMENTS, EL: {},
+    DMG_BASE: 20,                   // 기본(5단계) 피해 수치
+    HP_BASE: 100,                   // 기본(5단계) 체력 — 난전 기본 체력은 300이라, 궁극기가 너무 세다 싶으면 이 숫자를 올리세요
+    dmgVal: l => 10 + 2 * l,        // 피해 수치: 10 ~ 30 (단계마다 +2)
+    hpVal: l => Math.round(CX.HP_BASE * (.6 + .08 * l)),   // 체력: 기본의 ×0.60 ~ ×1.40 (기본 100이면 60 ~ 140)
+    dmgMul: l => (10 + 2 * l) / 20,       // 계산용: 피해 수치 ÷ 기본 20  → ×0.50 ~ ×1.50
+    fuelMul: l => .5 + .1 * l,      // 이동력: ×0.50 ~ ×1.50
+    clean(o) {   // 받은 값을 규칙에 맞게 다듬어요 (정수 · 0~MAX · 합계 BUDGET 이하 · 모르는 속성은 없음) — 객체가 아니면 null
+      if (!o || typeof o !== 'object') return null;
+      const c = { dm: 0, df: 0, mv: 0, el: CX.EL[o.el] ? o.el : 'none' };
+      ['dm', 'df', 'mv'].forEach(k => { const v = Math.round(+o[k]); c[k] = Number.isFinite(v) ? Math.max(0, Math.min(CX.MAX, v)) : CX.DEF[k]; });
+      let over = c.dm + c.df + c.mv - CX.BUDGET;
+      while (over > 0) { const k = ['dm', 'df', 'mv'].sort((a, b) => c[b] - c[a])[0]; c[k]--; over--; }   // 넘치면 가장 높은 것부터 깎아요
+      return c;
+    },
+    random() {   // 무작위 구성: 5/5/5 에서 포인트를 몇 번 옮겨요 (합계는 그대로)
+      const c = { dm: 5, df: 5, mv: 5 }, ks = ['dm', 'df', 'mv'];
+      for (let n = 0; n < 6; n++) { const a = ks[Math.floor(Math.random() * 3)], b = ks[Math.floor(Math.random() * 3)]; if (a !== b && c[a] > 0 && c[b] < CX.MAX) { c[a]--; c[b]++; } }
+      for (let n = CX.BUDGET - c.dm - c.df - c.mv; n > 0; ) { const a = ks[Math.floor(Math.random() * 3)]; if (c[a] < CX.MAX) { c[a]++; n--; } }   // 남는 포인트도 나눠 줘요
+      const pool = CX_ELEMENTS.filter(e => e.st);
+      c.el = pool[Math.floor(Math.random() * pool.length)].id;
+      return c;
+    },
+    apply(m, cx) {   // 계산된 능력치(m)에 커스텀 단계를 곱해요 (난전 규칙으로 수치 버프를 걷어낸 뒤에 불러요) · 체력은 서버가 최대 체력으로 정해요
+      if (!m || !cx) return m;
+      m.dmg *= CX.dmgMul(cx.dm); m.fuel *= CX.fuelMul(cx.mv);
+      return m;
+    },
+  };
+  CX_ELEMENTS.forEach(e => { CX.EL[e.id] = e; });
+  const api = { ST_DEF, BRAWL_ST, CX, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

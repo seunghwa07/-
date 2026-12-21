@@ -10,7 +10,7 @@
     r_storm:   ['#9ff6ff', '#bff4ff', .25, 'bolt', null, 'spark'],
     r_steel:   ['#d5dbe8', '#a9b0c0', .48, 'rivet', null, 'glint'],
     r_abyss:   ['#a455ff', '#6a32c8', .44, null, null, 'orbit'],
-    r_serpent: ['#2dffa0', '#22b87a', .34, 'scale', 'pool', null],
+    r_serpent: ['#2dffa0', '#22b87a', .34, 'streak', null, null],
     r_witch:   ['#b6e63a', '#8a9a2a', .34, null, 'bubble', null],
     r_neon:    ['#ff3fd4', '#d42fb8', .36, 'line', null, null],
     r_kraken:  ['#3f9dff', '#2569d8', .38, null, null, 'drip'],
@@ -30,7 +30,14 @@
   const line = (g, pts, c, w, a) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); };
 
   function pattern(g, kind, t) {   // 차체 위에만 (source-atop)
-    if (kind === 'scale') for (let y = -30, r = 0; y < -6; y += 4, r++) for (let x = -32 + (r % 2) * 2.5; x < 32; x += 5) { g.globalAlpha = .6; g.strokeStyle = '#0d5c43'; g.lineWidth = .8; g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI); g.stroke(); }
+    if (kind === 'streak') {   // 🎯 추적: 차체를 가르는 두 줄 에너지 라인 + 라인을 따라 달리는 빛
+      [[-18, .9], [-10, .5]].forEach(([y, lw], n) => {
+        const pts = [[-34, y + 3], [-12, y + 3], [-6, y - 2], [34, y - 2]];
+        line(g, pts, '#8dffd0', lw, .95);
+        const x = ((t / 900 + n * .5) % 1) * 68 - 34, py = x < -12 ? y + 3 : x > -6 ? y - 2 : y + 3 - (x + 12) / 6 * 5;
+        dot(g, x, py, lw + .5, '#ffffff', .9);
+      });
+    }
     if (kind === 'rivet') { for (let x = -26; x <= 26; x += 6.5) dot(g, x, -14, 1.1, '#f4f6fb', .95); line(g, [[-30, -21], [30, -21]], '#4b5265', .9, .8); }
     if (kind === 'crack' || kind === 'crackHot') { const c = kind === 'crack' ? '#2b1a0c' : '#ffd24a';
       [[[-20, -26], [-16, -19], [-19, -13], [-14, -7]], [[2, -30], [6, -22], [3, -17], [9, -10]], [[20, -20], [16, -14], [22, -8]]].forEach(p => line(g, p, c, 1.1, .85)); }
@@ -80,7 +87,7 @@
     sh.addColorStop(0, glow + '00'); sh.addColorStop(.5, glow + '66'); sh.addColorStop(1, glow + '00'); g.fillStyle = sh; g.fillRect(-OX, -OY, W, H);
     g.rotate(o.tilt || 0); pattern(g, pat, t); g.restore();
     C.save(); C.rotate(o.tilt || 0); if (back) parts(C, back, t, o.dir); C.restore();
-    C.save(); C.shadowColor = glow; C.shadowBlur = (5 + 1.5 * Math.sin(t / 520)) * k; C.drawImage(off, -OX, -OY, W, H); C.restore();
+    C.drawImage(off, -OX, -OY, W, H);
     C.save(); C.rotate(o.tilt || 0); if (front) parts(C, front, t, o.dir); C.restore();
   }
   window.FSKIN = { paint, has: id => !!S[id] };
