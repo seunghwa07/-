@@ -82,12 +82,12 @@ const augSvg = (() => {
   let n = 0;
   return (id, pool) => {
     const a = (pool || FAUG.byId)[id]; if (!a) return '';
-    const r = a.curse ? 'curse' : a.rarity || 'common', c = (a.tank || a.ultOf) && !a.curse ? TANK_C : RC[r], u = 'ag' + (++n), sh = FRAME[r], tube = tubeOf(c);
+    const r = a.curse ? 'curse' : a.rarity || 'common', c = (a.tank || a.ultOf) && !a.curse && !a.custom ? TANK_C : RC[r], u = 'ag' + (++n), sh = FRAME[r], tube = tubeOf(c);
     const mods = a.mods || (a.lv && a.lv[0]) || {};
     const keys = [...new Set(Object.keys(mods).sort((x, y) => ORDER(x) - ORDER(y)).map(k => ALIAS[k] || (G[k] ? k : null)).filter(Boolean))];
     const tank = (a.tank || (a.ultOf && ((FAUG.byId[a.ultOf] || {}).mods || {}).relicFuse)) && TANK[a.tank || FAUG.byId[a.ultOf].mods.relicFuse];   // 🎖️ 궁극기 능력 전용: 그 속성 포탄 모양
     const main = keys[0] === 'kind' || !keys.length ? null : keys[0];
-    const glyph = main ? G[main] : tank || (a.curse ? G.skull : G.dmg);
+    const ld = a.mods && a.mods.load && TANK[a.mods.load], glyph = ld || (main ? G[main] : tank || (a.curse ? G.skull : G.dmg));   // 🎛️ 포탄 장전 증강: 장전하는 포탄 모양
     const at = (g, x, y, s, col) => `<g transform="translate(${x - 12 * s} ${y - 12 * s}) scale(${s})">${g(col)}</g>`;
     const chip = (g, x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#0b0e22" stroke="${c}" stroke-width="2"/>` + at(g, x, y, .7, '#fff');
     const second = keys.find(k => k !== main && k !== 'kind');

@@ -592,6 +592,9 @@
   #elem .ed{display:flex;gap:3px;margin-top:2px}
   #elem .ed i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22)}
   #elem .ed i.on{background:var(--ec2);box-shadow:0 0 5px var(--ec)}
+  #elem .ed.many{gap:2px;flex-wrap:wrap;justify-content:center;max-width:72%}
+  #elem .ed.many i{width:4px;height:4px}
+  #elem.ln b{font-size:clamp(9px,calc(var(--ch) * .027),12px);letter-spacing:0;white-space:nowrap}
   #elem:active{transform:scale(.92)}
   #charge .fi{width:30%;height:auto;filter:drop-shadow(0 0 5px #6f95ff)}
   #charge b{font-size:clamp(12px,calc(var(--ch) * .036),17px);letter-spacing:.14em;font-weight:700;text-shadow:0 0 8px rgba(110,150,255,.8)}

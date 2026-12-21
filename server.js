@@ -703,7 +703,7 @@ function snapshot(r) {
     team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), cos: cosState(g), tor: tornadoList(g), wx: wxState(g), pz: poisonList(g), vine: g.vine || [], pois: g.poisFx || null, ports: g.portals && g.portals.length ? g.portals : null, dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, gs: Math.ceil(p.gsh || 0), ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, cx: p.cx || null, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, st: stList(p), ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, gs: Math.ceil(p.gsh || 0), ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, shell: customShell(g, p),  x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, cx: p.cx || null, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, st: stList(p), ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -2029,7 +2029,7 @@ const ZERO_BAN = FAUG.POOL.filter(a => ZERO_NO.some(k => (a.mods || {})[k] !== u
 const BOMB_BAN = FAUG.POOL.filter(a => ['hp', 'heal', 'taken', 'drain', 'dmg', 'kindDmg'].some(k => (a.mods || {})[k] !== undefined)).map(a => a.id);   // 폭탄 돌리기: 피해가 없어서 의미 없는 증강은 빼요
 const advCap = g => (g && g.advMode ? ADV_LV_MAX : FAUG.LV_MAX);   // 🗺️ 어드벤처: 증강 Lv.5 까지
 const ADV_LV_MAX = 5;
-const offerFor = (g, p) => FAUG.offer(g.mode === 'glitch' ? '-' : p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile, g.mode === 'disaster', advCap(g));   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
+const offerFor = (g, p) => FAUG.offer(g.mode === 'glitch' ? '-' : p.tank, p.aug, 3, g.mode === 'laser' ? ['reflect', 'prism'] : g.mode === 'zero' ? ZERO_BAN : g.mode === 'bomb' ? BOMB_BAN : [], !!g.wv && !p.fragile, g.mode === 'disaster', advCap(g), g.mode === 'custom');   // 🌊 웨이브 서바이벌의 사람은 웨이브 전용 증강도 나와요 · 레이저 모드는 반사 횟수가 10회로 고정이라 반사 증강은 나오지 않아요 (이미 가진 증강은 강화 후보로 나와요)
 const tp_isIcpt = (g, i) => g.players[i] && g.players[i].tank === 'intercept' && g.players[i].hp > 0;
 function advance(r, from) {   // 다음 차례로 넘겨요
   const g = r.game;
@@ -2564,11 +2564,14 @@ function fireFuseRun(r, shooter, angle, power) {
   const mo = car === 'mortar' || has('mortar') ? { far: Math.round(MORTAR_FAR / (P.mods.mortarGrow || 1)), over: P.mods.mortarOver || 0 } : null;
   return { type: 'shot', harm, res: res.map(x => x[1]), cosHit, by: shooter, angle, kind: vis, fz: f.pick.slice(), car, pay, pays, dud, wet, grav, zone, icpt, el: null, tele: null, mo, swap, beam: car === 'laser' ? P.mods.beam : 1, lzr: car === 'laser' ? [SHELL.laser.dmg, LASER_BONUS] : null, omni: omnis.length ? omnis : null, shells: shells.map(s => ({ tp: s.tp || undefined, path: s.path, impact: s.impact, gen: s.gen, splits: s.splits, hit: s.hit, hd: s.hd, small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lz: !!s.lz, lbn: car === 'laser' ? s.bnc || [] : null, tgt: s.tgt ?? null, lock: !!s.lock, dual: false, k: shells.indexOf(s), sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), state: snapshot(r) };
 }
+const customShell = (g, P) => g && g.mode === 'custom' && P && P.tank === 'basic' && P.shell && P.shell !== 'basic' && P.mods && P.mods.loads && P.mods.loads.includes(P.shell) && FAUG.LOADS[P.shell] ? P.shell : null;   // 🎛️ 지금 쏠 장전 포탄 (없으면 기본탄)
 function fire(r, shooter, angle, power) {   // 에스컬레이션: 쏠 때마다 포탄 종류를 새로 뽑아요 (플라즈마·에코 말고는 수평 위(0°~180°)로만 쏠 수 있어요)
   if (r.game.mode === 'glitch' && r.game.fz && r.game.fz.pick && !r.game.fz.used && r.game.fz.by === shooter) return fireFuse(r, shooter, angle, power);   // ⚠ 시스템:오류: 융합탄
   { const g = r.game, P = g.players[shooter];   // 🧬 보스 특성 융합: 내 탱크 + 융합한 보스 특성이 한 발에 함께
     const extra = (P.mods && P.mods.relic) || [];   // 🧬 융합한 보스 특성 (🥊 난전에서는 일반 포탄에 녹아들지 않아요 — 궁극기에만 써요)
     if (g.mode !== 'glitch' && !isBr(g) && extra.length && FUSE_OK.has(P.tank)) { const base = P.tank === 'splitter' && (P.elem | 0) % 2 ? 'burster' : P.tank; g.fz = { pick: [base, ...[...new Set(extra)].filter(k => k !== base)].slice(0, 4), by: shooter, used: false, harm: true, carrier: base === 'homing' || (P.boss && base !== 'sniper') ? base : null }; try { const out = fireFuse(r, shooter, angle, power); out.tf = true; return out; } finally { g.fz = null; } } }   // 🧬 유도탄 탱크는 융합해도 유도탄이 궤도를 맡아서 유도탄 증강(듀얼·사냥꾼·절대 추적·피해)이 그대로 적용돼요
+  { const g = r.game, P = g.players[shooter], k = customShell(g, P);   // 🎛️ 커스텀: 증강으로 장전한 포탄 (탄 버튼으로 고른 것)
+    if (k) { const out = fireKind(r, shooter, angle, power, k); out.ld = k; return out; } }
   if (r.game.players[shooter].tank === 'element') { const e = (r.game.players[shooter].elem | 0) % 4, out = fireKind(r, shooter, angle, power, ELEMS[e]); out.elem = e; return out; }   // 엘리먼트: 지금 고른 원소로
   if (r.game.players[shooter].tank === 'splitter') { const sm = (r.game.players[shooter].elem | 0) % 2, out = fireKind(r, shooter, angle, power, sm ? 'burster' : 'splitter'); out.smode = sm; return out; }   // 분열탄: 지금 고른 모드로 (0 분열 · 1 파열)
   if (r.game.players[shooter].tank === 'phoenix') return fireKind(r, shooter, angle, power, r.game.players[shooter].revived ? 'incendiary' : 'basic');   // 피닉스: 부활 전 기본탄 → 부활 뒤 화염탄
@@ -3825,6 +3828,9 @@ wss.on('connection', (ws, req) => {
       pickAug(r, ws.slot, m.id);
     } else if (r && m.type === 'charge') {   // 레일건: 충전하면 이번 턴이 끝나요 (최대 3번)
       doCharge(r, ws.slot);
+    } else if (r && m.type === 'shell') {   // 🎛️ 커스텀: 쏠 포탄 바꾸기 (장전한 것 중에서 · 언제든 · 쏠 때 지금 고른 포탄이 나가요)
+      const g = r.game, p = g && g.players[ws.slot];
+      if (p && g.mode === 'custom' && p.tank === 'basic' && p.hp > 0) { const k = typeof m.k === 'string' && p.mods.loads.includes(m.k) && FAUG.LOADS[m.k] ? m.k : null; p.shell = k; toRoom(r, { type: 'shell', i: ws.slot, k }); }
     } else if (r && m.type === 'elem') {   // 엘리먼트: 쏠 원소 바꾸기 (언제든 · 쏠 때 지금 고른 원소가 나가요)
       const g = r.game, p = g && g.players[ws.slot];
       if (p && (p.tank === 'element' || p.tank === 'splitter') && p.hp > 0) { const n = p.tank === 'splitter' ? 2 : 4; p.elem = ((m.e | 0) % n + n) % n; toRoom(r, { type: 'elem', i: ws.slot, e: p.elem }); }   // 분열탄도 같은 메시지로 모드(0 분열 · 1 파열)를 바꿔요

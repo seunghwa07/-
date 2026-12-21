@@ -52,7 +52,7 @@ module.exports = function (X) {
     });
     return { s, near };
   }
-  const kindOf = p => p.fzFly ? p.fzFly : p.tank === 'escalation' ? 'basic' : p.tank === 'phoenix' ? (p.revived ? 'incendiary' : 'basic') : p.tank === 'element' ? 'efire' : p.tank === 'splitter' ? ((p.elem | 0) % 2 ? 'burster' : 'splitter') : p.tank;   // 분열탄: 지금 고른 모드(0 분열 · 1 파열)
+  const kindOf = p => p.fzFly ? p.fzFly : p.tank === 'basic' && p.shell && p.mods && p.mods.loads && p.mods.loads.includes(p.shell) ? p.shell : p.tank === 'escalation' ? 'basic' : p.tank === 'phoenix' ? (p.revived ? 'incendiary' : 'basic') : p.tank === 'element' ? 'efire' : p.tank === 'splitter' ? ((p.elem | 0) % 2 ? 'burster' : 'splitter') : p.tank;   // 분열탄: 지금 고른 모드(0 분열 · 1 파열)
   const dkOf = (p, k) => k === 'burster' && p.tank === 'splitter' ? 'splitter' : k;   // 파열 모드도 분열탄 증강(피해 배율)을 받아요
   const shaped = (s, near) => s + (isFinite(near) ? 7 * Math.exp(-near / 260) : 0);   // 아직 못 맞히는 후보도 '가까울수록' 높게 쳐서 탐색이 길을 잃지 않게 해요
 
@@ -389,6 +389,11 @@ module.exports = function (X) {
   }
   function act(r, g, i, lv, ok, done) {
     const p = g.players[i];
+    if (g.mode === 'custom' && p.tank === 'basic' && p.mods && p.mods.loads && p.mods.loads.length) {   // 🎛️ 커스텀: 장전한 포탄 중에서 이번 차례에 쏠 것을 골라요 (낮은 난이도는 무작위 · 높은 난이도는 피해가 큰 쪽을 더 자주)
+      const ks = ['basic', ...p.mods.loads], w = ks.map(k => (lv.aug >= 2 ? Math.max(6, (SHELL[k] && SHELL[k].dmg) || 15) : 20));
+      let x = Math.random() * w.reduce((a, b) => a + b, 0), pick = ks[0]; for (let n = 0; n < ks.length; n++) { if ((x -= w[n]) < 0) { pick = ks[n]; break; } }
+      p.shell = pick === 'basic' ? null : pick;
+    }
     if (p.tank === 'rail') {   // 충전하거나 발사해요 (충전하면 이번 턴은 끝나요)
       const pl = planRail(r, g, i, lv);
       done();
@@ -473,7 +478,7 @@ module.exports = function (X) {
       return s;
     };
     const nx = FAUG.modsAt(a, cur + 1);
-    let s = (a.tank ? 4 : 0) + sc(nx) - (cur ? sc(FAUG.modsAt(a, cur)) : 0);
+    let s = (a.tank ? 4 : 0) + (nx.load ? ({ epic: 14, legendary: 20 }[a.rarity] || 10) : 0) + sc(nx) - (cur ? sc(FAUG.modsAt(a, cur)) : 0);
     if (nx.heal) s += Math.min(nx.heal, p.maxHp - p.hp) / 12;   // 즉시 회복은 강화할 때마다 새로 받아요
     return s + (lv.aug === 1 ? rnd(-3, 3) : 0);
   }

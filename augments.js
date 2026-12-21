@@ -20,6 +20,8 @@
 //          icptR   요격탄 요격 범위 ×N   icptP  요격 성공 확률 +N(0.2 = +20%p)   tickets  요격 터렛이 적이 한 번 쏠 때 요격을 시도하는 포탄 수 +N
 //   wave : true 로 적으면 🌊 웨이브 서바이벌에서만 나오는 증강이에요 (여러 탱크를 한꺼번에 상대하는 용)
 //   disaster : true 로 적으면 🌋 자연재해 모드에서만 나오는 증강이에요
+//   custom : true 로 적으면 🎛️ 커스텀 모드에서만 나오는 증강이에요 (기본 탱크용 · tank: 'basic')
+//          load  (🎛️커스텀 전용) 기본 탱크가 이 종류의 포탄을 쏠 수 있게 돼요 ('homing' · 'heavy' …) · 여러 개 모으면 탄 버튼(E)으로 골라 쏴요 · 아래 LOADS 표에 있는 종류만 쓸 수 있어요
 //          natTaken  (🌋재해 전용) 모든 자연재해 피해 ×N   natKind { 재해: ×N }  재해 종류별 피해 ×N (tornado 토네이도 낙하 · quake 지진 · volcano 화산 · meteor 운석 · tsunami 해일)   poolDud  해일 웅덩이 속 불발 확률 ×N(0 = 불발 없음)
 //   (아래 목록은 틀이 잘 도는지 확인하려고 넣은 샘플이에요. 마음대로 바꾸고 늘리세요)
 //
@@ -83,6 +85,17 @@
     { id: 'dual', lv: [{ dual: 2 }, { dual: 3, kindDmg: { homing: 1.1 } }, { dual: 4, kindDmg: { homing: 1.2 }, dud: .5 }],     tank: 'homing', rarity: 'epic',     icon: '✌️', name: '듀얼',          desc: '단계마다 이름이 바뀌어요 (듀얼 → 트리플 → 쿼드 → 펜타 → 헥사) · 유도탄 2발 발사 · 각 피해 70% · 강화할 때마다 +1발 (어드벤처 5단계 6발, 발당 피해 70% → 55% → 45% → 38% → 33%) · 사냥꾼과 발수가 더해져요 (최대 4발 · 어드벤처 6발) · 3인 이상이면 서로 다른 적을 노려요', mods: { dual: true } },
     { id: 'crater',    tank: 'basic', rarity: 'common', icon: '🕳️', name: '대구경 탄두', desc: '기본탄 폭발 범위 ×1.25',           mods: { rad: 1.25 } },
     { id: 'tungsten',  tank: 'basic', rarity: 'common', icon: '🔩', name: '텅스텐 탄심', desc: '기본탄 피해 ×1.15 · 폭발 범위 ×1.1', mods: { kindDmg: { basic: 1.15 }, rad: 1.1 } },
+    // ----- 🎛️ 커스텀 모드 전용 · 포탄 장전: 기본 탱크가 다른 탱크의 포탄을 쏠 수 있어요 (단계 없음 · b3: null) -----
+    { id: 'ld_incendiary', tank: 'basic', custom: true, rarity: 'epic',      icon: '🔥', name: '소이탄 장전',   desc: '소이탄을 쏠 수 있어요',   mods: { load: 'incendiary' }, b3: null },
+    { id: 'ld_cluster',    tank: 'basic', custom: true, rarity: 'epic',      icon: '🎆', name: '집속탄 장전',   desc: '집속탄을 쏠 수 있어요',   mods: { load: 'cluster' },    b3: null },
+    { id: 'ld_homing',     tank: 'basic', custom: true, rarity: 'epic',      icon: '🎯', name: '유도탄 장전',   desc: '유도탄을 쏠 수 있어요',   mods: { load: 'homing' },     b3: null },
+    { id: 'ld_pierce',     tank: 'basic', custom: true, rarity: 'epic',      icon: '⚙️', name: '관통탄 장전',   desc: '관통탄을 쏠 수 있어요',   mods: { load: 'pierce' },     b3: null },
+    { id: 'ld_bumper',     tank: 'basic', custom: true, rarity: 'epic',      icon: '🏀', name: '범퍼탄 장전',   desc: '범퍼탄을 쏠 수 있어요',   mods: { load: 'bumper' },     b3: null },
+    { id: 'ld_frost',      tank: 'basic', custom: true, rarity: 'epic',      icon: '❄️', name: '냉각탄 장전',   desc: '냉각탄을 쏠 수 있어요',   mods: { load: 'frost' },      b3: null },
+    { id: 'ld_heavy',      tank: 'basic', custom: true, rarity: 'legendary', icon: '☄️', name: '광폭탄 장전',   desc: '광폭탄을 쏠 수 있어요',   mods: { load: 'heavy' },      b3: null },
+    { id: 'ld_carpet',     tank: 'basic', custom: true, rarity: 'legendary', icon: '📡', name: '융단 폭격 장전', desc: '융단 폭격을 쏠 수 있어요', mods: { load: 'carpet' },     b3: null },
+    { id: 'ld_sniper',     tank: 'basic', custom: true, rarity: 'legendary', icon: '🔭', name: '저격탄 장전',   desc: '저격탄을 쏠 수 있어요',   mods: { load: 'sniper' },     b3: null },
+    { id: 'ld_gravity',    tank: 'basic', custom: true, rarity: 'legendary', icon: '🌀', name: '중력탄 장전',   desc: '중력탄을 쏠 수 있어요',   mods: { load: 'gravity' },    b3: null },
     { id: 'shockwave', tank: 'heavy', rarity: 'common', icon: '🌋', name: '충격파',      desc: '광폭탄 폭발 범위 ×1.25',           mods: { rad: 1.25 } },
     { id: 'demolish',  tank: 'heavy', rarity: 'common', icon: '🧨', name: '파쇄 장약',   desc: '광폭탄 피해 ×1.15 · 폭발 범위 ×1.1', mods: { kindDmg: { heavy: 1.15 }, rad: 1.1 } },
     { id: 'warhead',   tank: 'cluster', rarity: 'rare', icon: '💢', name: '확산 탄두',  desc: '소탄 피해 ×1.5',                  mods: { kindDmg: { cluster: 1.5 } } },
@@ -449,6 +462,20 @@
     { id: 'c_reverse',   tank: null, rarity: 'curse', curse: true, icon: '🔄', name: '거꾸로 조작',   desc: '이동 방향이 반대로 바뀌어요',              mods: { rev: true } },
     { id: 'c_frail',     tank: null, rarity: 'curse', curse: true, icon: '🩹', name: '허약 체질',     desc: '최대 체력 -20',                            mods: { hp: -20 } },
   ];
+  // 🎛️ 커스텀 전용 '포탄 장전' 증강이 풀어 주는 포탄들 (nm 이름 · ic 아이콘 · c/c2 버튼 색 · d 설명) — 증강 POOL 의 mods.load 와 서버 fire() 가 같은 이름을 써요
+  const LOADS = {
+    basic:      { ic: '💣', nm: '기본탄',    c: '#c9d3f2', c2: '#f1f5ff', d: '균형 잡힌 포탄' },
+    incendiary: { ic: '🔥', nm: '소이탄',    c: '#ff8a3d', c2: '#ffd9a8', d: '착탄 지점이 3초간 불타요' },
+    cluster:    { ic: '🎆', nm: '집속탄',    c: '#ff9fd0', c2: '#ffe0f0', d: '작은 포탄 8발이 흩어져 날아가요' },
+    homing:     { ic: '🎯', nm: '유도탄',    c: '#ff7ab0', c2: '#ffd0e4', d: '가까운 적을 추적 · 25% 불발' },
+    pierce:     { ic: '⚙️', nm: '관통탄',    c: '#9fd0ff', c2: '#e0f0ff', d: '땅을 파고 들어가 일직선으로 공격' },
+    bumper:     { ic: '🏀', nm: '범퍼탄',    c: '#6dff9a', c2: '#d4ffe2', d: '탱탱볼처럼 튀며 쪼개져요' },
+    frost:      { ic: '❄️', nm: '냉각탄',    c: '#9fe8ff', c2: '#e4f8ff', d: '착탄 주변 바닥이 얼어요' },
+    heavy:      { ic: '☄️', nm: '광폭탄',    c: '#ffb14d', c2: '#ffe3b8', d: '피해 약 2배(38) · 폭발 면적 6배 · 느리고 사거리 70%' },
+    carpet:     { ic: '📡', nm: '융단 폭격', c: '#ff6a6a', c2: '#ffc9c9', d: '신호탄 뒤 미사일 3발이 떨어져요' },
+    sniper:     { ic: '🔭', nm: '저격탄',    c: '#c58cff', c2: '#ead8ff', d: '곧고 빠른 탄 · 직격 50' },
+    gravity:    { ic: '🌀', nm: '중력탄',    c: '#8a7dff', c2: '#d8d3ff', d: '블랙홀이 적을 끌어당겨 폭파' },
+  };
   const byId = Object.fromEntries(POOL.map(a => [a.id, a]));
   const SUBS = {}; POOL.forEach(a => { if (a.sub) (SUBS[a.sub] = SUBS[a.sub] || []).push(a.id); });   // 🔮 카드 안에서 고르는 하위 증강 (el_pick → el_fire …)
   const SPECIFIC_SLOTS = 1;   // 선택지 3개 중 탱크 전용을 최소 몇 개 넣을지 (전용 증강이 있는 탱크만)
@@ -460,6 +487,7 @@
   const LV_EXT = 5;
   const DUAL_MAX = 6;                   // ✌️ 유도탄 여러 발: 최대 6발 (듀얼·사냥꾼이 늘려 주는 발수는 서로 더해져요)                     // 어드벤처 최대 단계       // 단계별 효과 배율 (1단계 = 기본의 80% · 2단계 = 140% · 3단계 = 200%)
   const DUAL_MUL = { 2: .7, 3: .55, 4: .45, 5: .38, 6: .33 };   // 6발 = 최대   // 유도탄 듀얼: 발수별 한 발의 피해 배율
+  const LOAD_SLOT = .4;                 // 🎛️ 커스텀 모드: 선택지 한 칸이 '포탄 장전' 증강(에픽 · 전설)으로 채워질 확률
   const NAT_SLOT = .65;                 // 자연재해 모드: 선택지 한 칸이 재해 전용 증강으로 채워질 확률
   const ULT_OWN_SLOT = .45;             // 내 궁극기 능력 전용 증강이 한 칸 나올 확률
   const ULT_SLOT = .5;                  // 궁극기를 가진 사람: 선택지 한 칸이 궁극기 전용 증강으로 채워질 확률
@@ -610,6 +638,7 @@
   const n2 = v => String(r2(v));
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
+    if (x.load) { const L = LOADS[x.load]; out.push(L ? `${L.nm} 장전 · ${L.d}` : '새 포탄 장전'); out.push('탄 버튼(E)으로 쏠 포탄을 골라요'); }
     if (x.homeLock) out.push('막히면 지형을 따라 반드시 명중');
     if (x.ultGain) out.push(`필살기 게이지 충전량 ×${n2(x.ultGain)}`);
     if (x.ultMul) out.push(`궁극기 포탄 피해 ×${n2(x.ultMul)}`);
@@ -725,7 +754,7 @@
   }
 
   function calc(ids, A = 1, extras = []) {   // 가진 증강들을 합쳐서 최종 능력치 계산 (같은 증강을 여러 번 골랐으면 그 횟수 = 단계)
-    const m = { relic: [], crit: 0, critX: 1.7, exec: 1, first: 1, rage: 0, far: 0, close: 0, leech: 0, thornsR: 0, dodge: 0, guard: 0, regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false, ultGain: 1, ultMul: 1, ultN: 0, ultKeep: 0, ultHeal: 0 };
+    const m = { loads: [], relic: [], crit: 0, critX: 1.7, exec: 1, first: 1, rage: 0, far: 0, close: 0, leech: 0, thornsR: 0, dodge: 0, guard: 0, regen: 0, bossDmg: 1, bossTaken: 1, attr: 0, lastStand: 0, swapDmg: 0, swapHeal: 0, swapStun: false, mortarGrow: 1, mortarOver: 0, hp: 0, dmg: 1, taken: 1, fuel: 1, kindDmg: {}, shells: 1, bounce: 0, beam: 1, area: 1, dual: 0, missiles: 0, drills: false, split: 2, jumbo: false, rad: 1, dud: 1, fireMs: 1, spread: 1, grav: 1, hitr: 1, scope: 1, turns: 0, drain: 0, charge0: 0, icptR: 1, icptP: 0, tickets: 0, arc: 1, fall: 1, thru: false, push: 1, mound: 1, frags: 0, crowdDmg: 0, crowdTaken: 0, killHeal: 0, natTaken: 1, natKind: {}, poolDud: 1, hiAngle: false, size: 1, windx: 1, shaky: false, vmul: 1, rev: false, ultGain: 1, ultMul: 1, ultN: 0, ultKeep: 0, ultHeal: 0 };
     const cnt = {}; ids.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     const xs = [];
     Object.entries(cnt).forEach(([id, n]) => { const a = byId[id]; if (a) xs.push(amp(modsAt(a, Math.min(n, maxLv(a, LV_EXT))), A)); });
@@ -746,6 +775,7 @@
       m.homeLock = m.homeLock || !!x.homeLock;   // 🔒 절대 추적
       m.ultGain *= x.ultGain || 1; m.ultMul *= x.ultMul || 1; m.ultN += x.ultN || 0; m.ultKeep = Math.max(m.ultKeep, x.ultKeep || 0); m.ultHeal += x.ultHeal || 0;   // ⚡ 궁극기 전용
       if (x.relicFuse) m.relic.push(x.relicFuse);
+      if (x.load && !m.loads.includes(x.load)) m.loads.push(x.load);   // 🎛️ 커스텀: 장전한 포탄 (고른 순서대로)
       m.regen += x.regen || 0; m.bossDmg *= x.bossDmg || 1; m.bossTaken *= x.bossTaken || 1; m.attr += x.attr || 0; m.lastStand = Math.max(m.lastStand, x.lastStand || 0);   // ⏳ 장기전
       m.hiAngle = m.hiAngle || !!x.hiAngle; m.size *= x.size || 1; m.windx *= x.windx || 1; m.shaky = m.shaky || !!x.shaky; m.vmul *= x.vmul || 1; m.rev = m.rev || !!x.rev;   // 저주
       Object.entries(x.kindDmg || {}).forEach(([k, v]) => { m.kindDmg[k] = (m.kindDmg[k] || 1) * v; });
@@ -773,11 +803,11 @@
     const list = cands.filter(a => rarOf(a) === pick.id);
     return list[Math.floor(Math.random() * list.length)];
   }
-  function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
+  function offer(tank, have = [], n = 3, banned = [], wave = false, nat = false, cap = LV_MAX, custom = false) {   // 이 탱크에게 보여줄 선택지 n개 (3단계가 된 증강·banned 는 제외, 이미 가진 증강은 강화로 나와요, 등급이 높을수록 드물게)
     const m0 = have.length ? calc(have) : null, noDud = m0 && m0.dud === 0;   // 이미 불발 없음이면 불발을 줄이는 증강은 빼요 (다른 큰 효과가 있는 에픽·전설은 남겨요)
     const dudAug = a => (a.mods && a.mods.dud !== undefined) || (a.lv && a.lv[0] && a.lv[0].dud !== undefined);
     const hasUlt = have.some(h => byId[h] && byId[h].relic);   // ⚡ 궁극기(보스 특성)를 가진 사람만 궁극기 전용 증강이 나와요
-    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.ult || hasUlt) && (!a.ultOf || have.includes(a.ultOf)) && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.ult || hasUlt) && (!a.ultOf || have.includes(a.ultOf)) && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && (!a.custom || custom) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     const ownSub = own.filter(a => a.sub);   // 🔮 고른 원소 각인은 강화 카드로 자주 나와요
@@ -787,6 +817,7 @@
     if (hasUlt && n > 1 && Math.random() < ULT_SLOT) { const uv = ok.filter(a => a.ult && levelOf(have, a.id) < maxLv(a, cap)); if (uv.length) takeOne(uv); }   // ⚡ 선택지 한 칸은 궁극기 전용 증강으로 (확률)
     if (hasUlt && n > 1 && Math.random() < ULT_OWN_SLOT) { const ov = ok.filter(a => a.ultOf && levelOf(have, a.id) < maxLv(a, cap)); if (ov.length) takeOne(ov); }   // 🎖️ 내 궁극기 전용 증강 한 칸 (확률)
     if (nat && n > 1 && Math.random() < NAT_SLOT) { const nv = ok.filter(a => a.disaster); if (nv.length) takeOne(nv); }   // 🌋 자연재해 모드: 선택지 한 칸은 재해 전용 증강으로 (확률)
+    if (custom && n > 1 && Math.random() < LOAD_SLOT) { const lv = ok.filter(a => a.custom); if (lv.length) takeOne(lv); }   // 🎛️ 커스텀 모드: 선택지 한 칸은 포탄 장전 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
     while (out.length < n && ok.length) takeOne(ok);
     return shuffle(out).map(a => a.id);
@@ -795,7 +826,7 @@
   // 카오스 서든데스: 무작위 증강 1개 (curseRate 확률로 저주, 아니면 이 탱크가 받을 수 있는 이로운 증강을 등급 가중치로)
   function chaosPick(tank, have = [], curseRate = .5) {
     const curses = POOL.filter(a => a.curse && !have.includes(a.id));
-    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.ult && !a.sub && !SUBS[a.id] && !a.wave && !a.disaster && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
+    const buffs = POOL.filter(a => !a.curse && !a.relic && !a.ult && !a.sub && !SUBS[a.id] && !a.wave && !a.disaster && !a.custom && (a.tank === null || a.tank === tank) && levelOf(have, a.id) < maxLv(a));
     const useCurse = curses.length && (Math.random() < curseRate || !buffs.length);
     if (useCurse) return curses[Math.floor(Math.random() * curses.length)].id;
     const b = buffs.length ? draw(buffs) : null;
@@ -897,7 +928,7 @@
     BUDGET: 30, MAX: 20, DEF: { dm: 5, df: 5, mv: 5 }, EL_CHANCE: .4,
     ELEMENTS: CX_ELEMENTS, EL: {},
     DMG_BASE: 20,                   // 기본(5단계) 피해 수치
-    HP_BASE: 100,                   // 기본(5단계) 체력 — 난전 기본 체력은 300이라, 궁극기가 너무 세다 싶으면 이 숫자를 올리세요
+    HP_BASE: 150,                   // 기본(5단계) 체력 — 난전 기본 체력은 300이라, 궁극기가 너무 세다 싶으면 이 숫자를 올리세요
     dmgVal: l => 10 + 2 * l,        // 피해 수치: 10 ~ 30 (단계마다 +2)
     hpVal: l => Math.round(CX.HP_BASE * (.6 + .08 * l)),   // 체력: 기본의 ×0.60 ~ ×1.40 (기본 100이면 60 ~ 140)
     dmgMul: l => (10 + 2 * l) / 20,       // 계산용: 피해 수치 ÷ 기본 20  → ×0.50 ~ ×1.50
@@ -925,7 +956,7 @@
     },
   };
   CX_ELEMENTS.forEach(e => { CX.EL[e.id] = e; });
-  const api = { ST_DEF, BRAWL_ST, CX, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
+  const api = { LOADS, ST_DEF, BRAWL_ST, CX, pure, SUBS, nameAt, LV_NAMES, POOL, byId, calc, offer, chaosPick, chaosOffer, RARITY, SPECIFIC_SLOTS, PICK_MS, DUAL_MUL, WAVE_SLOT, NAT_SLOT, LOAD_SLOT, LV_MAX, LV_EXT, LV_F, UPGRADE_CHANCE, modsAt, baseModsAt, bonusOf, maxLv, levelOf, describe, amp, GL_AMP, glBug, describeMods };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FAUG = api;
 })(this);

@@ -271,6 +271,7 @@ function onMsg(m) {
     else anim = { order: true, seed: !!m.seed, ranks: m.ranks, shells: mine.map(s => ({ path: s.path, impact: s.impact, by: s.by, boomed: false })), i: 0, pending: m.state, by: -1, kind: 'basic', dud: false };
     ui();
   }
+  else if (m.type === 'shell') { if (st && st.players && st.players[m.i] && m.i !== me) { SFX.clack(st.players[m.i].x, false); st.players[m.i].shell = m.k || null; ui(); } }   // 🎛️ 다른 커스텀 탱크가 쏠 포탄을 바꿨어요
   else if (m.type === 'elem') { if (st && st.players && st.players[m.i] && m.i !== me) { SFX.clack(st.players[m.i].x, false); st.players[m.i].elem = m.e; ui(); } }   // 다른 엘리먼트 탱크가 원소를 바꿨어요 (포탑 구슬 색)
   else if (m.type === 'chaos') showChaos(m);
   else if (m.type === 'ult') startUlt(m);
@@ -380,6 +381,7 @@ function preview(c, id) {
 // ---- 대기실 (1280×720 디자인 무대) ----
 const TANKC = { glitch: '#ff3b5c', swap: '#ff5fd2', cactus: '#6fd24a', teleport: '#c08aff', basic: '#fff6b0', incendiary: '#ff8a1e', cluster: '#ffd23a', homing: '#4dffe0', heavy: '#d0a15a', pierce: '#ff4d6a', laser: '#7df3ff', carpet: '#ff5a3c', bumper: '#7dff6a', sniper: '#c58cff', rail: '#4d7bff', gravity: '#b84dff', electro: '#d4ff3a', grinder: '#c4cfdf', random: '#c9d3ff' , frost: '#b4e6ff' , vampire: '#ff3b5c', water: '#4dc3ff', shadow: '#b07cff', explosive: '#ff7a45', intercept: '#5df0b4', plasma: '#ff5af0', echo: '#2fd6c4', mortar: '#a8c24a', escalation: '#ffb347', element: '#ff9d5c', splitter: '#ffcf4a', burster: '#ff3d8b', phoenix: '#ff6a2a' };   // 탱크 종류별 포인트 색
 // ---------- 가벼운 모드: 프레임이 계속 느리면 번짐(shadowBlur) 효과를 꺼서 부드럽게 해요 (메인 화면 캔버스에만 적용) ----------
+let ULT_HOT = 0;   // 궁극기 발동 연출이 도는 동안(ms 시각까지) 번짐을 줄이고 화질 조절을 더 빨리 해요
 let LITE = false, SHCAP = 1e9;   // SHCAP: 궁극기 연출 중에는 번짐(shadowBlur) 반경을 이 값까지만 써요 (큰 번짐은 프레임마다 화면 가득 블러를 계산해서 렉의 주범이에요)
 (() => {
   const P = CanvasRenderingContext2D.prototype, db = Object.getOwnPropertyDescriptor(P, 'shadowBlur'), dc = Object.getOwnPropertyDescriptor(P, 'shadowColor');
@@ -540,7 +542,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'custom' ? '🎛️ 커스텀 · 피해 · 체력 · 이동력에 포인트(30)를 나눠 주고, 속성(불 · 물 · 전기 …)과 궁극기를 직접 골라요 · 속성은 일반 포탄이 40% 확률로, 궁극기는 반드시 상태 효과를 걸어요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 · 처치하면 체력 +30, 궁극기 +50 · 체력은 직접 정해요(기본 ' + FAUG.CX.HP_BASE + ') · 티어 점수 없음 · 마지막 1명이 승리해요' : nm3 === 'brawl' ? '🥊 난전 · 20개 특성 중 하나를 골라요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 (궁극기 피해로는 충전되지 않아요) · 처치하면 체력 +30, 궁극기 +50 · 마지막 1명이 승리해요' : nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'custom' ? '🎛️ 커스텀 · 피해 · 체력 · 이동력에 포인트(30)를 나눠 주고, 속성(불 · 물 · 전기 …)과 궁극기를 직접 골라요 · 속성은 일반 포탄이 40% 확률로, 궁극기는 반드시 상태 효과를 걸어요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 · 처치하면 체력 +30, 궁극기 +50 · 체력은 직접 정해요(기본 ' + FAUG.CX.HP_BASE + ') · 🎆 에픽 · 전설 증강으로 다른 포탄을 장전해 쏠 수 있어요 · 티어 점수 없음 · 마지막 1명이 승리해요' : nm3 === 'brawl' ? '🥊 난전 · 20개 특성 중 하나를 골라요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 (궁극기 피해로는 충전되지 않아요) · 처치하면 체력 +30, 궁극기 +50 · 마지막 1명이 승리해요' : nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave && st.adv) { const ab = +ls.get('advBest') || 0; $('ptitle').textContent = '🗺️ 어드벤처'; $('pcount').textContent = ab ? `최고 ${advLabel(ab)}` : '';
     $('psub').textContent = '🗺️ 챕터마다 스테이지 5개 · 1~4 스테이지는 몹 전투 (그중 한 곳은 보상 카드 3장 중 하나 고르기) · 5 스테이지는 거대 보스 · 보스는 차례마다 공격 패턴이 바뀌어요 · 증강과 체력은 다음 스테이지로 이어져요 · 보스를 잡으면 더 강한 다음 챕터가 끝없이 이어져요'; }
   else if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
@@ -572,7 +574,7 @@ function renderRoom() {
   tankBtns.forEach((b, i) => { b.firstChild.dataset.c = TM(st) ? pc(me >= 0 ? me : 0) : (TANKC[TANKS[i][0]] || pc(me >= 0 ? me : 0));   // 팀전은 팀 색 · 나머지는 탱크 고유 색
   const ban = zeroBan(TANKS[i][0]), sel = !escm && !ban && TANKS[i][0] === mk, c = TANKC[TANKS[i][0]]; b.style.borderColor = sel ? c : '#2a3556'; b.style.background = sel ? hexA(c, .14) : '#0d1433'; b.classList.toggle('ban', ban); b.title = ban ? '제로 포인트에서는 쓸 수 없어요' : ''; });
   $('tdesc').style.cssText += `;background:${hexA(macc, .08)};border:1px solid ${hexA(macc, .35)}`;
-  const td = st.mode === 'custom' ? ['basic', '커스텀 모드', '지금은 기본 탱크만 사용할 수 있어요'] : st.mode === 'bomb' ? ['basic', '폭탄 돌리기', '모두 기본탄 탱크예요 · 탱크는 고를 수 없어요 · 포탄은 피해가 없고, 맞히면 폭탄이 넘어가요'] : st.mode === 'mirror' ? ['random', '미러전', '탱크는 고를 수 없어요 · 경기가 시작될 때 둘이 똑같은 탱크가 무작위로 정해져요 · 실력으로만 승부해요'] : fixm === 'sniper' ? ['sniper', '스나이퍼 모드', '모두 스나이퍼 탱크예요 · 탱크는 고를 수 없어요 · 작고 가벼운 저격탄이 곧고 빠르게 날아가요 · 한 발 직격이 체력의 절반(50)이에요 · 탄이 작아 맞추기 어려워요'] : fixm === 'laser' ? ['laser', '레이저 모드', '모두 레이저 탱크예요 · 탱크는 고를 수 없어요 · 레이저가 벽·맵 경계에 10번 반사돼요 · 한 방 맞으면 즉사해요 · 반사 증강은 나오지 않아요'] : escm ? ['escalation', '에스컬레이션', ESC_DESC.replace('에스컬레이션 모드 · ', '')] : TANKS.find(t => t[0] === mk);
+  const td = st.mode === 'custom' ? ['basic', '커스텀 모드', '기본 탱크로 시작해요 · 증강으로 유도탄·광폭탄 같은 다른 포탄을 장전하면 탄 버튼(E)으로 바꿔 쏠 수 있어요'] : st.mode === 'bomb' ? ['basic', '폭탄 돌리기', '모두 기본탄 탱크예요 · 탱크는 고를 수 없어요 · 포탄은 피해가 없고, 맞히면 폭탄이 넘어가요'] : st.mode === 'mirror' ? ['random', '미러전', '탱크는 고를 수 없어요 · 경기가 시작될 때 둘이 똑같은 탱크가 무작위로 정해져요 · 실력으로만 승부해요'] : fixm === 'sniper' ? ['sniper', '스나이퍼 모드', '모두 스나이퍼 탱크예요 · 탱크는 고를 수 없어요 · 작고 가벼운 저격탄이 곧고 빠르게 날아가요 · 한 발 직격이 체력의 절반(50)이에요 · 탄이 작아 맞추기 어려워요'] : fixm === 'laser' ? ['laser', '레이저 모드', '모두 레이저 탱크예요 · 탱크는 고를 수 없어요 · 레이저가 벽·맵 경계에 10번 반사돼요 · 한 방 맞으면 즉사해요 · 반사 증강은 나오지 않아요'] : escm ? ['escalation', '에스컬레이션', ESC_DESC.replace('에스컬레이션 모드 · ', '')] : TANKS.find(t => t[0] === mk);
   $('tdesc').innerHTML = `<span style="width:10px;height:10px;margin-top:6px;flex-shrink:0;border-radius:50%;background:${macc};box-shadow:0 0 8px ${macc}"></span><span style="font-size:14px;line-height:1.5;color:#e6ecff"><b style="color:${macc}">${esc(td[1])}</b> · ${esc(td[2])}</span>`;
   drawTanks($('tanks'));
   requestAnimationFrame(tkFade);
@@ -770,7 +772,7 @@ function ui() {
     const fb = $('fire').querySelector('b'); if (fb) { const h = apM && mine ? (myAp >= apC.shot ? '발사<small class="apc">⚡ 2</small>' : '⚡ 부족') : '발사'; if (fb.innerHTML !== h) fb.innerHTML = h; }
     $('mv').dataset.l = apM && act && !(st.fuel > 0) ? (myAp >= apC.move ? '밀면 ⚡1 → 연료' : '⚡ 부족') : '이동';
     if (act && apHintTurn !== st.turnSeqKey) { apHintTurn = st.turnSeqKey; setInfo(`⚡ 행동력 ${myAp} · 이동 패드를 밀면 ⚡1로 연료 · 발사 ⚡2 · 남긴 ⚡는 다음 차례로`); } }   // 레일건은 최소 1번 충전해야 발사할 수 있어요 (순서 정하기에서는 기본탄이라 제외)   // 레일건: 충전 버튼은 내 차례에 최대 3번까지
-  const elT = mine && !ordering && (st.players[me].tank === 'element' || st.players[me].tank === 'splitter') && st.players[me].hp > 0; $('elem').hidden = !elT; if (elT) paintElemBtn();
+  const elT = mine && !ordering && (st.players[me].tank === 'element' || st.players[me].tank === 'splitter' || loadsOf(st.players[me]).length > 0) && st.players[me].hp > 0; $('elem').hidden = !elT; if (elT) paintElemBtn();
   if (!$('supp').hidden) paintSupp();
   { const sb = $('sup'), sk = mine && !ordering && st.players[me].sup; sb.hidden = !sk; if (sk) { sb.classList.toggle('off', !supArmed); $('supn').textContent = supArmed ? (TN[sk] || sk) : '꺼짐'; } }   // 📦 보급탄 버튼
   $('charge').hidden = !rail; $('chg').textContent = `${rc}/${RAIL_MAX}`; $('charge').disabled = !(rail && canAct() && rc < RAIL_MAX);
@@ -1491,18 +1493,26 @@ $('fire').onclick = () => {
 };
 
 // 레일건 충전: 이번 턴을 쓰고 한 단계 강해져요 (최대 3번, 쏘면 초기화)
-function paintElemBtn(sw) {   // 원소 버튼 모양을 지금 고른 원소로 (분열탄이면 분열 · 파열 모드)
-  const sp = st && st.players && st.players[me] && st.players[me].tank === 'splitter', b = $('elem'), e = sp ? smodeOf(me) : elemOf(me), E = sp ? SMODE[e] : ELEM[e];
-  b.title = sp ? '분열 ↔ 파열 바꾸기 (E)' : '원소 바꾸기 (E)'; b.querySelectorAll('.ed i').forEach((d, n) => { d.hidden = sp && n > 1; });
+function paintElemBtn(sw) {   // 원소 버튼 모양을 지금 고른 원소로 (분열탄이면 분열 · 파열 모드 · 🎛️ 커스텀이면 장전한 포탄)
+  const P = st && st.players && st.players[me], cu = !!P && loadsOf(P).length > 0, sp = !cu && !!P && P.tank === 'splitter', b = $('elem');
+  let e, E, cnt;
+  if (cu) { const ks = ['basic', ...loadsOf(P)], k = shellOf(P), L = FAUG.LOADS[k] || FAUG.LOADS.basic; e = Math.max(0, ks.indexOf(k)); cnt = ks.length; E = { c: L.c, c2: L.c2, e: L.ic, n: L.nm }; b.title = '쏠 포탄 바꾸기 (E)'; }
+  else { e = sp ? smodeOf(me) : elemOf(me); E = sp ? SMODE[e] : ELEM[e]; cnt = sp ? 2 : 4; b.title = sp ? '분열 ↔ 파열 바꾸기 (E)' : '원소 바꾸기 (E)'; }
+  const ed = b.querySelector('.ed'); if (ed.children.length !== cnt) ed.innerHTML = '<i></i>'.repeat(cnt); ed.classList.toggle('many', cnt > 5); b.classList.toggle('ln', E.n.length > 3);
   b.style.setProperty('--ec', E.c); b.style.setProperty('--ec2', E.c2);
   b.querySelector('.ei').textContent = E.e; b.querySelector('b').textContent = E.n;
-  b.querySelectorAll('.ed i').forEach((d, n) => d.classList.toggle('on', n === e));
+  ed.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === e));
   if (sw) { b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw'); }
 }
-$('elem').onclick = () => {   // 누를 때마다 다음 원소 (화면은 바로 바뀌고, 서버에도 알려요)
-  if (!st || me < 0 || !st.players[me] || (st.players[me].tank !== 'element' && st.players[me].tank !== 'splitter')) return;
-  const e = st.players[me].tank === 'splitter' ? (smodeOf(me) + 1) % 2 : (elemOf(me) + 1) % 4;
-  st.players[me].elem = e; sendMsg({ type: 'elem', e }); SFX.clack(st.players[me].x, true);
+$('elem').onclick = () => {   // 누를 때마다 다음 원소 (화면은 바로 바뀌고, 서버에도 알려요) · 🎛️ 커스텀: 다음 장전 포탄
+  const P = st && me >= 0 && st.players[me]; if (!P) return;
+  if (loadsOf(P).length) {
+    const ks = ['basic', ...loadsOf(P)], k = ks[(Math.max(0, ks.indexOf(shellOf(P))) + 1) % ks.length];
+    P.shell = k === 'basic' ? null : k; sendMsg({ type: 'shell', k: P.shell }); SFX.clack(P.x, true); paintElemBtn(true); ui(); return;
+  }
+  if (P.tank !== 'element' && P.tank !== 'splitter') return;
+  const e = P.tank === 'splitter' ? (smodeOf(me) + 1) % 2 : (elemOf(me) + 1) % 4;
+  P.elem = e; sendMsg({ type: 'elem', e }); SFX.clack(P.x, true);
   paintElemBtn(true); ui();
 };
 $('charge').onclick = () => {
@@ -2336,6 +2346,8 @@ const ELK = Object.fromEntries(ELEM.map((x, n) => [x.k, n]));
 const elemOf = i => st && st.players && st.players[i] ? (st.players[i].elem | 0) % 4 : 0;
 const SMODE = [{ k: 'splitter', n: '분열', e: '💥', c: '#ffcf4a', c2: '#fff1b8' }, { k: 'burster', n: '파열', e: '🎇', c: '#ff3d8b', c2: '#ffe14a' }];   // 분열탄의 두 모드 (players[i].elem: 0 분열 · 1 파열)
 const smodeOf = i => st && st.players && st.players[i] ? (st.players[i].elem | 0) % 2 : 0;
+const loadsOf = p => st && st.mode === 'custom' && p && p.tank === 'basic' ? (modsOf(p).loads || []) : [];   // 🎛️ 커스텀: 증강으로 장전한 포탄들 (고른 순서)
+const shellOf = p => st && st.mode === 'custom' && p && p.tank === 'basic' && p.shell && FAUG.LOADS[p.shell] && loadsOf(p).includes(p.shell) ? p.shell : p && p.tank;   // 🎛️ 지금 쏠 포탄 종류 (조준선이 이걸 따라요)
 const looksAs = (p, i) => p.tank === 'splitter' && smodeOf(i) ? 'burster' : p.tank;   // 파열 모드인 분열탄은 파열탄 모습으로 보여요
 // 포신: 포신 축 기준 (+x가 앞쪽)
 const BARREL = {
@@ -4393,14 +4405,14 @@ function drawPreview(p, col) {
     }
     ctx.restore(); return;
   }
-  const a = pv.a * Math.PI / 180, v = pv.p * 8 * K * (p.tank === 'heavy' || p.tank === 'gravity' ? Math.sqrt(.7) : p.tank === 'explosive' ? 1.35 : 1) * (st.phase === 'order' ? 1 : modsOf(p).vmul), dt = 1 / 120;
-  const pm = FAUG.calc(p.aug || []), sn = p.tank === 'sniper', gs = sn ? .3 * pm.grav : 1;   // 스나이퍼탄: 중력 30%, 조준경 증강이면 점선이 더 길어져요   // (아래 루프: 링에 닿으면 점선도 같이 튕겨요)
+  const a = pv.a * Math.PI / 180, v = pv.p * 8 * K * (shellOf(p) === 'heavy' || shellOf(p) === 'gravity' ? Math.sqrt(.7) : shellOf(p) === 'explosive' ? 1.35 : 1) * (st.phase === 'order' ? 1 : modsOf(p).vmul), dt = 1 / 120;
+  const pm = FAUG.calc(p.aug || []), sn = shellOf(p) === 'sniper', gs = sn ? .3 * pm.grav : 1;   // 스나이퍼탄: 중력 30%, 조준경 증강이면 점선이 더 길어져요   // (아래 루프: 링에 닿으면 점선도 같이 튕겨요)
   let x = p.x, y = st.terrain[Math.floor(p.x)] - 14 * TS - (p.lift || 0), vx = v * Math.cos(a), vy = -v * Math.sin(a), len = 0;
   const LMAX = (60 + pv.p * 1.1) * K * (sn ? pm.scope : 1), START = 30 * K, GAP = 13 * K;
   let next = START - GAP + (performance.now() / 50) % GAP;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let t = 0; t < 1200 && len < LMAX; t++) {
-    vx += st.wind * 3 * K * dt * (p.tank === 'carpet' ? 1.6 : p.tank === 'element' && elemOf(me) === 3 ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * (st.phase === 'order' ? 1 : modsOf(p).windx); vy += 500 * K * dt * gs;
+    vx += st.wind * 3 * K * dt * (shellOf(p) === 'carpet' ? 1.6 : p.tank === 'element' && elemOf(me) === 3 ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * (st.phase === 'order' ? 1 : modsOf(p).windx); vy += 500 * K * dt * gs;
     let nx = x + vx * dt, ny = y + vy * dt; const rb = FMAP.ringBounce(st.rings, x, y, nx, ny, vx, vy);
     if (rb) { nx = rb.x; ny = rb.y; vx = rb.vx; vy = rb.vy; }
     const l0 = len, sl = Math.hypot(nx - x, ny - y);
@@ -6292,7 +6304,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
   $('acards').innerHTML = augState.offers.map((id, n) => {
     const su = augState.reward && augState.reward.sup[id], a = su || FAUG.byId[id] || { icon: '❔', name: id, desc: '', tank: null }, sp = a.tank !== null, lv = a.curse || su ? 0 : Math.max(1, Math.min(lvCap(), (augState.lvs && augState.lvs[n]) | 0 || 1));   // lv: 이 카드를 고르면 되는 단계 (2 이상이면 강화)
     const ri = Math.max(0, R.findIndex(r => r.id === (a.rarity || 'common'))); top = Math.max(top, ri);
-    const rk = a.curse ? 'r4' : 'r' + Math.min(3, ri), ul = isUlt(a) && !su, col = ul ? ultCol(a) : (R[ri] || R[0]).color, cap = lvCap(), uid = 'nc' + (++ncN);
+    const rk = a.curse ? 'r4' : 'r' + Math.min(3, ri), ul = isUlt(a) && !su, col = ul ? ultCol(a) : (R[ri] || R[0]).color, cap = a.custom ? 1 : lvCap(), uid = 'nc' + (++ncN);   // 🎛️ 포탄 장전은 단계가 없어요
     const prev = lv >= 2 && !augState.glx ? String(FAUG.describe(id, lv - 1, augAmp())).split(' · ') : null;
     const lines = String(lv ? FAUG.describe(id, lv, augAmp()) : a.desc).split(' · ');
     const gems = lv ? `<span class="lv"><em>LV</em>${Array.from({ length: cap }, (_, k) => `<b class="${k < lv - 1 ? 'on' : k === lv - 1 ? 'nw' : ''}${k >= 3 ? ' x' : ''}"></b>`).join('')}</span>` : '';
@@ -6300,7 +6312,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     return `<button class="nc ${rk}${sp ? ' sp' : ''}${ul ? ' ul' : ''}${lvc}" data-id="${id}" style="--i:${n};--rc:${col};--rg:${ncRgb(col)}"><div class="bd"><div class="in">
       <div class="art">${ul ? NC_UL : ncArt(rk, uid)}</div><span class="wm">${a.icon}</span><span class="rb rk">${su ? '보급품' : ul ? '⚡ 궁극기' : R[ri].name}</span><span class="key ak">${n + 1}</span>
       <div class="top"><div class="em">${ul ? ncUlEmb(a.icon) : augSvg(id) || ncHex(col, uid) + `<span class="ic"><span>${a.icon}</span></span>`}</div><div class="meta"><span class="nm an">${esc(FAUG.nameAt(a, lv))}</span>
-      <span class="tag"><span class="tg">${su ? '🎁 보상' : ul ? '⚡ ' + (a.ultOf && FAUG.byId[a.ultOf] ? esc(ultName(FAUG.byId[a.ultOf])) + ' 전용' : '궁극기 전용') + ' · ' + R[ri].name : sp ? esc((TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
+      <span class="tag"><span class="tg">${su ? '🎁 보상' : ul ? '⚡ ' + (a.ultOf && FAUG.byId[a.ultOf] ? esc(ultName(FAUG.byId[a.ultOf])) + ' 전용' : '궁극기 전용') + ' · ' + R[ri].name : sp ? esc(a.custom ? '🎛️ 커스텀 전용' : (TN[a.tank] || a.tank) + ' 전용') : '공통'}</span>${a.long ? '<span class="tg lg">⏳ 장기전</span>' : a.wave ? '<span class="tg wv">🌊 웨이브</span>' : ''}${gems}${lv > 1 ? `<span class="up">${lv >= cap ? 'MAX' : lv >= 4 ? '초월' : '⬆ 강화'}</span>` : ''}</span></div></div>
       <ul class="fx ad">${lines.map(t => '<li' + (t.startsWith('✨') ? ' class="b3"' : '') + '>' + ncCmp(t, prev) + '</li>').join('')}</ul>${augState.glx && augState.glx[n] ? `<div class="bug">👾 BUG: ${augHl(FAUG.describeMods(augState.glx[n]))}</div>` : ''}
       ${ul ? '<span class="ugb"><i></i></span>' : ''}<span class="btm"></span><span class="sh3"></span><em class="pk">✔ 선택!</em></div></div></button>`;
   }).join('');
@@ -6467,7 +6479,7 @@ addEventListener('resize', () => setTimeout(placeHB, 50));
 function augCard(id, lv = 1) {
   const a = FAUG.byId[id]; if (!a) return '';
   const R = FAUG.RARITY.find(r => r.id === (a.rarity || 'common')) || FAUG.RARITY[0];
-  const lvTag = a.curse ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : ''}</em>`;
+  const lvTag = a.curse || a.custom ? '' : `<em class="lv">${lvStars(lv)} Lv.${lv}${lv >= lvCap() ? ' MAX' : ''}</em>`;
   const ul = isUlt(a); return `<div class="ag${a.curse ? ' cu' : ''}${ul ? ' ul' : ''}${lv >= lvCap() && !a.curse ? ' mx' : ''}" style="--rc:${a.curse ? '#ff4d8a' : ul ? ultCol(a) : R.color}"><div class="i">${augSvg(id)}</div><div><b>${esc(FAUG.nameAt(a, lv))}<em>${a.curse ? '😈 저주' : ul ? '⚡ 궁극기' : R.name}${a.tank ? ' · ' + esc(TN[a.tank] || '') + ' 전용' : ''}${a.wave ? ' · 🌊 웨이브 전용' : ''}</em>${lvTag}</b><span>${esc(a.curse ? a.desc : FAUG.describe(id, lv, augAmp()))}</span></div></div>`;
 }
 const GL_STAT_ROWS = [['❤️', '체력', m => (m.hp ? '+' + m.hp : null)], ['💥', '피해', m => (Math.abs(m.dmg - 1) > .005 ? m.dmg : null), 'x'], ['🛡️', '받는 피해', m => (Math.abs(m.taken - 1) > .005 ? m.taken : null), 'x'], ['◎', '폭발 범위', m => (Math.abs(m.rad - 1) > .005 ? m.rad : null), 'x'], ['⛽', '연료', m => (Math.abs(m.fuel - 1) > .005 ? m.fuel : null), 'x'], ['🔧', '턴 회복', m => (m.regen ? '+' + m.regen : null)], ['🎯', '명중 범위', m => (Math.abs(m.hitr - 1) > .005 ? m.hitr : null), 'x'], ['🔁', '추가 반사', m => (m.bounce ? '+' + m.bounce : null)], ['🧨', '탄 수', m => (Math.abs(m.shells - 1) > .005 ? m.shells : null), 'x'], ['🩸', '처치 회복', m => (m.killHeal ? '+' + m.killHeal : null)]];
@@ -7920,35 +7932,54 @@ function customPick(q) {
   let last = performance.now();
   let launch = 0;   // ⚡ 출격 연출이 시작된 시각 (0 = 평소)
   const glA = document.createElement('canvas'), glB = document.createElement('canvas'), glT = document.createElement('canvas');
-  const drawLaunch = c => {   // 📺 기본 탱크 → 지직거리며 → 커스텀한 탱크
-    const now = performance.now(), p = Math.max(0, Math.min(1, (now - launch) / 1500)), W = c.width, H = c.height, g = c.getContext('2d');
+  const LD = 1900;   // 출격 연출 길이(ms): 기본 탱크가 위에서부터 지워지고 → 커스텀 탱크가 아래에서부터 생겨요
+  let bnd = null;   // 탱크가 실제로 차지하는 영역 (빈 공간을 훑느라 시간을 쓰지 않게)
+  const bounds = o => {
+    const W = o.width, H = o.height;
+    try {
+      const d = o.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return x1 >= x0 ? { x0: x0 - 4, x1: x1 + 4, y0: y0 - 4, y1: y1 + 4 } : { x0: 0, x1: W, y0: 0, y1: H };
+    } catch (er) { return { x0: 0, x1: W, y0: 0, y1: H }; }
+  };
+  const drawLaunch = c => {   // 📺 기본 탱크가 위에서부터 홀로그램처럼 사라지고 → 커스텀 탱크가 아래에서부터 홀로그램처럼 생겨요
+    const now = performance.now(), p = Math.max(0, Math.min(1, (now - launch) / LD)), W = c.width, H = c.height, g = c.getContext('2d');
     [glA, glB, glT].forEach(o => { if (o.width !== W || o.height !== H) { o.width = W; o.height = H; } });
     tankThumb(glA, k0, tc, 7, '', { ...C.DEF, el: 'none', k: cxShape('none'), u: 0 }, now);   // 기본 외형
     tankThumb(glB, k0, tc, 7, sel.id, view, now);   // 커스텀 외형
+    if (!bnd) bnd = { a: bounds(glA), b: bounds(glB) };
     [[glA, '#6fe8ff', .6], [glB, relicAcc(sel), .3]].forEach(([o, col, a]) => { const q = o.getContext('2d'); q.save(); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, W, H); q.restore(); });   // 둘 다 홀로그램 빛으로
-    // 지직거림 세기: 시작할 때 한 번 튀고, 가운데(바뀌는 순간)에서 가장 세요
-    const amp = Math.max(p > 0 && p < .14 ? 1 - p / .14 : 0, p > .28 && p < .9 ? Math.sin((p - .28) / .62 * Math.PI) : 0);
     const seed = Math.floor(now / 55), rnd = n => { const v = Math.sin((seed + n * 17.3) * 91.7) * 43758.5; return v - Math.floor(v); };
-    const custom = p >= .72 || (p >= .42 && rnd(1) < (p - .42) / .3), src = custom ? glB : glA;
+    const BAND = 70, t = glT.getContext('2d');
+    // p: 0~.08 기본 탱크 · .08~.46 위→아래로 사라짐 · .46~.54 빈 틈 · .54~.98 아래→위로 생김 · 이후 완성
+    const out = p < .5, bn = out ? bnd.a : bnd.b, src = out ? glA : glB;
+    let edge = null;   // 여기서부터 아래만 보여요 (위는 아직 없거나 이미 사라짐)
+    if (out) { const d = Math.max(0, Math.min(1, (p - .08) / .38)); edge = d > 0 ? (bn.y0 - BAND) + d * (bn.y1 - bn.y0 + BAND) : null; if (d >= 1) edge = H + BAND; }
+    else { const r = Math.max(0, Math.min(1, (p - .54) / .44)); edge = r >= 1 ? null : r <= 0 ? H + BAND : bn.y1 - r * (bn.y1 - bn.y0 + BAND); }
     if (p >= .9) box.classList.add('morphed');
     g.clearRect(0, 0, W, H);
-    if (amp > .05) {   // 색이 좌우로 갈라지는 잔상
-      const t = glT.getContext('2d');
-      [['#ff2e88', -1], ['#22e8ff', 1]].forEach(([col, d]) => {
-        t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H); t.drawImage(src, 0, 0);
-        t.globalCompositeOperation = 'source-in'; t.fillStyle = col; t.fillRect(0, 0, W, H);
-        g.globalAlpha = .6 * amp; g.drawImage(glT, d * 22 * amp, 0);
-      });
-      g.globalAlpha = 1;
+    if (edge === null) { g.globalAlpha = p < .5 ? 1 : 1; g.drawImage(src, 0, 0); return; }   // 온전한 상태
+    if (edge < H) {
+      t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); t.drawImage(src, 0, 0);
+      const glow = t.createLinearGradient(0, edge, 0, edge + BAND * .85);   // 가장자리가 밝게 빛나요
+      glow.addColorStop(0, 'rgba(225,250,255,.85)'); glow.addColorStop(1, 'rgba(225,250,255,0)');
+      t.globalCompositeOperation = 'source-atop'; t.fillStyle = glow; t.fillRect(0, edge, W, BAND);
+      t.globalCompositeOperation = 'destination-out';   // 가장자리 근처는 가로줄이 뜯겨 나가요 (홀로그램 줄무늬)
+      for (let y = Math.max(0, Math.floor(edge / 4) * 4), n = 0; y < Math.min(H, edge + BAND); y += 4, n++) {
+        const k = 1 - Math.max(0, (y - edge)) / BAND;
+        if (rnd(n + 5) < .18 + .6 * k) { t.globalAlpha = .55 + .45 * k; t.fillRect(0, y, W, 2 + Math.floor(rnd(n + 9) * 2)); }
+      }
+      t.globalAlpha = 1; t.globalCompositeOperation = 'destination-in';   // 가장자리에서 서서히 투명 → 불투명
+      const fade = t.createLinearGradient(0, edge, 0, edge + BAND); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, '#000');
+      t.fillStyle = fade; t.fillRect(0, 0, W, H);
+      t.globalCompositeOperation = 'source-over';
+      g.globalAlpha = .88 + .12 * rnd(99); g.drawImage(glT, 0, 0); g.globalAlpha = 1;
     }
-    for (let y = 0, n = 2; y < H; n += 3) {   // 가로줄이 어긋나고, 다른 외형 조각이 섞여요
-      const h = Math.min(H - y, 8 + Math.floor(rnd(n) * 34)), dx = rnd(n + 1) < amp * .7 ? (rnd(n + 2) - .5) * 130 * amp : 0;
-      const piece = rnd(n + 3) < amp * .25 ? (custom ? glA : glB) : src;
-      if (!(rnd(n + 4) < amp * .08)) g.drawImage(piece, 0, y, W, h, dx, y, W, h);
-      y += h;
+    if (edge > bn.y0 - 6 && edge < bn.y1 + 6) {   // 훑고 지나가는 빛줄
+      const lx = bn.x0 - 16, lw = bn.x1 - bn.x0 + 32, lg = g.createLinearGradient(lx, 0, lx + lw, 0), col = out ? '#6fe8ff' : relicAcc(sel);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.2, col); lg.addColorStop(.5, '#fff'); lg.addColorStop(.8, col); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.save(); g.globalAlpha = .75 + .25 * rnd(98); g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = lg; g.fillRect(lx, edge - 1.5, lw, 3); g.restore();
     }
-    g.fillStyle = `rgba(190,245,255,${.8 * amp})`;
-    for (let i = 0; i < 7; i++) g.fillRect(rnd(i + 40) * W, rnd(i + 50) * H, 20 + rnd(i + 60) * 150, 2 + rnd(i + 70) * 3);
   };
   const drawCx = () => {
     const c = $q('.pvw canvas'); if (!c) return;
@@ -7980,8 +8011,8 @@ function customPick(q) {
     m.innerHTML = `<div class="holo"><i class="cxm-beam"></i><i class="cxm-ring"></i><canvas width="608" height="416"></canvas></div><p><b>「${sel.name}」</b><span>궁극기 「${ultName(sel)}」 장착</span></p>`;
     box.appendChild(m); drawCx();
     SFX.shine && SFX.shine();
-    setTimeout(() => { if (box.isConnected) SFX.slam && SFX.slam(); }, 1550);
-    setTimeout(() => { if (box.isConnected) send(); }, 2800);
+    setTimeout(() => { if (box.isConnected) SFX.slam && SFX.slam(); }, 450 + LD - 250);
+    setTimeout(() => { if (box.isConnected) send(); }, 450 + LD + 650);
   };
   box.onclick = e => {
     if (launch) return;
@@ -8084,6 +8115,7 @@ function ultArmFx() {   // 🔋 장전: 버튼 충격 고리 + 내 탱크에서 
 function ultCastFx(by) {   // 💥 발동: 쏘는 순간 탱크에서 빛기둥이 솟고 충격파가 퍼지며 화면이 크게 울려요 (모두에게 보여요)
   const q = st && st.players && st.players[by], t = myTrait(q); if (!t) return;
   const col = relicAcc(t), x = q.x, gy = uxGY(x) ?? q.y, y = q.y - 20, P = uxPush;
+  ULT_HOT = performance.now() + 3500;
   P({ type: 'flash', x, y, r: 240, l: 30, c: col }); P({ type: 'ring', x, y: gy, r: 340, l: 44, c: col, w: 10 }); P({ type: 'ring', x, y: gy, r: 200, l: 32, c: '#ffffff', w: 4, t: -3 });
   P({ type: 'pillar', x, y: gy, w: 56, l: 54, c: col });
   for (let i = 0; i < 14; i++) P({ type: 'spike', x, y, a: -Math.PI + Math.PI * (i + .5) / 14, L: 150 + Math.random() * 120, l: 34, c: col });
@@ -11644,7 +11676,7 @@ function themeFx() {
 const COSMIC_TH = {}, ADV_SCN = {};
 function draw() {
   if (!st || st.type !== 'state') return;
-  SHCAP = (anim && anim.rain) || (doomShow && performance.now() < doomShow.until) || (isBr(st) && st.doom && st.doom.length) ? 12 : 1e9;   // ⚡ 궁극기가 걸려 있거나 떨어지는 동안만 번짐을 줄여요 (렉 방지)
+  SHCAP = (anim && anim.rain) || (doomShow && performance.now() < doomShow.until) || (isBr(st) && st.doom && st.doom.length) || performance.now() < ULT_HOT ? 12 : 1e9;   // ⚡ 궁극기가 걸려 있거나 떨어지는 동안만 번짐을 줄여요 (렉 방지)
   const aT = st.adv && st.adv.th && FMAP.ADV_TH[st.adv.th], sid = st.map + (aT ? ':' + st.adv.th : '');   // 🗺️ 어드벤처 테마: 하늘·네온 색을 테마 것으로
   const th = aT ? (ADV_SCN[sid] = ADV_SCN[sid] || { ...MAPS[st.map], neon: aT.neon, sky: aT.sky, adv: st.adv.th }) : st.mode === 'cosmic' ? (COSMIC_TH[st.map] = COSMIC_TH[st.map] || { ...MAPS[st.map], cosmic: true, neon: '#b48cff', sky: ['#020109', '#100b2a'] }) : MAPS[st.map], now = performance.now();   // 🌌 코스믹 모드는 우주 배경 · 달 표면
   if (sceneKey !== st.terrain) {
@@ -12033,9 +12065,10 @@ function forceFinishAnim(why) {   // 연출이 끝나지 않고 멈췄을 때: �
   try { advHud(); } catch (e) { console.error('advHud', e); }
   try { specHud(); } catch (e) { console.error('specHud', e); }   // 체력 카드에 문제가 생겨도 게임은 계속 돌아가요
   if (!$('game').hidden && document.visibilityState === 'visible') {
-    slow = dt > 26 ? slow + 1 : Math.max(0, slow - 1);
+    const hot = performance.now() < ULT_HOT || (anim && anim.rain) || (doomShow && performance.now() < doomShow.until);   // 🎆 궁극기 연출 중에는 더 빨리 알아채요 (짧은 연출이라 1.5초 넘게 기다리면 이미 끝나요)
+    slow = dt > (hot ? 22 : 26) ? slow + 1 : Math.max(0, slow - 1);
     if (qLock > 0) qLock--;
-    if (slow > 45 && !qLock) { slow = 0; qLock = 180; if (!LITE) { LITE = true; $('game').classList.add('lite'); } else if (SV > .75) { QCAP = Math.max(.75, SV - .25); layout(); } }
+    if (slow > (hot ? 14 : 45) && !qLock) { slow = 0; qLock = 180; if (!LITE) { LITE = true; $('game').classList.add('lite'); } else if (SV > .75) { QCAP = Math.max(.75, SV - .25); layout(); } }
   }
 })(0);
 
