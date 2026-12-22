@@ -10,6 +10,9 @@
   const K = 2.5, DW = 2000, W = DW * K, H = 600 * K;
   const TS = 1.3;                      // 탱크 그리기/충돌 배율
   const SHOT_SPEED = 0.8;              // 탄이 날아가는 속도 배율 (1 = 원래 속도). 서버 타이밍과 화면 연출이 같이 써요
+const LASER_ANIM = 0.6;              // 레이저만 추가로 곱하는 속도 배율 (작을수록 느려요)
+const ULT_ANIM = 0.55;               // 궁극기 낙하 속도 배율 (작을수록 느려요)
+const ultAnim = uid => uid === 'r_ruins' || uid === 'r_neon' ? 1 : ULT_ANIM;   // 타겟팅형(기계 거미 · 네온 레이저)은 원래 속도
   const FUEL = 500, STEP = 6;          // 턴마다 이동 가능한 거리(px), 한 번에 움직이는 거리
 
   // neon: 땅 테두리에서 빛나는 네온 색, sky: 어두운 밤하늘 그라데이션
@@ -199,7 +202,7 @@
   const ADV_ORDER = ['meadow', 'desert', 'jungle', 'snow', 'volcano', 'swamp', 'coast', 'canyon', 'neon', 'crystal', 'deep', 'night', 'sakura', 'grave', 'ruins', 'sky'];
   const ADV_LAIR = { '강철 거신': 'steel', '화염 군주': 'lava', '심연의 포대': 'abyss', '폭풍 전함': 'storm', '숲의 수호자': 'meadow', '모래 폭군': 'desert', '빙하 거인': 'snow', '별의 사신': 'night', '유적의 뱀신': 'jungle', '늪지 마녀': 'swamp', '네온 군단장': 'neon', '심해의 크라켄': 'deep' };
   const advTheme = (c, s, boss) => (boss ? ADV_LAIR[boss] || 'steel' : ADV_ORDER[((c - 1) * 4 + s - 1) % ADV_ORDER.length]);
-  const api = { MORPH, ADV_TH, ADV_ORDER, advTheme, MAPS, PUBLIC, DUEL, terrain, K, W, H, TS, FUEL, STEP, SHOT_SPEED, makeRings, ringBounce };
+  const api = { MORPH, ADV_TH, ADV_ORDER, advTheme, MAPS, PUBLIC, DUEL, terrain, K, W, H, TS, FUEL, STEP, SHOT_SPEED, LASER_ANIM, ultAnim, makeRings, ringBounce };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FMAP = api;
 })(this);

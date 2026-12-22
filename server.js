@@ -170,7 +170,7 @@ const MORTAR_NEAR_DMG = 6, MORTAR_FAR = 3000;   // 바로 앞(거리 0)에 떨�
 const MORTAR_OVER_SPAN = .5;   // 증강 '종말 가속': 최대 거리(MORTAR_FAR/grow)를 넘은 뒤 그 절반만큼 더 날아가면 추가 피해가 끝까지 붙어요
 const mortarDmg = (max, dist, grow = 1, over = 0) => { const far = MORTAR_FAR / grow, d = Math.max(0, dist), base = MORTAR_NEAR_DMG + (max - MORTAR_NEAR_DMG) * Math.min(1, d / far), extra = over > 0 && d > far ? over * Math.min(1, (d - far) / (far * MORTAR_OVER_SPAN)) : 0; return Math.max(1, Math.round(base * (1 + extra))); };   // grow: 증강 '관측병' — 최대 피해에 더 빨리 닿아요 (mods.mortarGrow)
 const SPEED = { heavy: Math.sqrt(0.7), gravity: Math.sqrt(0.7), explosive: EXPL_SPEED };   // 광폭탄·중력탄 탄속: 사거리가 속도²에 비례하므로 사거리 70%
-const SLOW_ANIM = { explosive: EXPL_SPEED };   // 광폭탄·중력탄은 탄속(SPEED)이 이미 느려서 화면 배율은 따로 줄이지 않아요 (예전엔 ×0.6 을 한 번 더 곱해 두 배로 느렸어요)   // 고폭탄은 탄속이 빠른 만큼 화면에서도 빨리 날아가요 (비행 시간은 기본탄과 비슷)   // 화면에서 날아가는 속도 배율 (클라이언트와 같아야 해요)
+const SLOW_ANIM = { explosive: EXPL_SPEED, laser: FMAP.LASER_ANIM };   // 광폭탄·중력탄은 탄속(SPEED)이 이미 느려서 화면 배율은 따로 줄이지 않아요 (예전엔 ×0.6 을 한 번 더 곱해 두 배로 느렸어요)   // 고폭탄은 탄속이 빠른 만큼 화면에서도 빨리 날아가요 (비행 시간은 기본탄과 비슷)   // 화면에서 날아가는 속도 배율 (클라이언트와 같아야 해요)
 
 // ----- 레일건: 충전(턴 소모) → 직선 관통 빔. 충전 단계(0~3)가 클수록 사거리·굵기(범위)·피해가 커져요. 쏘면 충전은 0으로 초기화 -----
 const RAIL_MAX = 3;
@@ -2942,8 +2942,8 @@ const ULT_PAT = {
   r_glacier:{o:[-40,30,100,170,240],t:7,n:10,x:0,y:80,w:.9,r:.9},     // 앞으로 얼음이 달려나감
   r_flame:{o:[-130,0,130],t:4,n:22,x:0,y:140,w:1.3,r:1.2},            // 거대한 불기둥 셋
   r_storm:{o:[0,-160,90,-70,180],t:13,n:5,x:0,w:1,r:.8},              // 시간차 벼락
-  r_steel:{o:[0],t:20,n:42,x:0,w:2.3,r:2.2},                          // 단 한 방의 철퇴
-  r_abyss:{o:[0,0,0,0],t:6,n:34,x:240,y:-160,h:90,alt:1,w:.45,r:1},   // 사방에서 빨려듦
+  r_steel:{o:[0,-120,120],t:18,n:42,x:0,w:[1.75,1.05,1.05],r:[1.5,1.3,1.3]},   // 철퇴 3연타: 조준점 → 좌 → 우
+  r_abyss:{o:[0,-130,130],t:8,n:34,x:240,y:-160,h:90,alt:1,w:2.5,r:1},   // 세 곳에 블랙홀
   r_serpent:{o:[-170,-120,-75,-35,0],t:7,n:16,x:-90,y:-10,h:70,w:.8,r:.8}, // 기어와 연달아 물기
   r_witch:{o:[0,-20,20,-40,40],t:4,n:30,x:260,y:-140,alt:1,w:.55,r:.9},    // 박쥐가 양옆에서 덮침
   r_neon:{o:[-240,-160,-80,0,80,160,240],t:4,n:4,x:0,w:.65,r:.6},     // 가로로 훑는 레이저
@@ -2971,7 +2971,7 @@ function ultSpots(g, i, angle, power, loose, byFlight) {   // 궁극기가 떨�
   if (isBr(g) && !byFlight) pt = Math.round(Math.max(2, Math.min(W - 3, p.x + (ang <= 90 ? 1 : -1) * ultDist(pw))));   // 🎯 난전: 포물선 계산 없이 '파워 = 내 탱크에서 떨어진 거리'로 곧장 정해요 (각도는 왼쪽/오른쪽만 결정) → 어디에 떨어질지 쉽게 짐작돼요
   else {
     const was = g._sim; let s;
-    try { g._sim = true; s = p.tank === 'laser' ? laserFlight(g, i, ang) : flight(g, i, ang, pw, SHELL[p.tank] ? p.tank : 'basic'); } finally { g._sim = was; }
+    try { g._sim = true; s = p.tank === 'laser' ? laserFlight(g, i, ang) : flight(g, i, ang, pw, p.shell && SHELL[p.shell] ? p.shell : SHELL[p.tank] ? p.tank : 'basic'); } finally { g._sim = was; }
     pt = (s.impact || s.path[s.path.length - 1])[0];
   }
   return { uid, pt, ang, ...ultSpotsAt(g, i, uid, pt, ang) };
@@ -2980,7 +2980,7 @@ function ultSpotsAt(g, i, uid, pt, ang) {   // 착탄 x(pt)가 정해지면 궁�
   const p = g.players[i], P = ULT_PAT[uid] || ULT_PAT.r_star, kind = p.mods.relic[0] === 'laser' ? 'sniper' : p.mods.relic[0], M = p.mods;
   const dir = ang <= 90 ? 1 : -1, at = v => Array.isArray(v) ? v : [v], extra = Math.min(4, M.ultN | 0);
   const spots = P.o.concat([-90, 90, -200, 200].slice(0, extra)).map((off, n) => ({ x: Math.round(Math.max(2, Math.min(W - 3, pt + off * dir * K))),
-    rad: Math.round(n === 0 && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * (at(P.r)[n] || at(P.r)[at(P.r).length - 1]) * ultArea(g, kind) + 25) }));
+    rad: Math.round((n === 0 || (uid === 'r_abyss' && n < 3)) && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * (at(P.r)[n] || at(P.r)[at(P.r).length - 1]) * ultArea(g, kind) + 25) }));
   return { extra, spots };
 }
 function ultPreview(g, i, angle, power) {
@@ -3049,7 +3049,7 @@ function ultRain(r, g) {
   const { i, pt, angle, ex, doom, inst } = g.ultRain, p = g.players[i], tr = ultKind(p); g.ultRain = null;   // doom: 🥊 난전에서 미리 걸어 둔 궁극기가 지금 떨어져요 (ex: 걸어 둘 때의 포화 사격 수)
   if (!tr || p.hp <= 0 || g.winner !== -1) return false;
   toRoom(r, snapshot(r));   // 첫 발의 결과를 먼저 보여줘요
-  const kind = tr === 'laser' ? 'sniper' : tr, shells = []; let grav = null, zone = null;
+  const kind = tr === 'laser' ? 'sniper' : tr, shells = [], wells = []; let grav = null, zone = null;
   g.bossAcc = {}; g._noCharge = true; g._cr = [];
   try {
     const uid = brTrait(p), P = ULT_PAT[uid] || ULT_PAT.r_star, dir = angle <= 90 ? 1 : -1, pick = (v, n) => Array.isArray(v) ? v[n] || v[v.length - 1] : v;
@@ -3067,17 +3067,23 @@ function ultRain(r, g) {
       const side = P.alt ? (n % 2 ? -1 : 1) : 1;
       const sx = P.fan ? pt - x : P.x * dir * side * K, sy = P.fan ? (n ? -150 : -y - 80) : P.y != null ? P.y : -y - 80;
       const s = { w8, path: Array.from({ length: len + 1 }, (_, k) => { const q = Math.max(0, (k - w8) / P.n); return [x + sx * (1 - q), y + sy * (1 - q) - Math.sin(Math.PI * q) * (P.h || 0)]; }), impact: [x, y] };
-      const d = Math.round(len * 1000 / 60 / FMAP.SHOT_SPEED) + 300;
-      if (kind === 'gravity' && !grav) grav = gravityWell(g, i, s.impact);
+      const d = Math.round(len * 1000 / 60 / (FMAP.SHOT_SPEED * FMAP.ultAnim(uid))) + 300;
+      if (kind === 'gravity' && uid === 'r_abyss' && n < 3) { wells.push(gravityWell(g, i, s.impact, n ? .5 : 1)); explode(g, i, s.impact, 'basic', d, (isBr(g) ? ULT_MUL_BRAWL * (ULT_BRAWL_BOOST[uid] || 1) : ULT_MUL) * ((p.mods && p.mods.ultMul) || 1) * pick(P.w, n)); }   // 🌀 특이점 붕괴: 세 곳에 블랙홀 + 폭발
+      else if (kind === 'gravity' && uid !== 'r_abyss' && !grav) grav = gravityWell(g, i, s.impact);
       else if (kind === 'electro' && !zone) zone = zoneRun(g, i, s.impact, 0, kind);
       else explode(g, i, s.impact, kind === 'gravity' || kind === 'electro' ? 'basic' : kind, d, (isBr(g) ? ULT_MUL_BRAWL * (ULT_BRAWL_BOOST[uid] || 1) : ULT_MUL) * ((p.mods && p.mods.ultMul) || 1) * pick(P.w, n), pick(P.r, n) * ultArea(g, kind));
       const M = p.mods || {};
-      s.rad = Math.round(n === 0 && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * pick(P.r, n) * ultArea(g, kind) + 25);
+      s.rad = Math.round((n === 0 || (uid === 'r_abyss' && n < 3)) && kind === 'gravity' ? GRAV_R * M.rad : n === 0 && kind === 'electro' ? ELEC_R * M.area : kind === 'sniper' ? SNIPER_HIT * M.hitr + 24 : SHELL[kind].rad * M.rad * pick(P.r, n) * ultArea(g, kind) + 25);
       shells.push(s);
     });
   } finally { g._noCharge = false; }
+  if (wells.length) {
+    grav = wells[0]; const mv = new Map();
+    wells.forEach(w => w.moves.forEach(m => { const o = mv.get(m.i); if (o) o.x1 = m.x1; else mv.set(m.i, { ...m }); }));
+    grav.moves = [...mv.values()]; grav.extra = wells.slice(1).map(w => ({ ...w, moves: [] }));
+  }
   if (g.fires.length) startBurn(r);
-  const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / FMAP.SHOT_SPEED + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
+  const ms = Math.max(...shells.map(s => s.path.length)) * 1000 / 60 / (FMAP.SHOT_SPEED * FMAP.ultAnim(brTrait(p))) + 2000 + (grav ? GRAV_MS : 0) + (zone ? zone.ms + 300 : 0);
   clearTimeout(g.busyTimer);   // 1막에서 걸어 둔 예비 타이머가 남아 있으면 2막 포탄이 떨어지는 중에 차례/결과가 먼저 처리돼요
   if (!checkEnd(r, ms - 2000)) g.busyTimer = setTimeout(() => resolveShot(r, g), ms);
   toRoom(r, { type: 'shot', by: i, angle, kind, uid: brTrait(p), shells, grav, zone, icpt: [], el: null, beam: 1, ult: true, rain: true, inst: !!inst, cr: g._cr, state: snapshot(r) }); g._cr = null;   // state: 포탄이 다 떨어진 뒤에 적용될 결과 (승패 포함)

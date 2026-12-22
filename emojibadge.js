@@ -45,8 +45,8 @@
     const one = ([m, d], col) => m === 's' ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
       : m === 'a' ? `<path d="${d}" fill="${col}" fill-opacity=".35"/>` : m === 'k' ? (/z/i.test(d) ? `<path d="${d}" fill="${DARK}"/>` : `<path d="${d}" fill="none" stroke="${DARK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`) : `<path d="${d}" fill="${col}"/>`;
     const [fs, fx, fy] = fitOf(em);   // 아이콘마다 재서 뱃지 안쪽에 딱 맞춘 크기·가운데
-    v = '<svg class="ebs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(' + fs + ') translate(' + -fx + ' ' + -fy + ')"><g>' + ops.map(o => one(o, c)).join('') + '</g>' +
-      '<g opacity=".55" transform="translate(' + fx + ' ' + fy + ') scale(.62) translate(' + -fx + ' ' + -fy + ')">' + ops.filter(o => o[0] === 's').map(o => one(o, '#fff')).join('') + '</g></g></svg>';
+    v = '<svg class="ebs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(' + fs + ') translate(' + -fx + ' ' + -fy + ')"><g>' + ops.filter(o => o[0] !== 'k').map(o => one(o, c)).join('') + '</g>' +
+      '<g opacity=".6" transform="translate(' + fx + ' ' + fy + ') scale(.68) translate(' + -fx + ' ' + -fy + ')">' + ops.filter(o => o[0] === 's' || o[0] === 'f').map(o => one(o, '#fff')).join('') + '</g>' + ops.filter(o => o[0] === 'k').map(o => one(o, DARK)).join('') + '</g></svg>';
     svgCache.set(em, v); return v;
   }
   const pathCache = new Map();   // 캔버스용: 이모지 → [종류, Path2D] 목록
@@ -140,8 +140,10 @@
       else { c.fillStyle = col; c.fill(p); }
     }
     c.shadowBlur = 0; c.shadowColor = 'transparent';
-    c.translate(fx, fy); c.scale(.62, .62); c.translate(-fx, -fy); c.globalAlpha *= .55; c.strokeStyle = '#fff';
-    for (const [m, p] of ps) if (m === 's') c.stroke(p);
+    c.save(); c.translate(fx, fy); c.scale(.68, .68); c.translate(-fx, -fy); c.globalAlpha *= .6; c.strokeStyle = c.fillStyle = '#fff';
+    for (const [m, p] of ps) if (m === 's') c.stroke(p); else if (m === 'f') c.fill(p);
+    c.restore();
+    for (const [m, p] of ps) if (m === 'k') { c.fillStyle = '#0b0e22'; c.fill(p); } else if (m === 'kl') { c.lineWidth = 1.7; c.strokeStyle = '#0b0e22'; c.stroke(p); }
     c.restore();
   }
   function parts(text) {

@@ -296,7 +296,7 @@ function onMsg(m) {
   }
   else if (m.type === 'shot') { if (m.ult && doomShow && doomShow.pre) doomShow = null;   // 🎬 예고 표지는 궁극기가 떨어지기 시작하면 걷어요
     if (m.harm && m.res && m.res.length && st && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 150, t: 0, txt: '✨ 공명 · ' + m.res.join(' · '), big: true }); }
-    if (m.afx && m.afx.length) { const L = Math.max(30, ...(m.shells || []).map(s => (s.path || []).length)), d0 = L * 1000 / 60 / (FMAP.SHOT_SPEED || 1) + 150; m.afx.slice(0, 12).forEach((f, n) => setTimeout(() => { const q = st && st.players && st.players[f.i]; if (q) FX.floats.push({ x: q.x + (n % 2 ? 18 : -18), y: q.y - 150 - (n % 3) * 18, t: 0, txt: f.txt, big: /치명타/.test(f.txt), c: f.c }); }, d0 + n * 140)); }   // ⚔️ 치명타 · 회피 · 반사 · 흡혈 · 보호막
+    if (m.afx && m.afx.length) { const L = Math.max(30, ...(m.shells || []).map(s => (s.path || []).length)), d0 = L * 1000 / 60 / ((FMAP.SHOT_SPEED || 1) * (m.rain && m.uid ? FMAP.ultAnim(m.uid) : m.kind === 'laser' ? FMAP.LASER_ANIM : 1)) + 150; m.afx.slice(0, 12).forEach((f, n) => setTimeout(() => { const q = st && st.players && st.players[f.i]; if (q) FX.floats.push({ x: q.x + (n % 2 ? 18 : -18), y: q.y - 150 - (n % 3) * 18, t: 0, txt: f.txt, big: /치명타/.test(f.txt), c: f.c }); }, d0 + n * 140)); }   // ⚔️ 치명타 · 회피 · 반사 · 흡혈 · 보호막
     if (m.tele) teleSched(m); if (m.swap) swapSched(m); if (m.cosHit) cosSched(m); aims[m.by] = m.angle; if (m.ult && (!m.rain || m.inst)) ultCastFx(m.by); fireFx(m.by, m.angle); SFX.fire(m); if (m.esc && st && st.players && st.players[m.by]) { const q = st.players[m.by]; FX.floats.push({ x: q.x, y: q.y - 130, t: 0, txt: '🎲 ' + (TN[m.kind] || m.kind), big: false }); } anim = { cr: m.cr, shells: m.shells.map(s => ({ path: s.path, impact: s.impact, hit: s.hit ?? null, hd: s.hd || 0, boomed: false, gen: s.gen || 0, splits: s.splits || [], small: !!s.small, jumbo: !!s.jumbo, icpt: !!s.icpt, frag: !!s.frag, lz: !!s.lz, lbn: s.lbn || null, tgt: s.tgt ?? null, w8: s.w8 | 0, rad: s.rad | 0, lock: !!s.lock, dual: !!s.dual, hk: s.k | 0, sub: !!s.sub, n0: s.n0 || 0, bnc: s.bnc || null })), i: 0, pending: m.state || (anim && anim.pending) || null, el: m.el || null, lzr: m.lzr || null, omni: m.omni || null, by: m.by, uid: m.uid || null, kind: m.kind, dud: m.dud, wet: !!m.wet, carpet: m.carpet, beam: m.beam || 1, rail: m.rail || null, plasma: m.plasma || null, echo: m.echo || null, grav: m.grav || null, zone: m.zone || null, mo: m.mo || null, fz: m.fz || null, harm: !!m.harm, car: m.car || null, pay: m.pay || null, pays: m.pays || (m.pay ? [m.pay] : []), icpt: (m.icpt || []).map(e => ({ ...e, done: false })), bsig: m.bsig || null, rain: !!m.rain, uz: m.uz || null }; ui(); }
 }
 
@@ -1498,7 +1498,7 @@ function paintElemBtn(sw) {   // 원소 버튼 모양을 지금 고른 원소로
   let e, E, cnt;
   if (cu) { const ks = ['basic', ...loadsOf(P)], k = shellOf(P), L = FAUG.LOADS[k] || FAUG.LOADS.basic; e = Math.max(0, ks.indexOf(k)); cnt = ks.length; E = { c: L.c, c2: L.c2, e: L.ic, n: L.nm }; b.title = '쏠 포탄 바꾸기 (E)'; }
   else { e = sp ? smodeOf(me) : elemOf(me); E = sp ? SMODE[e] : ELEM[e]; cnt = sp ? 2 : 4; b.title = sp ? '분열 ↔ 파열 바꾸기 (E)' : '원소 바꾸기 (E)'; }
-  const ed = b.querySelector('.ed'); if (ed.children.length !== cnt) ed.innerHTML = '<i></i>'.repeat(cnt); ed.classList.toggle('many', cnt > 5); b.classList.toggle('ln', E.n.length > 3);
+  const ed = b.querySelector('.ed'); if (ed.children.length !== cnt) ed.innerHTML = '<i></i>'.repeat(cnt); ed.classList.toggle('many', cnt > 5); ed.dataset.n = `${e + 1}/${cnt}`; b.classList.toggle('ln', E.n.length > 3);
   b.style.setProperty('--ec', E.c); b.style.setProperty('--ec2', E.c2);
   b.querySelector('.ei').textContent = E.e; b.querySelector('b').textContent = E.n;
   ed.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === e));
@@ -4470,8 +4470,8 @@ function drawLaser(an) {
   }
   const base = hexRgb(col), cAt = (L, a) => { const c = lzMix(base, L); return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, a)})`; };
   const lvD = d => { let lo = 1, hi2 = n - 1; while (lo < hi2) { const m = (lo + hi2) >> 1; if (P.cd[m] < d) lo = m + 1; else hi2 = m; } const k = Math.max(1, lo), sd = P.cd[k] - P.cd[k - 1] || 1, t = Math.max(0, Math.min(1, (d - P.cd[k - 1]) / sd)); return P.lv[k - 1] + (P.lv[k] - P.lv[k - 1]) * t; };
-  // 광선: 쏘는 순간 끝까지 쭉 뻗고(처음엔 아주 빠르게) → 굵기 그대로 잠시 머물다가 → 끝에 닿을 때쯤 가늘어지며 사라져요
-  const total = P.cd[n - 1] || 1, p = Math.min(1, an.i / Math.max(1, n - 1)), sw = Math.min(1, p / .24), headD = total * (1 - Math.pow(1 - sw, 1.6));
+  // 광선: 카메라가 따라갈 수 있는 속도로 뻗고 → 굵기 그대로 잠시 머물다가 → 끝에 닿을 때쯤 가늘어지며 사라져요
+  const total = P.cd[n - 1] || 1, p = Math.min(1, an.i / Math.max(1, n - 1)), hk = Math.max(0, Math.min(n - 1, an.i)), h0 = Math.floor(hk), headD = P.cd[h0] + ((P.cd[h0 + 1] ?? P.cd[h0]) - P.cd[h0]) * (hk - h0);   // 빔 머리 = 카메라가 따라가는 위치
   const f = an.i < n ? (p < .86 ? 1 : 1 - (p - .86) / .14 * .55) : .45 * Math.max(0, 1 - (an.i - (n - 1)) / TAIL);
   const th = (1 + .6 * Math.max(0, 1 - p / .05)) * (.12 + .88 * f * f) * (1 + .05 * Math.sin(now / 28)), W0 = 7 * B * th;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -5407,6 +5407,25 @@ function drawBossSig(s, A, now) {
 }
 // ----- 💥 보스 고유 필살기: 예고 표식 → 연출 → 지형·환경 변화 -----
 let ultFx = null;
+let cineK = 0, cineC = .2, cineCol = '#ffffff';   // 🎬 플레이어 궁극기 시네마 연출 정도 (0~1) · 테두리 색
+function drawUltCine() {   // 보스 필살기처럼 위아래 띠 + 어두워지는 화면: 궁극기를 거는 순간과 떨어지는 동안
+  const A = anim, now = performance.now();
+  const fall = !!(A && A.rain && A.uid && !A.fz) && (A.i < Math.max(...A.shells.map(s => s.path.length)) + RAIN_HOLD || !!(A.grav && !(A.gt >= A.grav.frames)));
+  const cast = !A && !!doomShow && now < doomShow.cine;
+  const id = fall ? A.uid : cast ? doomShow.uid : null;
+  if (id && FAUG.byId[id]) cineCol = relicAcc(FAUG.byId[id]);
+  cineK = clamp(cineK + (fall || cast ? FS / 32 : -FS / 45), 0, 1);
+  if (fall || cast) cineC += ((cast ? .34 : .18) - cineC) * (1 - Math.pow(.93, FS));   // 예고 → 낙하로 넘어갈 때 밝기가 뚝 바뀌지 않게
+  if (cineK <= 0) return;
+  const W2 = ctx.canvas.width, H2 = ctx.canvas.height, u = Math.hypot(W2, H2) / 1600, k = cineK * cineK * cineK * (cineK * (cineK * 6 - 15) + 10);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const vg = ctx.createRadialGradient(W2 / 2, H2 / 2, Math.min(W2, H2) * .2, W2 / 2, H2 / 2, Math.hypot(W2, H2) * .55);
+  vg.addColorStop(0, `rgba(3,2,8,${cineC * k})`); vg.addColorStop(1, `rgba(3,2,8,${.8 * k})`);
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W2, H2);
+  const bar = H2 * .085 * k; ctx.fillStyle = '#030208'; ctx.fillRect(0, 0, W2, bar); ctx.fillRect(0, H2 - bar, W2, bar);
+  ctx.globalAlpha = .9 * k; ctx.fillStyle = cineCol; ctx.fillRect(0, bar, W2, 3 * u); ctx.fillRect(0, H2 - bar - 3 * u, W2, 3 * u);
+  ctx.restore();
+}
 function startUlt(m) {
   if (anim) return setTimeout(() => startUlt(m), 150);
   if (!st || !st.players) return apply(m.state);
@@ -5655,7 +5674,7 @@ function startDoom(m) {
   const t = FAUG.byId[m.uid], q = st.players[m.by];
   if (m.spots) doomRv.set(doomKey(m.by, m.spots), performance.now());   // 🐢 지금부터 범위가 천천히 펼쳐져요 (범위는 쏜 사람에게만 와요 — 상대는 떨어질 때 처음 봐요)
   if (m.spots && !m.pre) { myDoom = myDoom.filter(d => d.by !== m.by).concat({ by: m.by, uid: m.uid, spots: m.spots }); }   // 내가 걸어 둔 궁극기: 떨어질 때까지 나에게만 보여요
-  doomShow = { until: performance.now() + m.ms + (m.pre ? 6000 : 0), spots: m.spots, by: m.by, uid: m.uid, pre: !!m.pre };
+  doomShow = { until: performance.now() + m.ms + (m.pre ? 6000 : 0), spots: m.spots, by: m.by, uid: m.uid, pre: !!m.pre, cine: performance.now() + m.ms + 600 };
   FX.shake = Math.max(FX.shake, 6); FX.flash = Math.max(FX.flash, .14);
   if (t) bossCall(t.icon || '💥', m.by === me ? (m.pre ? '궁극기 발동' : '궁극기 장전') : '상대 궁극기', m.by === me ? `${t.name} — ${m.pre ? '곧 떨어져요' : '다음 차례에 떨어져요'}` : `${q ? q.name + ' · ' : ''}${t.name} — 어디에 떨어질지는 떨어질 때 알 수 있어요`, relicAcc(t), false);
   SFX.card && SFX.card(3);
@@ -11754,7 +11773,7 @@ function draw() {
     ctx.strokeText('▼ 나', 0, 0); ctx.fillText('▼ 나', 0, 0); ctx.restore();
   }
   const ordering = st.phase === 'order';
-  if (!anim && st.winner === -1 && me >= 0 && alive[me] && (ordering ? canOrderFire() : st.turn === me)) drawPreview(ordering ? { ...rp[me], tank: 'basic' } : rp[me], pc(me));   // 순서 정하기는 모두 기본탄 물리
+  if (!anim && st.winner === -1 && me >= 0 && alive[me] && (ordering ? canOrderFire() : st.turn === me) && !(ultArm && isBr(st))) drawPreview(ordering ? { ...rp[me], tank: 'basic' } : rp[me], pc(me));   // 순서 정하기는 모두 기본탄 물리
 
   if (anim) {
     const A = anim; let maxLen = A.carpet ? A.carpet.total : 0;
@@ -11786,7 +11805,7 @@ function draw() {
       if (A.fz && A.kind === 'laser' && !A.dud && A.i < s.path.length) { try { fzShell(s, A, now, null); } catch (e) {} }   // 레이저 궤도: 빔 머리에 효과 탄의 기운
     });
     if (A.carpet) drawCarpet(A);
-    A.i += (A.kind === 'sniper' ? 1.8 : A.kind === 'explosive' ? 1.35 : 1) * FMAP.SHOT_SPEED * FS;   // 스나이퍼는 빠르게 · 고폭탄은 탄속만큼 빠르게 (광폭탄·중력탄은 탄속 자체가 느려요)
+    A.i += (A.rain && A.uid && FMAP.ultAnim(A.uid) < 1 ? FMAP.ultAnim(A.uid) : A.kind === 'sniper' ? 1.8 : A.kind === 'explosive' ? 1.35 : A.kind === 'laser' && !A.rain ? FMAP.LASER_ANIM : 1) * FMAP.SHOT_SPEED * FS;   // 스나이퍼는 빠르게 · 고폭탄은 탄속만큼 빠르게 (광폭탄·중력탄은 탄속 자체가 느려요)
     (A.icpt || []).forEach(ev => {   // 요격 이벤트: 포탄이 요격 범위에 들어선 순간
       if (ev.done || A.i < ev.idx) return; ev.done = true;
       const q = st.players[ev.by];
@@ -11871,7 +11890,7 @@ function draw() {
   try { drawUltMarks(); } catch (e) { console.error('ultMarks', e); }
   try { drawUltImpact(); } catch (e) { console.error('ultImpact', e); }
   if (anim && anim.rain && anim.uid && !anim.fz) { try { rainScreen(anim); } catch (e) { console.error('rainScreen', e); } }
-  try { drawBossAbFx(); drawUlt(); drawUltDoom(); } catch (e) { console.error('bossAb', e); }
+  try { drawBossAbFx(); drawUlt(); drawUltDoom(); drawUltCine(); } catch (e) { console.error('bossAb', e); }
   drawLockOn();
   try { drawFrostScreen(); } catch (e) { console.error('frost', e); }
   drawDrainFx();
@@ -12252,7 +12271,7 @@ function ultProj(A, s) {
   if (s.impact) ultMarker(s.impact[0], s.impact[1], relicAcc(FAUG.byId[A.uid]), clamp01((A.i - s.w8 + LEAD) / (s.path.length - s.w8 + LEAD)), clamp01((A.i - (s.w8 - LEAD) + 1) / 12));
   if (A.i < s.w8) return;
   if (A.uid === 'r_steel' && s.impact) {   // 🌀 거신의 철퇴: 사슬 플레일이 멀리 위쪽 피벗에서 가속하며 내려와 비스듬히 박혀요
-    const n = A.shells.indexOf(s), W = n === A.shells.length - 1 ? 105 : 85, dir = n % 2 ? -1 : 1, ix = s.impact[0], g0 = s.impact[1], p = clamp01((A.i - s.w8) / Math.max(1, s.path.length - 1 - s.w8)), cc = '#c9d3f2';
+    const n = A.shells.indexOf(s), W = n === 0 ? 105 : 85, dir = n % 2 ? -1 : 1, ix = s.impact[0], g0 = s.impact[1], p = clamp01((A.i - s.w8) / Math.max(1, s.path.length - 1 - s.w8)), cc = '#c9d3f2';
     ctx.save(); ctx.globalAlpha = Math.min(1, p * 3) * .5; ctx.fillStyle = '#05060f'; ctx.beginPath(); ctx.ellipse(ix, g0 + 2, W * (.5 + 1.2 * p), W * .1 * (.5 + p), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     [[.1, .12], [.05, .22]].forEach(([dp, al]) => { const q = ultFlail(ix, g0, W, dir, Math.max(0, p - dp)); ultMace(q.tx, q.ty, W, cc, al, q.rot, 0, 0, true); });
     const ps = ultFlail(ix, g0, W, dir, p); ultChain(ps.px, ps.py, ps.ax, ps.ay, W, cc, 1, 0, dir * W * .5 * Math.sin(Math.PI * p)); ultMace(ps.tx, ps.ty, W, cc, 1, ps.rot, 0, 0, true);
