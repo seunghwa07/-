@@ -3618,8 +3618,8 @@ TPK.cactus = { hull: new Path2D('M-21 -7L-21 -12.5L-16 -16L15 -16L22 -11L22 -7Z'
     const deck = -15.5 - 3.5 * h, rear = -21 - 3 * h, nose = 22 + 8 * f - 3 * Math.max(0, -sp), ny = -10.5 + 2.5 * f, front = 15 - 10 * f;
     const E = FAUG.CX.EL[c.el], paint0 = [o.col, o.lite, o.edge, o.k];
     if (E && E.st) {
-      const t = c.a ?? 1, col = cxMix(o.col, E.col, .8 * t);
-      o.col = col; o.lite = shade(col, .6); o.edge = shade(col, .35); o.k = { ...o.k, acc: cxMix(o.k.acc, shade(E.col, .35), t) };
+      const t = c.a ?? 1, col = cxMix(o.col, cxMix(E.col, '#27304f', .26), t);   // 속성 색을 한 톤 차분한 도색으로
+      o.col = col; o.lite = shade(col, .45); o.edge = cxMix(col, '#0b1020', .45); o.k = { ...o.k, acc: cxMix(o.k.acc, shade(E.col, .35), t) };
     }
     trk(o, -22 - 2 * h, 44 + 2 * h + 5 * f, 8.5 + 1.8 * h, 6);
     const up = u ? (c.u ?? 1) : 0, hump = `L${rear + 1} ${deck - 6 * up}L${rear + 9} ${deck - 6 * up}L${rear + 13} ${deck}`;
@@ -8041,7 +8041,7 @@ function customPick(q, edit) {   // edit: 🧬 'cx_realloc' · 🧪 'cx_spec' �
     tankThumb(glA, k0, tc, 7, '', { ...C.DEF, el: 'none', k: cxShape('none'), u: 0 }, now);   // 기본 외형
     tankThumb(glB, k0, tc, 7, sel.id, view, now);   // 커스텀 외형
     if (!bnd) bnd = { a: bounds(glA), b: bounds(glB) };
-    [[glA, '#6fe8ff', .6], [glB, relicAcc(sel), .3]].forEach(([o, col, a]) => { const q = o.getContext('2d'); q.save(); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, W, H); q.restore(); });   // 둘 다 홀로그램 빛으로
+    [[glA, '#6fe8ff', .6], [glB, cur.el && C.EL[cur.el].st ? C.EL[cur.el].col : relicAcc(sel), .3]].forEach(([o, col, a]) => { const q = o.getContext('2d'); q.save(); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, W, H); q.restore(); });   // 둘 다 홀로그램 빛으로
     if (p >= 1) { box.classList.add('solid'); g.clearRect(0, 0, W, H); tankThumb(c, k0, tc, 7, sel.id, view, now); return; }   // ✨ 생성이 끝나면 색 덧입힘 없이 선명한 실물로
     const seed = Math.floor(now / 55), rnd = n => { const v = Math.sin((seed + n * 17.3) * 91.7) * 43758.5; return v - Math.floor(v); };
     const BAND = 70, t = glT.getContext('2d');
@@ -8083,7 +8083,7 @@ function customPick(q, edit) {   // edit: 🧬 'cx_realloc' · 🧪 'cx_spec' �
     ['dm', 'df', 'mv', 'uc'].forEach(k => { view[k] = go(view[k], cur[k]); });
     const to = cxShape(cur.el); view.k = view.k.map((v, i) => go(v, to[i])); view.u = go(view.u, sel ? 1 : 0);
     if (c.width !== 608) { c.width = 608; c.height = 416; }
-    tankThumb(c, k0, tc, 8, sel ? sel.id : '', view, now);
+    tankThumb(c, k0, tc, 7, sel ? sel.id : '', view, now);
   };
   const morph = () => {};   // 변형은 drawCx 가 매 프레임 이어서 그려요
   const loop = () => { if (!box.isConnected) return; drawCx(); requestAnimationFrame(loop); };
@@ -8103,6 +8103,7 @@ function customPick(q, edit) {   // edit: 🧬 'cx_realloc' · 🧪 'cx_spec' �
     launch = performance.now() + 450;   // 화면이 먼저 바뀌고, 중앙에서 변신해요
     const m = document.createElement('div'); m.className = 'cxmorph'; m.style.setProperty('--uc', relicAcc(sel));
     const E = C.EL[cur.el], D = E.st && FAUG.ST_DEF[E.st];
+    if (E.st) { m.style.setProperty('--uc', E.col); box.style.setProperty('--uc', E.col); box.style.setProperty('--ec', E.col); }
     m.innerHTML = `<div class="holo"><i class="cxm-beam"></i><i class="cxm-ring"></i><canvas width="608" height="416"></canvas></div>
       <div class="cxinfo"><h4>${sel.name}</h4>
         <div class="row">${badge(sel)}<div><small>궁극기</small><b>「${ultName(sel)}」</b></div></div>

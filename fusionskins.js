@@ -99,12 +99,13 @@
     r_blast: ['pipe', 'plate', '#2a2226', '#ff7a45'], r_burst: ['flame', 'bloom', '#8a1448', '#ff6aa8'],
     r_star: ['wing', 'halo', '#b98a10', '#fff0a0'], r_barrage: ['pipe', 'fin', '#26345c', '#9db8ff'],
   };
-  function armor(C, id, t) {
-    const a = ARM[id]; if (!a) return; const [rear, top, dk, lt] = a, bob = Math.sin(t / 420) * .8;
+  function armor(C, id, t, ec) {
+    const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    const a = ARM[id]; if (!a) return; const [rear, top] = a, dk = ec ? mix(ec, '#000000', .62) : a[2], lt = ec || a[3], hi = mix(lt, '#ffffff', .7), bob = Math.sin(t / 420) * .8;
     const sh = (pts, c = lt, e = dk) => { C.beginPath(); pts.forEach(([x, y], i) => i ? C.lineTo(x, y) : C.moveTo(x, y)); C.closePath(); C.fillStyle = c; C.fill(); C.lineWidth = 1.2; C.strokeStyle = e; C.lineJoin = 'round'; C.stroke(); };
     const ln = (pts, c, w) => { C.beginPath(); pts.forEach(([x, y], i) => i ? C.lineTo(x, y) : C.moveTo(x, y)); C.lineWidth = w; C.strokeStyle = c; C.lineCap = 'round'; C.lineJoin = 'round'; C.stroke(); };
     const orb = (x, y, r, c) => { C.beginPath(); C.arc(x, y, r, 0, 7); C.fillStyle = c; C.fill(); };
-    const bloom = (x, y, r) => { for (let k = 0; k < 5; k++) orb(x + Math.cos(k * 1.257) * r * .7, y + Math.sin(k * 1.257) * r * .7, r * .6, lt); orb(x, y, r * .35, '#fff2b0'); };
+    const bloom = (x, y, r) => { for (let k = 0; k < 5; k++) orb(x + Math.cos(k * 1.257) * r * .7, y + Math.sin(k * 1.257) * r * .7, r * .6, lt); orb(x, y, r * .35, hi); };
     return {
       back() {
         if (rear === 'wing') [[-52, -42 + bob], [-55, -30 + bob], [-50, -19 + bob]].forEach(([x, y], i) => sh([[-20, -22 + i * 3], [-34, y - 4 + i], [x, y], [-36, y + 5], [-24, -14 + i * 2]], i % 2 ? dk : lt));
@@ -112,8 +113,8 @@
         if (rear === 'flame') [[-30, -44], [-44, -32], [-46, -18]].forEach(([x, y], i) => { const f = Math.sin(t / 130 + i * 2) * 2; sh([[-22, -22], [-28, y + 2], [x + f, y - f], [-34, y + 10], [-28, -10]], i === 1 ? lt : dk, lt); });
         if (rear === 'blade' || rear === 'scythe') [[-48, -36], [-50, -20]].forEach(([x, y]) => rear === 'scythe' ? (ln([[-22, -16], [x + 14, y]], dk, 2.4), sh([[x + 16, y - 2], [x + 2, y - 8], [x - 8, y + 8], [x + 3, y - 1]])) : sh([[-24, -20], [x, y], [-28, -12]]));
         if (rear === 'katana') [[-48, -46], [-52, -28]].forEach(([x, y]) => { const dx = x + 24, dy = y + 17, n = Math.hypot(dx, dy), px = -dy / n * 2.6, py = dx / n * 2.6;   // 🗡️ 등에 멘 쌍검
-          sh([[-24 + px, -17 + py], [x * .9 - 2.4 + px, y * .9 - 1.700 + py], [x, y], [x * .9 - 2.4 - px * .4, y * .9 - 1.700 - py * .4], [-24 - px, -17 - py]], '#f4f7fc', dk);
-          ln([[-24 + px * 2.2, -17 + py * 2.2], [-24 - px * 2.2, -17 - py * 2.2]], '#e8b84a', 3); });
+          sh([[-24 + px, -17 + py], [x * .9 - 2.4 + px, y * .9 - 1.700 + py], [x, y], [x * .9 - 2.4 - px * .4, y * .9 - 1.700 - py * .4], [-24 - px, -17 - py]], hi, dk);
+          ln([[-24 + px * 2.2, -17 + py * 2.2], [-24 - px * 2.2, -17 - py * 2.2]], lt, 3); });
         if (rear === 'bolt') sh([[-22, -20], [-40, -46], [-34, -32], [-46, -34], [-28, -12], [-32, -24]]);
         if (rear === 'fin') [[-42, -38], [-46, -24]].forEach(([x, y]) => sh([[-18, -20], [x, y], [-34, y + 10], [-28, -12]]));
         if (rear === 'branch') { ln([[-24, -16], [-36, -30], [-38, -46]], dk, 4); ln([[-35, -28], [-48, -34]], dk, 2.6); [[-38, -47], [-49, -35], [-33, -38]].forEach(([x, y]) => bloom(x, y + bob, 5.5)); }
@@ -126,13 +127,13 @@
         else { ln([[-20, -13], [-27, -19], [-31, -25]], dk, 6); }
         if (top !== 'halo' && top !== 'bloom' && top !== 'antler') sh([[-15, -32], [-11, -36], [3, -36], [7, -32]], dk, lt);   // 포탑 장식 받침
         if (top === 'halo') { ln([[-9, -33], [-13, -47 + bob]], dk, 2.4); ln([[3, -33], [8, -47 + bob]], dk, 2.4); sh([[-14, -31], [-10, -35], [4, -35], [8, -31]], dk, lt); }
-        if (top === 'bloom' || top === 'antler') ln([[-4, -30], [-7, -35], [-8, -40]], '#4a3018', 3.4);
+        if (top === 'bloom' || top === 'antler') ln([[-4, -30], [-7, -35], [-8, -40]], dk, 3.4);
         sh([[-30, -18], [23, -18], [26, -13], [-28, -13]], dk, lt); [-19, -6, 7, 19].forEach(x => sh([[x - 2.5, -17], [x + 2.5, -17], [x, -14]], lt, dk));   // 옆 장갑판
         if (top === 'horn') sh([[-8, -33], [-18, -40], [-19, -50], [-12, -42], [-1, -36]]);
         if (top === 'antler') { const p = [[-6, -34], [-12, -45], [-9, -54]]; ln(p, dk, 3); ln([[-11, -43], [-19, -48]], dk, 2.2); orb(-9, -54, 2.6, lt); orb(-19, -48, 2.6, lt); }
         if (top === 'crystal') sh([[-11, -34], [-10, -50], [-4, -42], [1, -47], [2, -35]]);
         if (top === 'bolt') sh([[-4, -35], [-14, -48], [-8, -46], [-12, -58], [1, -43], [-5, -44], [4, -35]]);
-        if (top === 'fan') { const P = i => [-4 + Math.cos(Math.PI * (1.08 + i * .14)) * 17, -35 + Math.sin(Math.PI * (1.08 + i * .14)) * 17]; for (let i = 0; i < 6; i++) sh([[-4, -35], P(i), P(i + 1)], i % 2 ? '#ffe3ee' : lt); orb(-4, -35, 2, '#e8b84a'); }   // 🪭 부채 장식
+        if (top === 'fan') { const P = i => [-4 + Math.cos(Math.PI * (1.08 + i * .14)) * 17, -35 + Math.sin(Math.PI * (1.08 + i * .14)) * 17]; for (let i = 0; i < 6; i++) sh([[-4, -35], P(i), P(i + 1)], i % 2 ? hi : lt); orb(-4, -35, 2, lt); }   // 🪭 부채 장식
         if (top === 'fin') sh([[-12, -33], [-20, -48], [4, -36]]);
         if (top === 'plate') sh([[-14, -33], [-11, -41], [6, -41], [10, -33]]);
         if (top === 'bloom') bloom(-8, -40 + bob * .5, 6.5);
@@ -141,10 +142,89 @@
     };
   }
 
+  // 🪽 커스텀 날개: 궁극기마다 구조부터 다른 장식. 원점 = 차체 뒤쪽 뿌리(차체 뒤에 묻혀요), -x 가 뒤 · -y 가 위 · x ≥ -27
+  function cxWing(C, o, id) {
+    const c = o.cx, h = (cxN(c.df) - 5) / 5, t = (o.now || 0) / 600, w = Math.sin(t);
+    const P = (d, fill, edge, lw = .9) => { const p = new Path2D(d); if (fill) { C.fillStyle = fill; C.fill(p); } if (edge) { C.strokeStyle = edge; C.lineWidth = lw; C.stroke(p); } };
+    const G = (x, y, a, b) => { const g = C.createLinearGradient(0, 0, x, y); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+    const O = (x, y, r, col) => { C.beginPath(); C.arc(x, y, r, 0, 7); C.fillStyle = col; C.fill(); };
+    const at = (x, y, rot, fn) => { C.save(); C.translate(x, y); C.rotate(rot); fn(); C.restore(); };
+    // 모두 날개 윤곽(위 뼈대 + 아래로 뻗는 깃 · 막)이고, 그 구조가 궁극기마다 달라요
+    const S = u => [2 * (1 - u) * u * -4 + u * u * -19, 2 * (1 - u) * u * -23 + u * u * -30];   // 윗 뼈대: 뿌리 → 끝
+    const spar = (col, lw) => P('M0 0Q-4 -23 -19 -30', 0, col, lw);
+    // 깃 모양: +x 로 뻗는 길이 L · 폭 W
+    const F = {
+      soft: (L, W) => `M0 ${-W / 2}Q${L * .7} ${-W} ${L} 0Q${L * .7} ${W} 0 ${W / 2}Z`,
+      leaf: (L, W) => `M0 0Q${L * .4} ${-W * 1.3} ${L} 0Q${L * .4} ${W * 1.3} 0 0Z`,
+      gem: (L, W) => `M0 ${-W / 3}L${L * .65} ${-W}L${L} 0L${L * .65} ${W * .7}L0 ${W / 3}Z`,
+      flame: (L, W) => `M0 ${-W / 2}C${L * .35} ${-W * 1.5} ${L * .55} ${W * .5} ${L * 1.15} ${-W * .8}C${L * .9} ${W} ${L * .4} ${W * 1.3} 0 ${W / 2}Z`,
+      bolt: (L, W) => `M0 ${-W / 2}L${L * .5} ${-W}L${L * .45} ${-W * .1}L${L * 1.1} ${-W * .3}L${L * .55} ${W}L${L * .6} ${W * .2}L0 ${W / 2}Z`,
+      scythe: (L, W) => `M0 ${-W / 2}Q${L * .8} ${-W * 1.4} ${L * 1.1} ${W * 1.2}Q${L * .6} 0 0 ${W / 2}Z`,
+      petal: (L, W) => `M0 0C${L * .3} ${-W * 1.4} ${L * 1.05} ${-W * 1.2} ${L * .86} 0C${L * 1.05} ${W * 1.2} ${L * .3} ${W * 1.4} 0 0Z`,
+      torn: (L, W) => `M0 ${-W / 2}Q${L * .6} ${-W} ${L} ${-W * .4}L${L * .72} 0L${L * 1.05} ${W * .4}L${L * .6} ${W * .4}L${L * .75} ${W}Q${L * .3} ${W} 0 ${W / 2}Z`,
+    };
+    // 깃 날개: 뼈대를 따라 n장 (뿌리 쪽은 아래로, 끝 쪽은 뒤 위로)
+    const feathers = (shape, n, a, b, edge, deco, len = 1, wid = 3.4) => {
+      for (let i = n - 1; i >= 0; i--) {
+        const u = (i + .6) / n, [x, y] = S(u), ang = 2.25 + u * 1.45 + w * .035 * u, L = (9 + u * 7) * len;
+        at(x, y, ang, () => { const g = C.createLinearGradient(0, 0, L, 0); g.addColorStop(0, a); g.addColorStop(1, b); P(F[shape](L, wid), g, edge, .7); deco && deco(L, i); });
+      }
+    };
+    // 막 날개: 손목에서 뻗은 살 사이를 막이 이어요 (sag: 막이 파이는 정도)
+    const membrane = (a, b, bone, sag, tips = [[-19, -30], [-27, -19], [-25, -7], [-17, 0]]) => {
+      const q = tips.map(([x, y], i) => [x, y + w * (1 - i * .2)]), k = [-6, -17];
+      let d = `M0 0Q-4 -23 ${q[0][0]} ${q[0][1]}`;
+      for (let i = 1; i <= q.length; i++) { const p0 = q[i - 1], p1 = q[i] || [0, 3], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2; d += `Q${mx + (k[0] - mx) * sag} ${my + (k[1] - my) * sag} ${p1[0]} ${p1[1]}`; }
+      P(d + 'Z', G(-24, -20, a, b), bone, .8);
+      spar(bone, 2); q.slice(1).forEach(([x, y]) => P(`M${k[0]} ${k[1]}L${x} ${y}`, 0, bone, 1.1)); return q;
+    };
+    // 판 날개: 뼈대에 겹겹이 단 장갑 조각
+    const plates = (a, b, edge, lamp) => {
+      for (let i = 4; i >= 0; i--) { const [x, y] = S((i + .5) / 5), L = 8 + i * 1.8;
+        at(x, y, 2.2 + i * .28 + w * .02, () => { P(`M-1 -2.6L${L} -2.6L${L + 3} 0L${L - 2} 2.8L-1 2.8Z`, G(L, 0, a, b), edge, .9); P(`M2 -.6L${L - 2} -.6`, 0, lamp, 1); O(0, 0, 1, '#f5f8ff'); }); }
+      spar(edge, 4); spar(a, 2.2); O(-6, -16.5, 2.8, edge); O(-6, -16.5, 1.4, lamp);
+    };
+    const E = FAUG.CX.EL[c.el], base = E && E.st ? cxMix(o.col, cxMix(E.col, '#27304f', .26), c.a ?? 1) : o.col;   // cxBody 와 같은 차체 색
+    const T = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), L = (.3 * r + .59 * g + .11 * b) / 255;
+      return (L < .55 ? cxMix('#0b1020', base, Math.min(1, .25 + L * 1.5)) : cxMix(base, '#ffffff', (L - .55) * 1.6)) + hex.slice(7); };
+    const D = {
+      r_grove() { feathers('leaf', 6, T('#2f7a2c'), T('#b6ee6a'), T('#1f5220'), L => P(`M1 0L${L - 2} 0`, 0, T('#e2ffb0'), .5)); spar(T('#5a3b1c'), 2.6); [S(.45), S(.95)].forEach(([x, y]) => { for (let k = 0; k < 5; k++) O(x + Math.cos(k * 1.26) * 2.2, y + Math.sin(k * 1.26) * 2.2, 1.7, T('#ffc4dc')); O(x, y, 1.1, T('#ffe27a')); }); },
+      r_sand() { [[1, T('#a8742f')], [.76, T('#d29a4e')], [.52, T('#f4cd86')]].forEach(([k, col]) => at(0, 0, 0, () => { C.scale(k, k); P('M0 0Q-4 -23 -19 -31Q-22 -24 -28 -22Q-21 -18 -27 -13Q-19 -11 -23 -5Q-14 -4 -16 1Q-8 0 0 3Z', col, T('#7a5020'), 1); })); for (let i = 0; i < 6; i++) O(-25 + i * 2.5, -3 - (i * 5 + t * 5) % 16, .7, T('#ffe3a6')); },
+      r_glacier() { feathers('gem', 6, T('#5fb4e8'), T('#ffffff'), T('#e8fbff'), L => P(`M1 0L${L - 1} 0M${L * .65} -3L${L * .65} 2`, 0, T('#ffffffaa'), .5), 1.1, 3.2); spar(T('#cfefff'), 2.4); },
+      r_flame() { feathers('flame', 6, T('#d8300c'), T('#ffb12e'), T('#a01c04'), 0, 1.05); C.save(); C.scale(.7, .7); feathers('flame', 5, T('#ff8a1a'), T('#fff27a'), null, 0, 1, 2.8); C.restore(); spar(T('#ffe36a'), 1.8); },
+      r_storm() { C.save(); C.shadowColor = T('#ffe345'); C.shadowBlur = 5 + 3 * Math.abs(Math.sin(t * 9)); feathers('bolt', 5, T('#d99a00'), T('#fff9b0'), T('#8a6200'), 0, 1.1, 3.6); spar(T('#fff27a'), 1.8); C.restore(); },
+      r_steel() { plates(T('#59627a'), T('#e6ebf5'), T('#2b3040'), T('#ff5a4d')); },
+      r_abyss() { C.save(); C.shadowColor = T('#a455ff'); C.shadowBlur = 8; membrane(T('#3a1470'), T('#12041f'), T('#b57bff'), .22); C.restore(); [[-18, -22], [-20, -11], [-10, -13], [-13, -25]].forEach(([x, y], i) => O(x, y, .7 + .5 * Math.abs(Math.sin(t * 2 + i)), T('#f0dcff'))); P('M-17 -16C-12 -21 -8 -13 -13 -11C-16 -10 -17 -14 -14 -15', 0, T('#c79bff'), .9); },
+      r_serpent() { const q = membrane(T('#c8ff7a'), T('#138a60'), T('#0c5a40'), .12); q.forEach(([x, y]) => P(`M${x + 1} ${y - 1.5}L${x - 2.5} ${y - 1}L${x + .5} ${y + 2}Z`, T('#f0ffe0'), T('#0c5a40'), .5)); for (let i = 0; i < 9; i++) { const [x, y] = S(.1 + i * .1); P(`M${x - 2} ${y + 1}Q${x} ${y + 4} ${x + 2} ${y + 1}`, 0, T('#7dffc4'), .9); } },
+      r_witch() { membrane(T('#c92a4e'), T('#3a0620'), T('#ff8fa8'), .34); P('M-19 -30L-20 -36L-16 -31Z', T('#ffd0da')); },
+      r_neon() { C.save(); C.shadowBlur = 7; for (let i = 0; i < 6; i++) { const [x, y] = S((i + .6) / 6), col = [T('#ff3fd4'), T('#d455ff'), T('#a46bff'), T('#6b9bff'), T('#3ff0ff'), T('#c8ffff')][i], L = 9 + i * 1.6 + Math.sin(t * 2 + i); C.shadowColor = col; at(x, y, 2.25 + i * .24, () => P(`M2 -1.8L${L} -1.8L${L - 2} 1.8L0 1.8Z`, col + '66', col, 1)); } C.shadowColor = T('#ff3fd4'); spar('#fff', 1.4); C.restore(); },
+      r_kraken() { membrane(T('#7cd0ff'), T('#1d4fa8'), T('#123a78'), -.02, [[-19, -30], [-27, -22], [-23, -15], [-27, -7], [-18, -3], [-18, 2]]); [8, 14, 20].forEach((r, i) => P(`M${-r} ${-2}Q${-r - 2} ${-8 - r * .4} ${-r * .6} ${-10 - r * .7}`, 0, T('#d0efffaa'), .8)); [[-22, -26], [-27, -15]].forEach(([x, y], i) => O(x, y + Math.sin(t * 3 + i) * 2, 1.2, T('#d0efff'))); },
+      r_sakura() { feathers('petal', 6, T('#f27fb0'), T('#fff0f6'), T('#b8477a'), L => { P(`M1 0L${L * .6} 0`, 0, T('#d9548c'), .5); }, 1, 3.8); spar(T('#6b3a4a'), 2.2); [S(.35), S(.7)].forEach(([x, y]) => O(x, y, 1.5, T('#ffd34d'))); },
+      r_grave() { C.save(); C.globalAlpha *= .8; C.shadowColor = T('#8dffe0'); C.shadowBlur = 6; feathers('torn', 5, T('#1f5a50'), T('#b4ffe6'), T('#8dffe0'), 0, 1.15, 4); spar(T('#d8fff2'), 1.6); C.restore(); const [x, y] = S(1); O(x + Math.sin(t * 2) * 2, y - 3, 1.8, T('#b4ffe6')); },
+      r_ruins() { spar(T('#3a2812'), 4); spar(T('#c98d4a'), 2); for (let i = 0; i < 5; i++) { const [x, y] = S(.2 + i * .2), ex = x - 4 - i * 1.6, ey = y + 13 - i * .8; P(`M${x} ${y}L${x - 2 - i} ${y + 7}L${ex} ${ey}`, 0, T('#3a2812'), 3.2); P(`M${x} ${y}L${x - 2 - i} ${y + 7}L${ex} ${ey}`, 0, T('#e0a860'), 1.4); O(x - 2 - i, y + 7, 1.6, T('#8a6238')); } at(-6, -16.5, t, () => { for (let k = 0; k < 8; k++) at(0, 0, k * .785, () => P('M3 -1L5.5 -1L5.5 1L3 1Z', T('#8a6238'))); O(0, 0, 4, T('#8a6238')); O(0, 0, 1.6, T('#ffb45a')); }); },
+      r_sky() { feathers('soft', 7, T('#dce8ff'), T('#ffffff'), T('#7f97c4'), L => P(`M2 0L${L - 3} 0`, 0, T('#a9bde0'), .4), 1.1); C.save(); C.scale(.66, .66); feathers('soft', 6, T('#eef4ff'), T('#ffffff'), T('#8ea6d0'), 0, 1, 3.6); C.restore(); spar(T('#ffffff'), 2.6); },
+      r_reaper() { feathers('scythe', 5, T('#4a1050'), T('#ffc4f4'), T('#e879d6'), 0, 1.15, 3.4); spar(T('#32083c'), 3.2); spar(T('#e879d6'), .9); O(-6, -16.5, 2.4, T('#e879d6')); },
+      r_blast() { plates(T('#2a2226'), T('#9a8a8e'), T('#14101a'), T('#ff7a45')); at(-9, -10, .3, () => { const L = 8 + Math.sin(t * 8) * 2; P('M0 -4L-10 -4L-12 -5L-12 5L-10 4L0 4Z', T('#5a5560'), T('#14101a')); P(`M-12 -3L${-12 - L} 0L-12 3Z`, T('#ffb12e')); P(`M-12 -1.5L${-12 - L * .5} 0L-12 1.5Z`, T('#fff6c0')); }); },
+      r_burst() { for (let i = 6; i >= 0; i--) { const [x, y] = S((i + .5) / 7), col = [T('#ff3d8b'), T('#ffb04a'), T('#fff27a')][i % 3]; at(x, y, 2.2 + i * .23, () => { const L = 9 + i * 1.3 + Math.sin(t * 3 + i); P(`M0 0L${L} 0`, 0, col, 1.5); P(`M${L * .45} 0L${L * .75} -3M${L * .45} 0L${L * .75} 3`, 0, col, .9); O(L, 0, 2.2, col); O(L, 0, .9, '#fff'); }); } spar(T('#c42a6a'), 2.4); },
+      r_star() { C.save(); C.shadowColor = T('#ffe97a'); C.shadowBlur = 6; feathers('gem', 5, T('#e0b02055'), T('#fff6bc'), T('#ffe97a'), (L, i) => at(L, 0, t + i, () => P('M0 -3.5L1 -1L3.5 0L1 1L0 3.5L-1 1L-3.5 0L-1 -1Z', '#fff')), 1, 1.8); spar(T('#fff6bc'), 2); C.restore(); },
+      r_barrage() { P('M2 0L-18 -31L-24 -30L-22 -20L-27 -9L-4 3Z', G(-24, -24, T('#26345c'), T('#9db8ff')), T('#141c36'), 1.1); P('M-1 -2L-21 -22M-18 -31L-22 -20', 0, T('#c8d8ff'), .7); [[-20, -10], [-14, -3]].forEach(([x, y]) => P(`M${x + 8} ${y}L${x - 5} ${y}L${x - 7} ${y - 2}L${x - 7} ${y + 5}L${x - 5} ${y + 3}L${x + 8} ${y + 3}Q${x + 12} ${y + 1.5} ${x + 8} ${y}Z`, T('#eef2fc'), T('#3a4260'), .7)); O(-13, -17, 2.6, T('#ff4d4d')); O(-13, -17, 1.2, '#fff'); },
+    };
+    C.save(); C.rotate(o.tilt || 0); C.scale(o.dir < 0 ? -1 : 1, 1); C.translate(-13 - 3 * h, -13.5 - 3.5 * h); C.scale(.85, .85); C.globalAlpha *= c.u ?? 1; C.lineJoin = C.lineCap = 'round';
+    if (['r_grove', 'r_steel', 'r_neon', 'r_ruins', 'r_burst', 'r_star', 'r_reaper', 'r_blast', 'r_glacier'].includes(id))   // 뼈대처럼 앙상한 날개는 안쪽을 깃으로 채워요
+      feathers(id === 'r_ruins' || id === 'r_reaper' ? 'torn' : id === 'r_steel' || id === 'r_blast' || id === 'r_glacier' ? 'gem' : 'soft', 7, T('#5a5a5a'), T('#b4b4b4'), T('#303030'), 0, 1.08, 4.6);
+    (D[id] || D.r_star)(); C.restore();
+  }
+
   // C: 탱크 원점(바닥 가운데) 좌표계 · draw(g): 원래 탱크를 g 에 그려요
   function paint(C, id, o, draw) {
     const s = S[id]; if (!s) return draw(C);
-    const [glow, tint, ta, pat, back, front] = s, m = C.getTransform(), k = Math.min(8, Math.hypot(m.a, m.b) || 1), t = o.now || 0;
+    let [glow, tint, ta, pat, back, front] = s; const E = o.cx && typeof FAUG !== 'undefined' ? FAUG.CX.EL[o.cx.el] : null, ec = E && E.st ? E.col : null;   // 🎨 속성을 고르면 전체를 속성 색 하나로 통일
+    if (ec) { glow = tint = ec; ta = .42; back = front = null; }
+    if (o.cx) {   // 🎛️ 커스텀: 덧붙는 장갑 조각 · 전체 덧칠 없이 탱크 그대로 (궁극기는 뒤쪽 반응로, 속성은 포탑 휘장으로 보여요)
+      cxWing(C, o, id); draw(C);
+      return;
+    }
+    const m = C.getTransform(), k = Math.min(8, Math.hypot(m.a, m.b) || 1), t = o.now || 0;
     off = off || document.createElement('canvas');
     const w = Math.ceil(W * k), h = Math.ceil(H * k);
     if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
@@ -157,7 +237,7 @@
     const sx = ((t / 2800) % 1) * 140 - 70, sh = g.createLinearGradient(sx - 18, -6, sx + 18, 6);
     sh.addColorStop(0, glow + '00'); sh.addColorStop(.5, glow + '66'); sh.addColorStop(1, glow + '00'); g.fillStyle = sh; g.fillRect(-OX, -OY, W, H);
     g.restore();
-    const ar = armor(C, id, t), face = fn => { C.save(); C.rotate(o.tilt || 0); C.scale(o.dir < 0 ? -.72 : .72, .72); fn(); C.restore(); };
+    const ar = armor(C, id, t, ec), face = fn => { C.save(); C.rotate(o.tilt || 0); C.scale(o.dir < 0 ? -.72 : .72, .72); fn(); C.restore(); };
     C.save(); C.rotate(o.tilt || 0); if (back) parts(C, back, t, o.dir); C.restore();
     if (ar) face(ar.back);
     C.drawImage(off, -OX, -OY, W, H);

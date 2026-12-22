@@ -513,6 +513,7 @@ function glFuseMul(kind) {
   const base = (SHELL[kind] || SHELL.basic).dmg || 0;
   return base > 0 ? Math.min(GL_DMG_CAP, Math.max(GL_DMG_MUL, GL_DMG_MIN / base)) : 1;
 }
+const ULT_NERF = .6, ULT_CAP = .4;   // ⚖️ 궁극기 너프: 피해 ×0.6 · 궁극기 한 번으로 깎이는 양은 최대 체력의 40% 까지 (보스가 주거나 받는 피해는 그대로)
 function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 쪽 증강을 반영한 최종 피해
   if (g.mode === 'bomb') {   // 폭탄 돌리기: 피해는 없어요 · 폭탄을 든 사람이 맞히면 그 탱크가 다음 폭탄 주인 후보예요
     if (amt > 0 && g.bomb && from === g.bomb.holder && to !== from && g.players[to] && g.players[to].hp > 0) g.bombHits.add(to);
@@ -539,6 +540,11 @@ function scaleDmg(g, from, to, amt, kind, mul = 1) {   // 주는 쪽 · 받는 �
   const gf = g.mode === 'glitch' && g._glFz && foe && amt > 0 ? glFuseMul(kind) : 1;   // ⚠ 시스템:오류 융합탄 피해 보정
   const sm = foe && isBr(g) ? Math.max(.4, 1 - stSum(P0, 'weak')) * (1 + stSum(P1, 'vuln')) : 1;   // 🔻 약화 · 💥 취약
   let d = Math.round(amt * gf * mul * pf * pd * cd * bs * at * tr * sm * (a ? a.dmg * (a.kindDmg[k] || 1) : 1) * b.taken * ct);
+  if (g._noCharge && from !== to && P0 && !P0.boss && !P1.boss && d > 0) {   // ⚖️ 궁극기 피해 (여러 발 · 블랙홀 · 불길 합산)
+    const acc = (g.ultAcc && g.ultAcc[to]) || 0, left = Math.max(0, Math.round(P1.maxHp * ULT_CAP) - acc);
+    d = Math.min(left, Math.max(1, Math.round(d * ULT_NERF)));
+    if (!g._sim) (g.ultAcc || (g.ultAcc = {}))[to] = acc + d;
+  }
   if (P1 && P1.boss && P0 && !P0.boss && d > 0) {   // 🛡️ 보스 보호막: 한 발(한 번 쏠 때 맞힌 모든 피해 합계)이 최대 체력의 BOSS_CAP 을 넘으면 넘친 만큼은 BOSS_OVER 만 들어가요 → 한 방에 녹지 않아요
     const cap = P1.maxHp * BOSS_CAP, f = x => (x <= cap ? x : x <= cap * 3 ? cap + (x - cap) * BOSS_OVER : cap * (1 + 2 * BOSS_OVER) + (x - cap * 3) * BOSS_OVER2), acc = g._sim ? 0 : ((g.bossAcc || (g.bossAcc = {}))[to] || 0);
     const nd = Math.round(f(acc + d) - f(acc)); if (!g._sim) g.bossAcc[to] = acc + d; d = Math.max(1, nd);
@@ -3084,7 +3090,7 @@ function ultRain(r, g) {
   if (!tr || p.hp <= 0 || g.winner !== -1) return false;
   toRoom(r, snapshot(r));   // 첫 발의 결과를 먼저 보여줘요
   const kind = tr === 'laser' ? 'sniper' : tr, shells = [], wells = []; let grav = null, zone = null;
-  g.bossAcc = {}; g._noCharge = true; g._cr = [];
+  g.bossAcc = {}; if (doom || inst) g.ultAcc = {}; g._noCharge = true; g._cr = [];
   try {
     const uid = brTrait(p), P = ULT_PAT[uid] || ULT_PAT.r_star, dir = angle <= 90 ? 1 : -1, pick = (v, n) => Array.isArray(v) ? v[n] || v[v.length - 1] : v;
     const extra = ex != null ? ex : Math.min(4, (p.mods && p.mods.ultN) | 0);   // ⚡ 포화 사격
@@ -3149,7 +3155,7 @@ function doFire(r, i, angle, power, useSup, auto, useUlt) {
   if (isBr(g)) brawlTrait(g, i);   // 🥊 난전: 안 고르고 쏘면 무작위 특성
   const ult = (!!useUlt || (isBr(g) && isBot(r, i))) && (!!g.adv || isBr(g)) && (g.players[i].ult || 0) >= 100 && !!ultKind(g.players[i]) && !(isBr(g) && stSum(g.players[i], 'seal'));   // 🕳️ 공허 봉인: 궁극기를 못 써요
   if (ult) {   // ⚡ 궁극기 발동: 게이지 비우기 (잔열 증강이면 일부 유지) · 재생의 비 증강이면 체력 회복
-    const up = g.players[i], um = up.mods || {}; up.ult = Math.round(100 * (um.ultKeep || 0)); g._noCharge = true;
+    const up = g.players[i], um = up.mods || {}; up.ult = Math.round(100 * (um.ultKeep || 0)); g._noCharge = true; g.ultAcc = {};
     if (um.ultHeal && up.hp > 0) { up.hp = Math.min(up.maxHp, up.hp + um.ultHeal); up.lastHp = Math.max(up.lastHp || 0, up.hp); }
     if (isBr(g) && ultCast(r, g, i, ang, pw)) { g.afx = null; return true; }   // 🥊 난전: 바로 터뜨리지 않고 범위만 표시해요 → 내 다음 차례가 시작될 때 떨어져요 (그 전에 다른 사람들이 피할 수 있어요)
   }
