@@ -703,7 +703,7 @@ function snapshot(r) {
     team: !!g.team, teams: g.players.map(p => p.team),
     ranked: !!(r.ranked || (r.parent && r.parent.ranked)), rps: r.slots.map(slotRp),   // 랭크전: 이름표에 티어 엠블럼
     fires: fireList(g), ice: iceList(g), water: waterList(g), pools: poolList(g), cos: cosState(g), tor: tornadoList(g), wx: wxState(g), pz: poisonList(g), vine: g.vine || [], pois: g.poisFx || null, ports: g.portals && g.portals.length ? g.portals : null, dark: darkList(g), frozen: !!g.frozen,
-    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, gs: Math.ceil(p.gsh || 0), ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, shell: customShell(g, p),  x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, cx: p.cx || null, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, st: stList(p), ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
+    players: g.players.map(p => ({ ult: Math.floor(p.ult || 0), boss: p.boss ? p.boss.name : null, ph2: p.boss && p.boss.ph2 ? 1 : 0, sh: p.shield || 0, gs: Math.ceil(p.gsh || 0), ap: p.ap || 0, rs: p.res || [], team: p.team, tank: p.tank, elem: p.elem | 0, shell: customShell(g, p),  x: p.x, y: g.terrain[p.x] - liftOf(g, p), lift: liftOf(g, p), hp: p.hp, maxHp: p.maxHp, rv: p.revived ? 1 : 0, th: p.thorn && p.hp > 0 ? p.thorn.left : 0, tk: (p.thorn && p.thorn.k) || null, hz: p.hzCur || p.hz || null, rvn: p.revN | 0, dbl: p.dbl ? 1 : 0, sup: p.sup || null, aug: p.aug, cx: p.cx || null, cxb: p.cxb || null, cxs: p.cxs || null, cxp: p.cxPend && p.cxPend.length ? p.cxPend : null, gx: g.mode === 'glitch' && p.glx && p.glx.length ? p.glx : null, on: p.on, name: p.name, icon: p.icon, charge: p.charge || 0, frz: p.frz || 0, st: stList(p), ticket: p.ticket || 0, tur: p.turret || null, icr: Math.round(ICPT_R * p.mods.icptR) })),
   };
 }
 
@@ -1075,6 +1075,17 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
     vx = (A1[0] - A0[0]) / seg * sp; vy = (A1[1] - A0[1]) / seg * sp;
     x = nx - vx * dt; y = ny - vy * dt;   // 아래의 공통 이동(x += vx·dt)을 거치면 정확히 길 위 점이 돼요
   };
+  const wallAhead = () => {   // 🔒 벽에 붙기 전에 미리 알아채요: LOCK_AHEAD 초 앞까지 살펴서 지형에 닿을 것 같으면 true (먼저 적에게 맞으면 false)
+    let ax = x, ay = y;
+    for (let s = .025; s <= LOCK_AHEAD + 1e-9; s += .025) {
+      const bx = x + vx * s, by = y + vy * s + .5 * G * gmul(g) * .3 * s * s;
+      if (hitAny(ax, ay, bx, by, t_) || Math.hypot(bx - target.x, by - tankY(g, target)) < HIT_R * 2) return false;
+      if (bx >= 0 && bx < W && by >= g.terrain[Math.floor(bx)] - 8 * K) return true;
+      ax = bx; ay = by;
+    }
+    return false;
+  };
+  let t_ = 0;
   // ⚡ 최적화: 맞을 수 있는 탱크와 그 높이·판정 반경을 비행 전에 한 번만 계산해요 (비행 중엔 땅·탱크가 안 바뀌어요)
   const sim = !!g._sim, segHit = kind === 'sniper' || !!fm.light, HT = free ? [] : g.players.map((q, i) => ({ q, i })).filter(({ q, i }) => q.hp > 0 && !isAlly(g, shooter, i))
     .map(({ q, i }) => { const r = segHit ? SNIPER_HIT * p.mods.hitr * q.mods.size : (kind === 'pierce' ? PIERCE_HIT : HIT_R) * q.mods.size; return { i, x: q.x, y: tankY(g, q), r, r2: r * r }; });
@@ -1085,6 +1096,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
     return false;
   };
   for (let t = 0; t < 3600; t += cs) {
+    t_ = t;
     const ug = kind === 'pierce' && x >= 0 && x < W && y >= g.terrain[Math.floor(x)] && y <= H;   // 관통탄이 지금 땅속이에요 → 중력·바람을 안 받고 들어온 방향 그대로 일직선으로 파고 들어가요
     if (lock) lockStep(); else if (target && t > 30) {
       const want = Math.atan2(tankY(g, target) - y, target.x - x), cur = Math.atan2(vy, vx), sp = Math.hypot(vx, vy);
@@ -1095,7 +1107,7 @@ function flight(g, shooter, angle, power, kind, free = false, pick = 0, home = 0
       vx = sp * Math.cos(na) + g.wind * 1.5 * K * dt * p.mods.windx; vy = sp * Math.sin(na) + G * gmul(g) * .3 * dt;
     } else if (!ug) { vx += g.wind * 3 * K * dt * (kind === 'carpet' ? CARPET_WIND : kind === 'ewind' ? 0 /* 돌풍탄은 바람을 안 받아요 */ : 1) * p.mods.windx;   /* windx: 저주 '바람 타는 포탄' */ vy += G * gmul(g) * dt * (kind === 'sniper' ? SNIPER_G * p.mods.grav : fmLight(g)); }   // 스나이퍼탄은 가벼워서 중력을 덜 받아요
     if (lockable && !lock) {   // 🔒 다음 걸음에 땅에 박히거나 맵 밖으로 나가려 하면(적에게 맞는 경우는 빼고) 그 자리에서 지형을 따라가는 길로 갈아타요
-      const nx = x + vx * dt, ny = y + vy * dt, fx = Math.floor(nx), blocked = nx < 0 || nx >= W || ny > H || ny >= g.terrain[fx] - 3 * K || t > 2400;
+      const nx = x + vx * dt, ny = y + vy * dt, fx = Math.floor(nx), blocked = nx < 0 || nx >= W || ny > H || ny >= g.terrain[fx] - 3 * K || t > 2400 || (t > 30 && wallAhead());
       if (blocked && !hitAny(x, y, nx, ny, t)) { lock = true; lk = lockPath(g, x, y, target.x, tankY(g, target)); lk.sp = Math.max(LOCK_MIN_SP * K, Math.min(LOCK_MAX_SP * K, Math.hypot(vx, vy))); lockStep(); }
     }
     const px = x, py = y;
@@ -1686,6 +1698,11 @@ function startMid(r, g) {
   startAugment(r, g, ps, 'hit');
   return true;
 }
+function cxRefresh(g, p) {   // 🎛️ 재배치 · 전문화로 능력치 단계가 바뀐 뒤: 능력치 · 체력을 다시 계산해요 (체력은 바뀐 만큼 현재 체력도 같이 움직여요 · 최소 1)
+  const old = p.maxHp; p.cx = FAUG.CX.eff(p.cxb, p.cxs);
+  p.mods = FAUG.calc(p.aug, glAmp(g), p.glx); if (isBr(g)) FAUG.pure(p.mods); FAUG.CX.apply(p.mods, p.cx); if (p.advDmg) p.mods.dmg *= p.advDmg; if (p.boss) bossMods(p);
+  p.maxHp = hpBaseOf(g, p) + p.mods.hp + (p.advHp || 0); p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (p.maxHp - old))); p.lastHp = p.hp;
+}
 function applyAug(p, id, g, bug) {   // 증강 하나를 붙이고 능력치·체력을 다시 계산해요 (고른 증강 · 카오스 강제 증강 공용) · bug: 👾 시스템:오류의 버그 효과
   p.aug.push(id); if (bug) (p.glx = p.glx || []).push(bug);
   const before = p.mods.hp; p.mods = FAUG.calc(p.aug, glAmp(g), p.glx); if (isBr(g)) FAUG.pure(p.mods); if (g.mode === 'custom' && p.cx) FAUG.CX.apply(p.mods, p.cx); if (p.advDmg) p.mods.dmg *= p.advDmg; if (p.boss) bossMods(p);
@@ -2012,6 +2029,7 @@ function finishAugment(r, g) {
     const id = g.picks[i] || g.offers[i][Math.floor(Math.random() * g.offers[i].length)];
     if (!id) return;
     g.picks[i] = id; applyAug(p, id, g, g.glx && g.glx[i] ? g.glx[i][g.offers[i].indexOf(id)] : null);
+    { const a = FAUG.byId[id]; if (g.mode === 'custom' && p.cxb && a && a.mods && a.mods.cxEdit) (p.cxPend = p.cxPend || []).push(id); }   // 🎛️ 재배치 · 전문화: 증강 선택이 끝나면 TANK LAB 화면이 떠요 (스냅샷의 cxp 를 보고 열어요)
     if (mid) p.augTaken++;
   });
   g.phase = 'play'; endBusy(g);
@@ -2362,31 +2380,47 @@ function fmSteer(g, x, y, vx, vy, dt, t) {   // ⚠ 융합 유도: 범퍼·분�
   const ht = HOMING_TURN * FZ_HOME * .8, na = cur + Math.max(-ht * dt, Math.min(ht * dt, d));
   return [sp * Math.cos(na), sp * Math.sin(na)];
 }
-const LOCK_MIN_SP = 230, LOCK_MAX_SP = 520, LOCK_CLEAR = 46, LOCK_WIN = 34;   // 🔒 절대 추적: 속도 범위(쏜 힘 기준 · K 배) · 지형 위 여유 높이 · 앞뒤로 살피는 폭
-// 🔒 절대 추적 경로: 한 번에 크게 솟는 무지개 대신, 지형 윤곽을 따라 여유 높이만큼 위를 부드럽게 넘실대며 날아가다가 적 앞에서 내리꽂혀요 (땅은 뚫지 않아요)
+const LOCK_MIN_SP = 300, LOCK_MAX_SP = 480, LOCK_CLEAR = 46, LOCK_WIN = 34, LOCK_AHEAD = .2;   // 🔒 절대 추적: 속도 범위(쏜 힘 기준 · K 배) · 지형 위 여유 높이 · 앞뒤로 살피는 폭
+// 🔒 절대 추적 경로: 먼저 위로 솟아올라 벽에서 떨어진 뒤, 지형 윤곽 위를 여유 있게 날아가다가 적 앞에서 내리꽂혀요 (땅 · 벽을 스치지 않게)
 function lockPath(g, x0, y0, x3, y3) {
   const dir = Math.sign(x3 - x0) || 1, D = Math.abs(x3 - x0), ST = 6;
-  const ceil = (xx, C) => { let m = Infinity; for (let q = Math.max(0, (xx - LOCK_WIN * K) | 0); q <= Math.min(W - 1, (xx + LOCK_WIN * K) | 0); q += 2) m = Math.min(m, g.terrain[q]); return m - C; };
-  const ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  let pts = null;
-  for (let it = 0; it < 8; it++) {
-    const C = (LOCK_CLEAR + it * 24) * K, n = Math.max(8, Math.ceil(D / ST)), xs = [], ys = [];
-    for (let k = 0; k <= n; k++) { const xx = x0 + dir * D * k / n; xs.push(xx); ys.push(ceil(xx, C)); }
-    for (let pass = 0; pass < 3; pass++) {   // 윤곽을 부드럽게 (평균을 내되 땅 쪽으로는 내려가지 않게)
-      const sm = ys.map((_, k) => { let a = 0, c = 0; for (let j = -6; j <= 6; j++) { const q = ys[Math.max(0, Math.min(n, k + j))]; a += q; c++; } return a / c; });
-      for (let k = 0; k <= n; k++) ys[k] = Math.min(sm[k], ceil(xs[k], C));
+  const low = (xx, half) => { let m = Infinity; for (let q = Math.max(0, (xx - half) | 0); q <= Math.min(W - 1, (xx + half) | 0); q += 2) m = Math.min(m, g.terrain[q]); return m; };   // 주변에서 가장 높은 땅
+  const clear = pts => {   // 길 전체를 촘촘히 검사 (포구·적 바로 옆은 제외)
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1], [bx, by] = pts[k], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 4));
+      for (let j = 0; j <= m; j++) {
+        const px = ax + (bx - ax) * j / m, py = ay + (by - ay) * j / m;
+        if (Math.abs(px - x0) < 4 * K && py <= y0 + 1) continue;   // 포구에서 곧게 솟는 구간
+        if (Math.abs(px - x0) < 24 * K && Math.hypot(px - x0, py - y0) < 24 * K) continue;
+        if (Math.abs(px - x3) < 16 * K) continue;
+        if (py > low(px, 8 * K) - 8 * K) return false;
+      }
     }
-    const rise = Math.min(D * .35, 90 * K), dive = Math.min(D * .4, 110 * K);   // 처음엔 포구에서 길로 올라타고, 끝엔 적 머리 위에서 내리꽂혀요
-    pts = xs.map((xx, k) => { const d0 = Math.abs(xx - x0), d1 = Math.abs(x3 - xx); let yy = ys[k];
-      if (d0 < rise) yy = y0 + (yy - y0) * ss(d0 / rise);
-      return [xx, yy]; });
-    pts = pts.filter(q => Math.abs(x3 - q[0]) > 22 * K);   // 마지막은 적 바로 위에서 수직으로 내리꽂혀요 (구덩이 가장자리에 걸리지 않게)
-    const lastY = pts.length ? pts[pts.length - 1][1] : y0; const hy = Math.min(lastY, y3 - 46 * K); pts.push([x3 - dir * 14 * K, hy + (lastY < hy ? 0 : 0)], [x3 - dir * 3 * K, hy + 10 * K], [x3, y3]);
-    let bad = false;
-    for (let k = 1; k < pts.length - 1 && !bad; k++) { const [px, py] = pts[k], tx = Math.max(0, Math.min(W - 1, px | 0)), edge = Math.abs(px - x0) < 24 * K; if (Math.abs(x3 - px) < 8 * K) continue; if (py > g.terrain[tx] - (edge ? 1 : 8 * K)) bad = true; }   // 포구·적 바로 옆은 땅에 스치기만 안 하면 돼요
-    if (!bad) break;
+    return true;
+  };
+  const dive = (pts, lastY) => { const hy = Math.min(lastY, y3 - 46 * K); pts.push([x3 - dir * 14 * K, hy], [x3 - dir * 3 * K, hy + 10 * K], [x3, y3]); return pts; };
+  if (D < 40 * K) { const top = Math.min(y0, y3, low((x0 + x3) / 2, D / 2 + 10 * K)) - 70 * K; return lockWrap([[x0, y0], [x0, top], [x3, top], [x3, y3]]); }   // 바로 옆의 적: 위로 넘겨요
+  let pts = null;
+  for (let it = 0; it < 6 && !pts; it++) {
+    const C = (LOCK_CLEAR + it * 24) * K, n = Math.max(8, Math.ceil(D / ST)), xs = [], ys = [];
+    const ceil = xx => low(xx, LOCK_WIN * K) - C;
+    for (let k = 0; k <= n; k++) { const xx = x0 + dir * D * k / n; xs.push(xx); ys.push(ceil(xx)); }
+    for (let pass = 0; pass < 3; pass++) {   // 윤곽을 부드럽게 (땅 쪽으로는 내려가지 않게)
+      const sm = ys.map((_, k) => { let a = 0, c = 0; for (let j = -6; j <= 6; j++) { a += ys[Math.max(0, Math.min(n, k + j))]; c++; } return a / c; });
+      for (let k = 0; k <= n; k++) ys[k] = Math.min(sm[k], ceil(xs[k]));
+    }
+    let j = 1; while (j < n && Math.abs(xs[j] - x0) < Math.min(D * .4, 110 * K)) j++;
+    const xj = xs[j], yj = ys[j], cy = Math.min(y0, ...ys.slice(0, j + 1));   // 위로 먼저 솟는 곡선
+    const c = [];
+    for (let k = 0; k <= 16; k++) { const u = k / 16, v = 1 - u; c.push([v * v * x0 + 2 * v * u * x0 + u * u * xj, v * v * y0 + 2 * v * u * cy + u * u * yj]); }
+    for (let k = j + 1; k <= n; k++) if (Math.abs(x3 - xs[k]) > 22 * K) c.push([xs[k], ys[k]]);
+    dive(c, c[c.length - 1][1]);
+    if (clear(c)) pts = c;
   }
-  if (D < 40 * K) pts = [[x0, y0], [(x0 + x3) / 2, Math.min(y0, y3) - 70 * K], [x3, y3]];   // 바로 옆의 적: 작게 톡 넘겨요
+  if (!pts) { const top = Math.min(y0, y3, low((x0 + x3) / 2, D / 2 + 10 * K)) - LOCK_CLEAR * K; pts = dive([[x0, y0], [x0, top], [x3 - dir * 22 * K, top]], top); }   // 지형이 너무 험하면: 가장 높은 곳 위로 곧게 넘어가요
+  return lockWrap(pts);
+}
+function lockWrap(pts) {
   const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   return { pts, cum, L: cum[cum.length - 1], s: 0, j: 0 };
 }   // 🔒 절대 추적: 곡선을 따라 나는 속도 · 곡선이 산 위로 지나갈 여유 높이 (K 배)
@@ -2931,7 +2965,7 @@ function brawlTrait(g, i, id, opt) {   // 특성은 한 판에 하나만 · 고�
   const p = g.players[i], all = TRAITS();
   if (!p || !p.on || p.hp <= 0 || ultKind(p)) return null;
   const t = all.includes(id) ? id : all[Math.floor(Math.random() * all.length)];
-  if (g.mode === 'custom') p.cx = (id && FAUG.CX.clean(opt)) || FAUG.CX.random();   // 안 골랐거나 시간이 지났으면 무작위 구성 (서버가 포인트 규칙을 다시 확인해요)
+  if (g.mode === 'custom') { p.cx = (id && FAUG.CX.clean(opt)) || FAUG.CX.random(); p.cxb = { ...p.cx }; p.cxs = null; p.cxPend = []; }   // 안 골랐거나 시간이 지났으면 무작위 구성 (서버가 포인트 규칙을 다시 확인해요)
   applyAug(p, t, g);
   if (g.mode === 'custom') p.hp = p.lastHp = p.maxHp;   // 🎛️ 고른 체력으로 가득 채우고 시작해요
   return t;
@@ -3834,6 +3868,13 @@ wss.on('connection', (ws, req) => {
       pickAug(r, ws.slot, m.id);
     } else if (r && m.type === 'charge') {   // 레일건: 충전하면 이번 턴이 끝나요 (최대 3번)
       doCharge(r, ws.slot);
+    } else if (r && m.type === 'cxset') {   // 🎛️ TANK LAB 에서 확정: 재배치(포인트 다시 나누기) · 전문화(능력치 하나 +단계) — 고른 증강이 남아 있을 때만 · 서버가 규칙을 다시 확인해요
+      const g = r.game, p = g && g.players[ws.slot], at = p && p.cxPend ? p.cxPend.indexOf(m.k) : -1;
+      if (p && g.mode === 'custom' && p.cxb && p.hp > 0 && at >= 0) {
+        if (m.k === 'cx_realloc') { const c = FAUG.CX.clean({ dm: m.dm, df: m.df, mv: m.mv, uc: m.uc, el: p.cxb.el }); if (c) p.cxb = c; }
+        else if (m.k === 'cx_spec') p.cxs = ['dm', 'df', 'mv', 'uc'].includes(m.s) ? m.s : ['dm', 'df', 'mv', 'uc'].sort((a, b) => p.cxb[b] - p.cxb[a])[0];
+        p.cxPend.splice(at, 1); cxRefresh(g, p); toRoom(r, snapshot(r));
+      }
     } else if (r && m.type === 'shell') {   // 🎛️ 커스텀: 쏠 포탄 바꾸기 (장전한 것 중에서 · 언제든 · 쏠 때 지금 고른 포탄이 나가요)
       const g = r.game, p = g && g.players[ws.slot];
       if (p && g.mode === 'custom' && p.tank === 'basic' && p.hp > 0) { const k = typeof m.k === 'string' && p.mods.loads.includes(m.k) && FAUG.LOADS[m.k] ? m.k : null; p.shell = k; toRoom(r, { type: 'shell', i: ws.slot, k }); }

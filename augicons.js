@@ -74,11 +74,11 @@ const augSvg = (() => {
     spread: 'arc', arc: 'arc', fall: 'aim', grav: 'aim', hitr: 'aim', scope: 'aim', homeLock: 'aim', icptR: 'aim', icptP: 'aim', tickets: 'multi', hiAngle: 'arc', charge0: 'crit', relicFuse: 'relic', shaky: 'dud', vmul: 'wind', rev: 'turns', attr: 'push', ultGain: 'ucharge', ultMul: 'umeteor', ultN: 'uburst', ultKeep: 'ukeep', ultHeal: 'uheal', ultBoost: 'ustart' };
   // 특별한 효과를 먼저 가운데에 둬요 (흔한 탱크 피해 증가는 맨 뒤)
   const ORDER = k => k === 'kindDmg' ? 9 : k === 'relicFuse' ? 8 : ['hp', 'dmg', 'taken', 'fuel', 'rad'].includes(k) ? 5 : 1;
-  const RC = { common: '#c9d3f2', rare: '#4dd2ff', epic: '#c06bff', legendary: '#ffb62e', curse: '#ff4d8a' };
+  const RC = { common: '#c9d3f2', rare: '#4dd2ff', epic: '#c06bff', mythic: '#ff3b3b', legendary: '#ffb62e', curse: '#ff4d8a' };
   const TANK_C = '#5dffb0';   // 🎯 탱크 전용 증강: 등급 색 대신 민트 초록 (틀 모양은 그대로 등급)
   const tubeOf = c => { const v = parseInt(c.slice(1), 16); return '#' + [v >> 16 & 255, v >> 8 & 255, v & 255].map(x => Math.round(x + (255 - x) * .72).toString(16).padStart(2, '0')).join(''); };   // 네온 관의 뜨거운 속심: 색을 하얗게 섞어요
   const poly = (n, r, rot = 0, r2 = r) => Array.from({ length: n }, (_, i) => { const a = Math.PI * 2 * i / n - Math.PI / 2 + rot, q = i % 2 ? r2 : r; return (50 + q * Math.cos(a)).toFixed(1) + ',' + (50 + q * Math.sin(a)).toFixed(1); }).join(' ');
-  const FRAME = { common: k => poly(6, 48 * k), rare: k => poly(8, 48 * k, Math.PI / 8), epic: k => poly(4, 49 * k, 0), legendary: k => poly(16, 49 * k, 0, 42 * k), curse: k => poly(6, 48 * k, Math.PI, 40 * k) };
+  const FRAME = { common: k => poly(6, 48 * k), rare: k => poly(8, 48 * k, Math.PI / 8), epic: k => poly(4, 49 * k, 0), mythic: k => poly(10, 49 * k, 0, 39 * k), legendary: k => poly(16, 49 * k, 0, 42 * k), curse: k => poly(6, 48 * k, Math.PI, 40 * k) };
   let n = 0;
   return (id, pool) => {
     const a = (pool || FAUG.byId)[id]; if (!a) return '';
@@ -87,12 +87,12 @@ const augSvg = (() => {
     const keys = [...new Set(Object.keys(mods).sort((x, y) => ORDER(x) - ORDER(y)).map(k => ALIAS[k] || (G[k] ? k : null)).filter(Boolean))];
     const tank = (a.tank || (a.ultOf && ((FAUG.byId[a.ultOf] || {}).mods || {}).relicFuse)) && TANK[a.tank || FAUG.byId[a.ultOf].mods.relicFuse];   // 🎖️ 궁극기 능력 전용: 그 속성 포탄 모양
     const main = keys[0] === 'kind' || !keys.length ? null : keys[0];
-    const ld = a.mods && a.mods.load && TANK[a.mods.load], glyph = ld || (main ? G[main] : tank || (a.curse ? G.skull : G.dmg));   // 🎛️ 포탄 장전 증강: 장전하는 포탄 모양
+    const ld = a.mods && (a.mods.load ? TANK[a.mods.load] : a.mods.cxEdit ? TANK[a.mods.cxEdit === 'spec' ? 'sniper' : 'splitter'] : null), glyph = ld || (main ? G[main] : tank || (a.curse ? G.skull : G.dmg));   // 🎛️ 포탄 장전 증강: 장전하는 포탄 모양
     const at = (g, x, y, s, col) => `<g transform="translate(${x - 12 * s} ${y - 12 * s}) scale(${s})">${g(col)}</g>`;
     const chip = (g, x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#0b0e22" stroke="${c}" stroke-width="2"/>` + at(g, x, y, .7, '#fff');
     const second = keys.find(k => k !== main && k !== 'kind');
     return `<svg class="augb" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f5ff"/><stop offset=".4" stop-color="#7b87a6"/><stop offset=".75" stop-color="#2d3550"/><stop offset="1" stop-color="#aab5d0"/></linearGradient><radialGradient id="${u}g"><stop offset="0" stop-color="${c}" stop-opacity=".6"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><filter id="${u}f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
-      (r === 'common' ? '' : `<polygon class="rays" points="${poly(24, r === 'legendary' || r === 'curse' ? 68 : 60, 0, 30)}" fill="${c}" fill-opacity=".22"/>`) +
+      (r === 'common' ? '' : `<polygon class="rays" points="${poly(24, r === 'legendary' || r === 'curse' ? 68 : r === 'mythic' ? 64 : 60, 0, 30)}" fill="${c}" fill-opacity=".22"/>`) +
       `<polygon points="${sh(1)}" fill="url(#${u})" stroke="#080a18" stroke-linejoin="round"/><polygon points="${sh(.86)}" fill="#0b0e22"/>` +
       `<polygon points="${sh(.77)}" fill="${c}" fill-opacity=".08"/><g filter="url(#${u}f)"><polygon points="${sh(.77)}" fill="none" stroke="${c}" stroke-width="3.6" stroke-opacity=".38" stroke-linejoin="round"/><polygon points="${sh(.77)}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/></g><polygon points="${sh(.77)}" fill="none" stroke="${tube}" stroke-opacity=".85" stroke-width=".55" stroke-linejoin="round"/>` +
       `<circle cx="50" cy="50" r="27" fill="url(#${u}g)"/><g filter="url(#${u}f)">${at(glyph, 50, 50, 1.9, c)}</g><g opacity=".55">${at(glyph, 50, 50, 1.3, '#fff')}</g>` +

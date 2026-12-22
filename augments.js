@@ -1,6 +1,6 @@
 // ===== 증강 정의 (서버·클라이언트 공용) =====
 // 새 증강은 POOL 에 한 줄만 추가하면 돼요.
-//   rarity : 'common'(일반) · 'rare'(레어) · 'epic'(에픽) · 'legendary'(전설) — 생략하면 일반. 등급이 높을수록 선택지에 덜 나와요 (RARITY_W)
+//   rarity : 'common'(일반) · 'rare'(레어) · 'epic'(에픽) · 'mythic'(신화) · 'legendary'(전설) — 생략하면 일반. 등급이 높을수록 선택지에 덜 나와요 (RARITY_W)
 //   tank : null = 모든 탱크 공통 / 'basic' · 'heavy' · 'laser' … = 해당 탱크 전용 (탱크 종류 = 포탄 종류 이름)
 //   mods : 효과 (여러 개를 같이 써도 돼요)
 //          hp      최대 체력 +N
@@ -21,6 +21,7 @@
 //   wave : true 로 적으면 🌊 웨이브 서바이벌에서만 나오는 증강이에요 (여러 탱크를 한꺼번에 상대하는 용)
 //   disaster : true 로 적으면 🌋 자연재해 모드에서만 나오는 증강이에요
 //   custom : true 로 적으면 🎛️ 커스텀 모드에서만 나오는 증강이에요 (기본 탱크용 · tank: 'basic')
+//          cxEdit (🎛️커스텀 전용) 'realloc' = 능력치 포인트 다시 나누기 · 'spec' = 능력치 하나 +3단계 — 고르면 TANK LAB 홀로그램 화면이 다시 열려요
 //          load  (🎛️커스텀 전용) 기본 탱크가 이 종류의 포탄을 쏠 수 있게 돼요 ('homing' · 'heavy' …) · 여러 개 모으면 탄 버튼(E)으로 골라 쏴요 · 아래 LOADS 표에 있는 종류만 쓸 수 있어요
 //          natTaken  (🌋재해 전용) 모든 자연재해 피해 ×N   natKind { 재해: ×N }  재해 종류별 피해 ×N (tornado 토네이도 낙하 · quake 지진 · volcano 화산 · meteor 운석 · tsunami 해일)   poolDud  해일 웅덩이 속 불발 확률 ×N(0 = 불발 없음)
 //   (아래 목록은 틀이 잘 도는지 확인하려고 넣은 샘플이에요. 마음대로 바꾸고 늘리세요)
@@ -53,7 +54,7 @@
     { id: 'ceramic',  tank: null, rarity: 'common', icon: '🧿', name: '세라믹 장갑', desc: '체력 +6 · 받는 피해 ×0.93',          mods: { hp: 6, taken: .93 } },
     // ----- 공통 · 전투 특성 (치명타 · 처형 · 거리 · 흡혈 · 반사 · 회피 · 보호막) -----
     { id: 'lucky',      tank: null, rarity: 'rare',      icon: '🍀', name: '행운의 일격',   desc: '15% 확률로 치명타 (피해 ×1.7)',                       mods: { crit: .15 }, lv: [{ crit: .12 }, { crit: .18 }, { crit: .24 }], b3: { critX: 2 } },
-    { id: 'keeneye',    tank: null, rarity: 'legendary', icon: '👁️', name: '필중의 눈',     desc: '치명타 확률 +25% · 치명타 피해 ×2.2',                 mods: { crit: .25, critX: 2.2 }, lv: [{ crit: .2, critX: 2.2 }, { crit: .26, critX: 2.4 }, { crit: .32, critX: 2.6 }], b3: { dmg: 1.05 } },
+    { id: 'keeneye',    tank: null, rarity: 'mythic', icon: '👁️', name: '필중의 눈',     desc: '치명타 확률 +25% · 치명타 피해 ×2.2',                 mods: { crit: .25, critX: 2.2 }, lv: [{ crit: .2, critX: 2.2 }, { crit: .26, critX: 2.4 }, { crit: .32, critX: 2.6 }], b3: { dmg: 1.05 } },
     { id: 'execute',    tank: null, rarity: 'rare',      icon: '🪓', name: '처형인',        desc: '체력 30% 이하인 적에게 피해 ×1.35',                   mods: { exec: 1.35 }, lv: [{ exec: 1.3 }, { exec: 1.45 }, { exec: 1.6 }], b3: { crit: .08 } },
     { id: 'firstblood', tank: null, rarity: 'common',    icon: '🎖️', name: '선제 타격',     desc: '체력이 가득 찬 적에게 피해 ×1.3',                     mods: { first: 1.3 }, lv: [{ first: 1.25 }, { first: 1.38 }, { first: 1.5 }], b3: { fuel: 1.15 } },
     { id: 'rage',       tank: null, rarity: 'epic',      icon: '💢', name: '분노',          desc: '잃은 체력 10%마다 주는 피해 +5%',                     mods: { rage: .05 }, lv: [{ rage: .04 }, { rage: .06 }, { rage: .08 }], b3: { taken: .95 } },
@@ -64,7 +65,7 @@
     { id: 'evade',      tank: null, rarity: 'rare',      icon: '💨', name: '회피 기동',     desc: '10% 확률로 피해를 완전히 피해요',                     mods: { dodge: .1 }, lv: [{ dodge: .08 }, { dodge: .12 }, { dodge: .16 }], b3: { fuel: 1.2 } },
     { id: 'barrier',    tank: null, rarity: 'epic',      icon: '🔰', name: '에너지 보호막', desc: '내 차례가 시작될 때마다 피해 12를 막는 보호막 (쌓이지 않음)', mods: { guard: 12 }, lv: [{ guard: 10 }, { guard: 15 }, { guard: 20 }], b3: { hp: 10 } },
     { id: 'keel',       tank: null, rarity: 'common',    icon: '🧭', name: '자이로 안정기', desc: '바람 영향 ×0.6',                                      mods: { windx: .6 }, lv: [{ windx: .65 }, { windx: .45 }, { windx: .25 }], b3: { dmg: 1.05 } },
-    { id: 'tyrant',     tank: null, rarity: 'legendary', icon: '👹', name: '전장의 폭군',   desc: '잃은 체력 10%마다 피해 +6% · 준 피해의 10% 회복',       mods: { rage: .06, leech: .1 }, lv: [{ rage: .05, leech: .08 }, { rage: .065, leech: .12 }, { rage: .08, leech: .16 }], b3: { taken: .92 } },
+    { id: 'tyrant',     tank: null, rarity: 'mythic', icon: '👹', name: '전장의 폭군',   desc: '잃은 체력 10%마다 피해 +6% · 준 피해의 10% 회복',       mods: { rage: .06, leech: .1 }, lv: [{ rage: .05, leech: .08 }, { rage: .065, leech: .12 }, { rage: .08, leech: .16 }], b3: { taken: .92 } },
     // ----- 🫀 체력 특성: 고르면 체력바 색이 바뀌어요 (hpT = 체력바 색 종류 · game.js 의 HPT_COL / style.css 의 data-ht) -----
     { id: 'hp_regen', hpT: 'regen', tank: null, rarity: 'rare', icon: '🌿', name: '재생 체질',   desc: '최대 체력 +10 · 내 차례마다 체력 +3 (체력바가 연두색)',            mods: { hp: 10, regen: 3 }, lv: [{ hp: 8, regen: 2 }, { hp: 12, regen: 3 }, { hp: 16, regen: 5 }], b3: { hp: 10 } },
     { id: 'hp_guard', hpT: 'guard', tank: null, rarity: 'rare', icon: '💠', name: '수호 체질',   desc: '최대 체력 +10 · 내 차례마다 피해 10을 막는 보호막 (막아 주는 양만큼 체력바 끝이 파랗게 채워져요)', mods: { hp: 10, guard: 10 }, lv: [{ hp: 8, guard: 8 }, { hp: 12, guard: 12 }, { hp: 16, guard: 18 }], b3: { hp: 10 } },
@@ -96,6 +97,9 @@
     { id: 'ld_carpet',     tank: 'basic', custom: true, rarity: 'legendary', icon: '📡', name: '융단 폭격 장전', desc: '융단 폭격을 쏠 수 있어요', mods: { load: 'carpet' },     b3: null },
     { id: 'ld_sniper',     tank: 'basic', custom: true, rarity: 'legendary', icon: '🔭', name: '저격탄 장전',   desc: '저격탄을 쏠 수 있어요',   mods: { load: 'sniper' },     b3: null },
     { id: 'ld_gravity',    tank: 'basic', custom: true, rarity: 'legendary', icon: '🌀', name: '중력탄 장전',   desc: '중력탄을 쏠 수 있어요',   mods: { load: 'gravity' },    b3: null },
+    // ----- 🎛️ 커스텀 모드 전용 · 능력치 다시 짜기: 고르면 TANK LAB(홀로그램) 화면이 다시 떠요 (단계 없음) -----
+    { id: 'cx_realloc', tank: 'basic', custom: true, rarity: 'epic',      icon: '🧬', name: '재배치', desc: '능력치 포인트를 다시 나눠요', mods: { cxEdit: 'realloc' }, b3: null },
+    { id: 'cx_spec',    tank: 'basic', custom: true, rarity: 'legendary', icon: '🧪', name: '전문화', desc: '능력치 하나를 +3단계 올려요', mods: { cxEdit: 'spec' },    b3: null },
     { id: 'shockwave', tank: 'heavy', rarity: 'common', icon: '🌋', name: '충격파',      desc: '광폭탄 폭발 범위 ×1.25',           mods: { rad: 1.25 } },
     { id: 'demolish',  tank: 'heavy', rarity: 'common', icon: '🧨', name: '파쇄 장약',   desc: '광폭탄 피해 ×1.15 · 폭발 범위 ×1.1', mods: { kindDmg: { heavy: 1.15 }, rad: 1.1 } },
     { id: 'warhead',   tank: 'cluster', rarity: 'rare', icon: '💢', name: '확산 탄두',  desc: '소탄 피해 ×1.5',                  mods: { kindDmg: { cluster: 1.5 } } },
@@ -163,13 +167,14 @@
     { id: 'jolt',       tank: 'swap', rarity: 'rare',   icon: '⚡', name: '교환 충격',       desc: '자리를 바꾸는 순간 상대에게 추가 피해',               lv: [{ swapDmg: 6 }, { swapDmg: 9 }, { swapDmg: 12 }] },
     { id: 'siphonswap', tank: 'swap', rarity: 'epic',   icon: '💞', name: '맞바꾼 생명',     desc: '자리를 바꾸는 순간 내 체력 회복 · 스왑탄 피해 ×1.15', lv: [{ swapHeal: 8, kindDmg: { swap: 1.1 } }, { swapHeal: 11, kindDmg: { swap: 1.13 } }, { swapHeal: 14, kindDmg: { swap: 1.15 } }] },
     { id: 'disorient',  tank: 'swap', rarity: 'legendary', icon: '😵', name: '시공간 멀미', desc: '자리가 바뀐 상대는 다음 차례에 움직이지 못해요 · 스왑탄 피해 ×1.2', lv: [{ swapStun: true, kindDmg: { swap: 1.1 } }, { swapStun: true, kindDmg: { swap: 1.15 } }, { swapStun: true, kindDmg: { swap: 1.2 } }], b3: { rad: 1.15 } },
+    { id: 'm_redrift', tank: 'swap', rarity: 'mythic', icon: '♦️', name: '붉은 균열', desc: '자리를 바꿀 때 상대에게 피해를 주고 내 체력 회복 · 스왑탄 피해 ×1.15', lv: [{ swapDmg: 6, swapHeal: 6, kindDmg: { swap: 1.15 } }, { swapDmg: 8, swapHeal: 8, kindDmg: { swap: 1.2 } }, { swapDmg: 10, swapHeal: 10, kindDmg: { swap: 1.25 } }] },
     // ----- 박격포 -----
     { id: 'mortarbarrel', tank: 'mortar', rarity: 'common', icon: '📏', name: '장포신',       desc: '박격포 피해 ×1.2 (가까우면 약하고 멀수록 세요)',   mods: { kindDmg: { mortar: 1.2 } } },
     { id: 'hebomb',     tank: 'mortar', rarity: 'common', icon: '🧨', name: '고폭 장약',     desc: '박격포 폭발 범위 ×1.25',                         mods: { rad: 1.25 } },
     { id: 'fieldgun',   tank: 'mortar', rarity: 'rare',   icon: '🎯', name: '야전 관측포',   desc: '박격포 피해 ×1.25 · 폭발 범위 ×1.1',             mods: { kindDmg: { mortar: 1.25 }, rad: 1.1 } },
     { id: 'spotter',    tank: 'mortar', rarity: 'rare',   icon: '🔭', name: '관측병',       desc: '포탄이 더 빨리 달아올라요: 최대 피해 거리 3000 → 2000px', lv: [{ mortarGrow: 1.25 }, { mortarGrow: 1.4 }, { mortarGrow: 1.5 }] },
     { id: 'terminal',   tank: 'mortar', rarity: 'legendary', icon: '☄️', name: '종말 가속',   desc: '최대 거리를 넘어서도 계속 가속해 하얗게 달궈져요: 최대 피해 넘어 최대 +40%', lv: [{ mortarOver: .25 }, { mortarOver: .32 }, { mortarOver: .4 }], b3: { rad: 1.15 } },
-    { id: 'siegemortar', tank: 'mortar', rarity: 'epic',  icon: '🏴', name: '공성 박격포',   desc: '박격포 피해 ×1.4 · 폭발 범위 ×1.2',              mods: { kindDmg: { mortar: 1.4 }, rad: 1.2 } },
+    { id: 'siegemortar', tank: 'mortar', rarity: 'mythic',  icon: '🏴', name: '공성 박격포',   desc: '박격포 피해 ×1.4 · 폭발 범위 ×1.2',              mods: { kindDmg: { mortar: 1.4 }, rad: 1.2 } },
     // ----- 섀도우 -----
     { id: 'dusk',       tank: 'shadow', rarity: 'common', icon: '🌆', name: '땅거미',         desc: '어둠 영역 반경 ×1.3 (200 → 260)',                       mods: { area: 1.3 } },
     { id: 'shadeblade', tank: 'shadow', rarity: 'common', icon: '🗡️', name: '그림자 칼날',   desc: '섀도우 피해 ×1.4 (24 → 34)',                            mods: { kindDmg: { shadow: 1.4 } } },
@@ -177,20 +182,23 @@
     // ----- 에픽 · 전설 (잘 안 나오는 대신 강해요) -----
     { id: 'bastion',   tank: null, rarity: 'epic',      icon: '🏯', name: '철옹성',       desc: '최대 체력 +20 · 받는 피해 ×0.93',                   mods: { hp: 20, taken: .93 } },
     { id: 'warlord',   tank: null, rarity: 'epic',      icon: '🦾', name: '전쟁 군주',     desc: '주는 피해 ×1.25 · 최대 체력 +5',                  mods: { dmg: 1.25, hp: 5 } },
-    { id: 'doomsday',  tank: 'heavy',  rarity: 'epic',   icon: '☠️', name: '종말의 포격',   desc: '광폭탄 피해 ×1.4 · 폭발 범위 ×1.2',                mods: { kindDmg: { heavy: 1.4 }, rad: 1.2 } },
-    { id: 'lightspeed', tank: 'laser', rarity: 'epic',   icon: '🌈', name: '광속 반사',     desc: '레이저 피해 ×1.3 · 반사 +2 · 굵기·판정 ×1.25',     mods: { kindDmg: { laser: 1.3 }, bounce: 2, beam: 1.25 } },
-    { id: 'titan',     tank: null, rarity: 'legendary', icon: '🗿', name: '불멸의 거신',   desc: '최대 체력 +25 · 받는 피해 ×0.9',                 mods: { hp: 25, taken: .9 } },
+    { id: 'doomsday',  tank: 'heavy',  rarity: 'mythic',   icon: '☠️', name: '종말의 포격',   desc: '광폭탄 피해 ×1.4 · 폭발 범위 ×1.2',                mods: { kindDmg: { heavy: 1.4 }, rad: 1.2 } },
+    { id: 'lightspeed', tank: 'laser', rarity: 'mythic',   icon: '🌈', name: '광속 반사',     desc: '레이저 피해 ×1.3 · 반사 +2 · 굵기·판정 ×1.25',     mods: { kindDmg: { laser: 1.3 }, bounce: 2, beam: 1.25 } },
+    { id: 'titan',     tank: null, rarity: 'mythic', icon: '🗿', name: '불멸의 거신',   desc: '최대 체력 +25 · 받는 피해 ×0.9',                 mods: { hp: 25, taken: .9 } },
     { id: 'kingstrike', tank: null, rarity: 'legendary', icon: '👑', name: '왕의 일격',    desc: '주는 피해 ×1.5 · 모든 폭발 범위 ×1.2',             mods: { dmg: 1.5, rad: 1.2 } },
-    { id: 'phoenix',   tank: null, rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '체력 즉시 +60 회복 · 최대 체력 +3',              mods: { hp: 3, heal: 60 } },
+    { id: 'phoenix',   tank: null, rarity: 'mythic', icon: '🔥', name: '불사조의 축복', desc: '체력 즉시 +60 회복 · 최대 체력 +3',              mods: { hp: 3, heal: 60 } },
     { id: 'perfect',   tank: null, rarity: 'legendary', icon: '🌟', name: '완전체',       desc: '체력 +12 · 주는 피해 ×1.2 · 받는 피해 ×0.9 · 이동력 ×1.2', mods: { hp: 12, dmg: 1.2, taken: .9, fuel: 1.2 } },
     { id: 'deadeye',   tank: 'basic',  rarity: 'legendary', icon: '👁️', name: '신의 눈',     desc: '기본탄 피해 ×1.6 · 폭발 범위 ×1.2',                mods: { kindDmg: { basic: 1.6 }, rad: 1.2 } },
     { id: 'headshot',  tank: 'sniper', rarity: 'legendary', icon: '💀', name: '헤드샷',       desc: '저격탄 피해 ×1.5 (50 → 75) · 피격 범위 ×1.3',      mods: { kindDmg: { sniper: 1.5 }, hitr: 1.3 } },
     { id: 'zeropoint', tank: 'rail',   rarity: 'legendary', icon: '⚛️', name: '영점 에너지',  desc: '레일건 피해 ×1.25 · 쏜 뒤 충전 1단계에서 시작',    mods: { kindDmg: { rail: 1.25 }, charge0: 1 } },
     { id: 'bloodking', tank: 'vampire', rarity: 'legendary', icon: '🧛', name: '혈족의 왕',   desc: '흡혈탄 피해 ×1.2 · 회복 비율 +40%p (50% → 90%)',  mods: { kindDmg: { vampire: 1.2 }, drain: .4 } },
+    { id: 'm_banquet', tank: 'vampire', rarity: 'mythic', icon: '🍷', name: '진홍의 연회', desc: '흡혈탄 피해 ×1.35 · 회복 비율 +30%p', mods: {kindDmg: {vampire: 1.35}, drain: .3} },
     { id: 'meltdown',  tank: 'plasma', rarity: 'epic',      icon: '☢️', name: '노심 융해',     desc: '플라즈마 피해 ×1.3 · 부채꼴 각도 ×1.3 (15° → 19.5°) · 거리 감쇠 ×0.6', mods: { kindDmg: { plasma: 1.3 }, arc: 1.3, fall: .6 } },
     { id: 'eclipse',   tank: 'shadow', rarity: 'epic',      icon: '🌑', name: '개기일식',       desc: '어둠 영역 반경 ×1.4 · 남는 차례 +1 · 섀도우 피해 ×1.2',  mods: { area: 1.4, turns: 1, kindDmg: { shadow: 1.2 } } },
     { id: 'supernova', tank: 'plasma', rarity: 'legendary', icon: '🌠', name: '초신성',         desc: '플라즈마 피해 ×1.5 · 부채꼴 각도 ×1.5 (15° → 22.5°) · 거리 감쇠 ×0.4 · 지형(벽)을 관통해요', mods: { kindDmg: { plasma: 1.5 }, arc: 1.5, fall: .4, thru: true } },
+    { id: 'm_redgiant', tank: 'plasma', rarity: 'mythic', icon: '🔴', name: '적색 거성', desc: '플라즈마 피해 ×1.4 · 부채꼴 각도 ×1.3 · 거리 감쇠 ×0.5', mods: {kindDmg: {plasma: 1.4}, arc: 1.3, fall: .5} },
     { id: 'voidlord',  tank: 'shadow', rarity: 'legendary', icon: '🕳️', name: '심연의 군주',    desc: '어둠 영역 반경 ×1.6 · 남는 차례 +2 · 섀도우 피해 ×1.5 (24 → 36)', mods: { area: 1.6, turns: 2, kindDmg: { shadow: 1.5 } } },
+    { id: 'm_redmoon', tank: 'shadow', rarity: 'mythic', icon: '🌒', name: '붉은 월광', desc: '어둠 영역 반경 ×1.4 · 남는 차례 +1 · 섀도우 피해 ×1.35', mods: {area: 1.4, turns: 1, kindDmg: {shadow: 1.35}} },
     // ===== 추가 증강 (전용 증강이 없던 엘리먼트·에스컬레이션 + 적던 탱크 보강 + 공통) =====
     // ----- 엘리먼트 (새 효과: push 해일 밀어내기 거리 ×N · mound 흙더미 크기 ×N · frags 불꽃 파편 +N개) -----
     { id: 'fireheart', tank: 'element', rarity: 'common', icon: '❤️‍🔥', name: '불씨 심장', desc: '화염구·불꽃 파편 피해 ×1.25 (30 → 38)', mods: { kindDmg: { efire: 1.25, efrag: 1.25 } } },
@@ -199,28 +207,34 @@
     { id: 'tectonic', tank: 'element', rarity: 'rare', icon: '⛰️', name: '지각 변동', desc: '대지탄 흙더미 높이 ×1.5 · 너비 ×1.2 · 대지탄 피해 ×1.2', mods: { mound: 1.5, kindDmg: { eearth: 1.2 } } },
     { id: 'triad', tank: 'element', rarity: 'epic', icon: '☄️', name: '유성우', desc: '화염구 불꽃 파편 2개 → 4개 (더 멀리까지 퍼져요)', mods: { frags: 2 } },
     { id: 'avatar', tank: 'element', rarity: 'legendary', icon: '🌀', name: '원소의 화신', desc: '모든 원소탄 피해 ×1.3 · 밀어내기 ×1.3 · 흙더미 ×1.3', mods: { kindDmg: { efire: 1.3, efrag: 1.3, ewater: 1.3, eearth: 1.3, ewind: 1.3 }, push: 1.3, mound: 1.3 } },
+    { id: 'm_prism', tank: 'element', rarity: 'mythic', icon: '💠', name: '원소 폭주', desc: '모든 원소탄 피해 ×1.25 · 밀어내기 ×1.15', mods: {kindDmg: {efire: 1.25, efrag: 1.25, ewater: 1.25, eearth: 1.25, ewind: 1.25}, push: 1.15} },
     // ----- 에스컬레이션 (어떤 포탄이 나올지 모르니 모든 포탄에 걸리는 효과) -----
     { id: 'gambler', tank: 'escalation', rarity: 'common', icon: '🎰', name: '도박사의 감', desc: '주는 피해 ×1.1 · 폭발 범위 ×1.1', mods: { dmg: 1.1, rad: 1.1 } },
     { id: 'loaded', tank: 'escalation', rarity: 'rare', icon: '🎲', name: '조작된 주사위', desc: '주는 피해 ×1.2', mods: { dmg: 1.2 } },
     { id: 'luckystreak', tank: 'escalation', rarity: 'epic', icon: '🍀', name: '연승 행진', desc: '주는 피해 ×1.25 · 폭발 범위 ×1.2', mods: { dmg: 1.25, rad: 1.2 } },
     { id: 'wildcard', tank: 'escalation', rarity: 'common', icon: '🃏', name: '와일드카드', desc: '폭발 범위 ×1.2 · 이동력 ×1.2', mods: { rad: 1.2, fuel: 1.2 } },
     { id: 'jackpot', tank: 'escalation', rarity: 'legendary', icon: '💰', name: '잭팟', desc: '주는 피해 ×1.4 · 폭발 범위 ×1.25', mods: { dmg: 1.4, rad: 1.25 } },
+    { id: 'm_redseven', tank: 'escalation', rarity: 'mythic', icon: '7️⃣', name: '레드 세븐', desc: '주는 피해 ×1.3 · 폭발 범위 ×1.2', mods: {dmg: 1.3, rad: 1.2} },
     // ----- 중력탄 · 일렉트로 · 그라인더 (2개씩뿐이었어요) -----
     { id: 'darkmatter', tank: 'gravity', rarity: 'common', icon: '🌌', name: '암흑 물질', desc: '중력탄 피해 ×1.15 · 끌어당기는 범위 ×1.1', mods: { kindDmg: { gravity: 1.15 }, rad: 1.1 } },
-    { id: 'singularity', tank: 'gravity', rarity: 'epic', icon: '🕳️', name: '특이점', desc: '중력탄 피해 ×1.4 · 끌어당기는 범위 ×1.2', mods: { kindDmg: { gravity: 1.4 }, rad: 1.2 } },
+    { id: 'singularity', tank: 'gravity', rarity: 'mythic', icon: '🕳️', name: '특이점', desc: '중력탄 피해 ×1.4 · 끌어당기는 범위 ×1.2', mods: { kindDmg: { gravity: 1.4 }, rad: 1.2 } },
     { id: 'blackstar', tank: 'gravity', rarity: 'legendary', icon: '⚫', name: '검은 별', desc: '중력탄 피해 ×1.6 · 끌어당기는 범위 ×1.35', mods: { kindDmg: { gravity: 1.6 }, rad: 1.35 } },
     { id: 'capacitor2', tank: 'electro', rarity: 'common', icon: '🔋', name: '고용량 배터리', desc: '일렉트로 피해 ×1.2', mods: { kindDmg: { electro: 1.2 } } },
     { id: 'stormcell', tank: 'electro', rarity: 'epic', icon: '⛈️', name: '뇌운', desc: '일렉트로 피해 ×1.35 · 감전 범위 ×1.3', mods: { kindDmg: { electro: 1.35 }, area: 1.3 } },
     { id: 'thunder', tank: 'electro', rarity: 'legendary', icon: '🌩️', name: '천둥신의 망치', desc: '일렉트로 피해 ×1.6 · 감전 범위 ×1.5', mods: { kindDmg: { electro: 1.6 }, area: 1.5 } },
+    { id: 'm_redbolt', tank: 'electro', rarity: 'mythic', icon: '🌠', name: '적뢰', desc: '일렉트로 피해 ×1.45 · 감전 범위 ×1.35', mods: {kindDmg: {electro: 1.45}, area: 1.35} },
     { id: 'whetstone', tank: 'grinder', rarity: 'common', icon: '🪨', name: '숫돌', desc: '그라인더 피해 ×1.2', mods: { kindDmg: { grinder: 1.2 } } },
     { id: 'twinblade', tank: 'grinder', rarity: 'epic', icon: '⚙️', name: '쌍날 톱니', desc: '그라인더 피해 ×1.35 · 굴러가는 시간 ×1.3', mods: { kindDmg: { grinder: 1.35 }, fireMs: 1.3 } },
     { id: 'buzzsaw', tank: 'grinder', rarity: 'legendary', icon: '🪚', name: '회전 지옥', desc: '그라인더 피해 ×1.6 · 굴러가는 시간 ×1.6', mods: { kindDmg: { grinder: 1.6 }, fireMs: 1.6 } },
+    { id: 'm_crimsonsaw', tank: 'grinder', rarity: 'mythic', icon: '⛓️', name: '피의 톱날', desc: '그라인더 피해 ×1.45 · 굴러가는 시간 ×1.45', mods: {kindDmg: {grinder: 1.45}, fireMs: 1.45} },
     // ----- 나머지 탱크 보강 (모두 5개 이상) -----
-    { id: 'veteran', tank: 'basic', rarity: 'epic', icon: '🎖️', name: '백전노장', desc: '기본탄 피해 ×1.35 · 폭발 범위 ×1.15', mods: { kindDmg: { basic: 1.35 }, rad: 1.15 } },
+    { id: 'veteran', tank: 'basic', rarity: 'mythic', icon: '🎖️', name: '백전노장', desc: '기본탄 피해 ×1.35 · 폭발 범위 ×1.15', mods: { kindDmg: { basic: 1.35 }, rad: 1.15 } },
     { id: 'inferno', tank: 'incendiary', rarity: 'epic', icon: '🌋', name: '지옥불', desc: '불길 반경 ×1.4 · 지속 ×1.4 · 소이탄 피해 ×1.2', mods: { area: 1.4, fireMs: 1.4, kindDmg: { incendiary: 1.2 } } },
     { id: 'hellfire', tank: 'incendiary', rarity: 'legendary', icon: '🔥', name: '업화', desc: '소이탄 피해 ×1.6 · 불길 반경 ×1.5 · 지속 ×1.5', mods: { kindDmg: { incendiary: 1.6 }, area: 1.5, fireMs: 1.5 } },
+    { id: 'm_redflame', tank: 'incendiary', rarity: 'mythic', icon: '🌶️', name: '홍염', desc: '소이탄 피해 ×1.4 · 불길 반경 ×1.35 · 지속 ×1.3', mods: {kindDmg: {incendiary: 1.4}, area: 1.35, fireMs: 1.3} },
     { id: 'shrapnel', tank: 'cluster', rarity: 'common', icon: '🔩', name: '파편 강화', desc: '집속탄 피해 ×1.2 · 폭발 범위 ×1.15', mods: { kindDmg: { cluster: 1.2 }, rad: 1.15 } },
     { id: 'clusterstorm', tank: 'cluster', rarity: 'legendary', icon: '🎆', name: '폭탄 폭풍', desc: '소탄 수 ×2 · 집속탄 피해 ×1.3', mods: { shells: 2, kindDmg: { cluster: 1.3 } } },
+    { id: 'm_cascade', tank: 'cluster', rarity: 'mythic', icon: '🎊', name: '연쇄 폭격', desc: '집속탄 피해 ×1.4 · 소탄 수 ×1.5', mods: {shells: 1.5, kindDmg: {cluster: 1.4}} },
     { id: 'thruster', tank: 'homing', rarity: 'common', icon: '🚀', name: '보조 추진기', desc: '유도탄 피해 ×1.15 · 불발 확률 절반', mods: { kindDmg: { homing: 1.15 }, dud: .5 } },
     { id: 'absolute', tank: 'homing', rarity: 'legendary', icon: '🔒', name: '절대 추적', desc: '보통 유도탄처럼 쏜 방향으로 날아가다가 지형에 막히면 지형을 따라 날아가 반드시 명중 · 불발 없음(물 속에서도) · 유도탄 피해 ×1.15', mods: { homeLock: true, dud: 0, kindDmg: { homing: 1.15 } } },
     { id: 'hunterkiller', tank: 'homing', rarity: 'legendary', icon: '🦅', name: '사냥꾼', desc: '듀얼(2발 · 강화할 때마다 +1발 · 듀얼 증강과 발수가 더해져요, 최대 4발 · 어드벤처 6발) · 불발 없음 · 유도탄 피해 ×1.3', mods: { dual: true, dud: 0, kindDmg: { homing: 1.3 } } },
@@ -229,44 +243,51 @@
     { id: 'drillmaster', tank: 'pierce', rarity: 'legendary', icon: '🌀', name: '드릴 마스터', desc: '작은 드릴 2발 추가 · 관통탄 피해 ×1.4', mods: { drills: true, kindDmg: { pierce: 1.4 } } },
     { id: 'photon', tank: 'laser', rarity: 'legendary', icon: '💠', name: '광자 폭풍', desc: '레이저 피해 ×1.5 · 반사 +3 · 굵기·판정 ×1.3', mods: { kindDmg: { laser: 1.5 }, bounce: 3, beam: 1.3 } },
     { id: 'airraid', tank: 'carpet', rarity: 'legendary', icon: '✈️', name: '대공습', desc: '미사일 +3발 · 융단 폭격 피해 ×1.3', mods: { missiles: 3, kindDmg: { carpet: 1.3 } } },
+    { id: 'm_redalert', tank: 'carpet', rarity: 'mythic', icon: '🛫', name: '적색 경보', desc: '미사일 +2발 · 융단 폭격 피해 ×1.2', mods: {missiles: 2, kindDmg: {carpet: 1.2}} },
     { id: 'superball', tank: 'bumper', rarity: 'common', icon: '🏀', name: '슈퍼볼', desc: '범퍼탄 피해 ×1.15 · 폭발 범위 ×1.1', mods: { kindDmg: { bumper: 1.15 }, rad: 1.1 } },
     { id: 'chainreact', tank: 'bumper', rarity: 'legendary', icon: '🧨', name: '연쇄 반응', desc: '튈 때 4개로 분열 · 범퍼탄 피해 ×1.3', mods: { split: 4, kindDmg: { bumper: 1.3 } } },
+    { id: 'm_redball', tank: 'bumper', rarity: 'mythic', icon: '🔴', name: '폭주 탄환', desc: '범퍼탄 피해 ×1.4 · 폭발 범위 ×1.2', mods: {kindDmg: {bumper: 1.4}, rad: 1.2} },
     { id: 'marksman', tank: 'sniper', rarity: 'epic', icon: '🎯', name: '명사수', desc: '저격탄 피해 ×1.3 · 중력 ×0.7 · 조준선 ×1.5', mods: { kindDmg: { sniper: 1.3 }, grav: .7, scope: 1.5 } },
     { id: 'coilgun', tank: 'rail', rarity: 'common', icon: '🧲', name: '코일건', desc: '레일건 피해 ×1.08', mods: { kindDmg: { rail: 1.08 } } },
     { id: 'overcap', tank: 'rail', rarity: 'epic', icon: '⚡', name: '과충전', desc: '레일건 피해 ×1.15 · 빔 굵기·판정 ×1.3', mods: { kindDmg: { rail: 1.15 }, beam: 1.3 } },
-    { id: 'blizzard', tank: 'frost', rarity: 'epic', icon: '🌨️', name: '눈보라', desc: '얼음 범위 ×1.5 · 남는 차례 +1 · 냉각탄 피해 ×1.3', mods: { area: 1.5, turns: 1, kindDmg: { frost: 1.3 } } },
+    { id: 'blizzard', tank: 'frost', rarity: 'mythic', icon: '🌨️', name: '눈보라', desc: '얼음 범위 ×1.5 · 남는 차례 +1 · 냉각탄 피해 ×1.3', mods: { area: 1.5, turns: 1, kindDmg: { frost: 1.3 } } },
     { id: 'absolutezero', tank: 'frost', rarity: 'legendary', icon: '🧊', name: '절대영도', desc: '얼음 범위 ×1.7 · 남는 차례 +2 · 냉각탄 피해 ×1.5', mods: { area: 1.7, turns: 2, kindDmg: { frost: 1.5 } } },
     { id: 'nightfeast', tank: 'vampire', rarity: 'common', icon: '🦇', name: '밤의 만찬', desc: '흡혈탄 피해 ×1.15 · 회복 비율 +10%p', mods: { kindDmg: { vampire: 1.15 }, drain: .1 } },
     { id: 'monsoon', tank: 'water', rarity: 'epic', icon: '🌧️', name: '장마', desc: '물 범위 ×1.1 · 남는 차례 +1 · 물폭탄 피해 ×1.25', mods: { area: 1.1, turns: 1, kindDmg: { water: 1.25 } } },
     { id: 'leviathan', tank: 'water', rarity: 'legendary', icon: '🐋', name: '리바이어던', desc: '물 범위 ×1.18 · 남는 차례 +2 · 물폭탄 피해 ×1.4', mods: { area: 1.18, turns: 2, kindDmg: { water: 1.4 } } },
+    { id: 'm_redtide', tank: 'water', rarity: 'mythic', icon: '🦈', name: '적조', desc: '물 범위 ×1.12 · 남는 차례 +1 · 물폭탄 피해 ×1.35', mods: {area: 1.12, turns: 1, kindDmg: {water: 1.35}} },
     { id: 'shapedcharge', tank: 'explosive', rarity: 'common', icon: '🎇', name: '성형 작약', desc: '고폭탄 피해 ×1.15 (40 → 46)', mods: { kindDmg: { explosive: 1.15 } } },
     { id: 'grandmortar', tank: 'explosive', rarity: 'legendary', icon: '🏛️', name: '대구경 박격포', desc: '고폭탄 피해 ×1.5 (40 → 60) · 폭발 범위 ×1.3', mods: { kindDmg: { explosive: 1.5 }, rad: 1.3 } },
     { id: 'aegis', tank: 'intercept', rarity: 'rare', icon: '🔰', name: '이지스', desc: '요격 범위 ×1.25 · 요격 확률 +10%p', mods: { icptR: 1.25, icptP: .1 } },
     { id: 'irondome', tank: 'intercept', rarity: 'legendary', icon: '🏟️', name: '아이언 돔', desc: '터렛이 포탄 2발까지 요격 · 확률 +25%p · 범위 ×1.3', mods: { tickets: 1, icptP: .25, icptR: 1.3 } },
+    { id: 'm_redradar', tank: 'intercept', rarity: 'mythic', icon: '🚨', name: '적색 요격망', desc: '터렛이 포탄 2발까지 요격 · 확률 +15%p · 범위 ×1.2', mods: {tickets: 1, icptP: .15, icptR: 1.2} },
     { id: 'thunderclap', tank: 'echo', rarity: 'legendary', icon: '📯', name: '천둥소리', desc: '에코 피해 ×1.5 · 부채꼴 ×1.4 · 거리 감쇠 ×0.4', mods: { kindDmg: { echo: 1.5 }, arc: 1.4, fall: .4 } },
+    { id: 'm_roar', tank: 'echo', rarity: 'mythic', icon: '🦁', name: '포효', desc: '에코 피해 ×1.4 · 부채꼴 ×1.3 · 거리 감쇠 ×0.5', mods: {kindDmg: {echo: 1.4}, arc: 1.3, fall: .5} },
     // ----- 분열탄 (분열·파열 두 모드에 모두 적용 · shells: 작은 탄 수 ×N) -----
     { id: 'splitcore', tank: 'splitter', rarity: 'common', icon: '🧨', name: '고성능 뇌관', desc: '분열탄 피해 ×1.2 (분열·파열 모드 모두)', mods: { kindDmg: { splitter: 1.2 } } },
     { id: 'widesplit', tank: 'splitter', rarity: 'common', icon: '💥', name: '확산 장약', desc: '분열탄 폭발 범위 ×1.25 (분열·파열 모드 모두)', mods: { rad: 1.25 } },
     { id: 'moresplit', tank: 'splitter', rarity: 'rare', icon: '🫧', name: '다중 분열', desc: '작은 탄 ×1.5 (분열 6 → 9발 · 파열 10 → 15발)', mods: { shells: 1.5 } },
     { id: 'megasplit', tank: 'splitter', rarity: 'epic', icon: '🎇', name: '연쇄 분열', desc: '작은 탄 ×1.5 (분열 6 → 9 · 파열 10 → 15) · 분열탄 피해 ×1.2', mods: { shells: 1.5, kindDmg: { splitter: 1.2 } } },
     { id: 'armageddon', tank: 'splitter', rarity: 'legendary', icon: '☄️', name: '아마겟돈', desc: '작은 탄 ×2 (분열 6 → 12 · 파열 10 → 20) · 분열탄 피해 ×1.35', mods: { shells: 2, kindDmg: { splitter: 1.35 } } },
+    { id: 'm_redburst', tank: 'splitter', rarity: 'mythic', icon: '🌺', name: '진홍 폭발', desc: '작은 탄 ×1.5 · 분열탄 피해 ×1.35', mods: {shells: 1.5, kindDmg: {splitter: 1.35}} },
     // ----- 피닉스 (부활 전엔 기본탄 · 부활하면 화염탄=소이탄 · 부활 체력은 50 고정 · 부활 뒤에 고른 체력 증강만 적용돼요) -----
     { id: 'talon',     tank: 'phoenix', rarity: 'common', icon: '🪶', name: '맹금의 발톱',   desc: '기본탄 피해 ×1.15 (부활 전에 쏘는 포탄)',                      mods: { kindDmg: { basic: 1.15 } } },
     { id: 'ashes',     tank: 'phoenix', rarity: 'common', icon: '🌫️', name: '타고 남은 재',   desc: '화염탄 피해 ×1.15 · 불길 지속 시간 ×1.15 (부활 뒤)',           mods: { kindDmg: { incendiary: 1.15 }, fireMs: 1.15 } },
     { id: 'emberheart', tank: 'phoenix', rarity: 'rare', icon: '❤️‍🔥', name: '불씨의 심장',   desc: '최대 체력 +10 (부활한 뒤에 고르면 그대로 적용돼요)',              mods: { hp: 10 } },
     { id: 'flamewing', tank: 'phoenix', rarity: 'epic', icon: '🦅', name: '불꽃 날개',     desc: '불길 반경 ×1.15 · 화염탄 피해 ×1.1 (부활 뒤)',                 mods: { area: 1.15, kindDmg: { incendiary: 1.1 } } },
-    { id: 'rebirth',   tank: 'phoenix', rarity: 'legendary', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +15 · 기본탄 피해 ×1.1 · 화염탄 피해 ×1.1', mods: { hp: 15, kindDmg: { basic: 1.1, incendiary: 1.1 } } },
+    { id: 'rebirth',   tank: 'phoenix', rarity: 'mythic', icon: '🔥', name: '불사조의 축복', desc: '최대 체력 +15 · 기본탄 피해 ×1.1 · 화염탄 피해 ×1.1', mods: { hp: 15, kindDmg: { basic: 1.1, incendiary: 1.1 } } },
     // ----- 🌵 캑터스 (turns: 선인장이 박혀 있는 차례 +N · rad: 폭발 범위 = 선인장이 박히는 범위) -----
     { id: 'needles',   tank: 'cactus', rarity: 'common', icon: '📍', name: '바늘 가시',     desc: '캑터스 피해 ×1.2 (착탄 · 가시 모두)',                    mods: { kindDmg: { cactus: 1.2 } } },
     { id: 'sprawl',    tank: 'cactus', rarity: 'common', icon: '🌿', name: '퍼지는 씨앗',   desc: '폭발 범위 ×1.3 (선인장이 더 넓게 박혀요)',               mods: { rad: 1.3 } },
     { id: 'perennial', tank: 'cactus', rarity: 'rare', icon: '🪴', name: '다년생',         desc: '선인장이 박혀 있는 차례 +2 (3 → 5)',                    mods: { turns: 2 } },
     { id: 'desertking', tank: 'cactus', rarity: 'epic', icon: '🏜️', name: '사막의 왕',    desc: '박혀 있는 차례 +1 · 폭발 범위 ×1.2 · 캑터스 피해 ×1.25',  mods: { turns: 1, rad: 1.2, kindDmg: { cactus: 1.25 } } },
     { id: 'saguaro',   tank: 'cactus', rarity: 'legendary', icon: '🌵', name: '거대 사와로', desc: '박혀 있는 차례 +2 · 폭발 범위 ×1.3 · 캑터스 피해 ×1.4', mods: { turns: 2, rad: 1.3, kindDmg: { cactus: 1.4 } } },
+    { id: 'm_redthorn', tank: 'cactus', rarity: 'mythic', icon: '🌹', name: '붉은 가시', desc: '박혀 있는 차례 +1 · 폭발 범위 ×1.2 · 캑터스 피해 ×1.35', mods: {turns: 1, rad: 1.2, kindDmg: {cactus: 1.35}} },
     // ----- 공통 추가 (체력보다 공격·기동 쪽) -----
     { id: 'nimble', tank: null, rarity: 'common', icon: '🐇', name: '경량화', desc: '이동력 ×1.3 · 주는 피해 ×1.05', mods: { fuel: 1.3, dmg: 1.05 } },
     { id: 'sharpshot', tank: null, rarity: 'rare', icon: '🔪', name: '정밀 사격', desc: '주는 피해 ×1.15 · 폭발 범위 ×0.9', mods: { dmg: 1.15, rad: .9 } },
     { id: 'demolition', tank: null, rarity: 'rare', icon: '🏚️', name: '철거 전문가', desc: '폭발 범위 ×1.3 · 주는 피해 ×0.95', mods: { rad: 1.3, dmg: .95 } },
-    { id: 'berserker', tank: null, rarity: 'epic', icon: '😤', name: '광전사', desc: '주는 피해 ×1.35 · 받는 피해 ×1.15', mods: { dmg: 1.35, taken: 1.15 } },
+    { id: 'berserker', tank: null, rarity: 'mythic', icon: '😤', name: '광전사', desc: '주는 피해 ×1.35 · 받는 피해 ×1.15', mods: { dmg: 1.35, taken: 1.15 } },
     { id: 'scavenger', tank: null, rarity: 'rare', icon: '🧰', name: '고철 수집가', desc: '체력 즉시 +10 회복 · 주는 피해 ×1.08', mods: { heal: 10, dmg: 1.08 } },
     // ===== 🆕 대량 추가 증강 (탱크마다 3개씩 + 공통 + 웨이브 전용) =====
     { id: 'sharpen', tank: 'basic', rarity: 'rare', icon: '🗡️', name: '날 세운 탄두', desc: '기본탄 피해 ×1.2 · 폭발 범위 ×1.15', mods: { kindDmg: { basic: 1.2 }, rad: 1.15 } },
@@ -280,10 +301,10 @@
     { id: 'saturate', tank: 'cluster', rarity: 'epic', icon: '🎆', name: '포화 사격', desc: '소탄 수 ×1.5 · 집속탄 피해 ×1.25', mods: { shells: 1.5, kindDmg: { cluster: 1.25 } } },
     { id: 'gyro', tank: 'homing', rarity: 'common', icon: '🧭', name: '자이로', desc: '유도탄 불발 확률 절반 · 폭발 범위 ×1.1', mods: { dud: .5, rad: 1.1 } },
     { id: 'seekwar', tank: 'homing', rarity: 'rare', icon: '🎯', name: '추적 탄두', desc: '유도탄 피해 ×1.25 · 불발 확률 절반', mods: { kindDmg: { homing: 1.25 }, dud: .5 } },
-    { id: 'lockon', tank: 'homing', rarity: 'epic', icon: '📍', name: '락온', desc: '유도탄 피해 ×1.35 · 폭발 범위 ×1.2 · 불발 없음', mods: { kindDmg: { homing: 1.35 }, rad: 1.2, dud: 0 } },
+    { id: 'lockon', tank: 'homing', rarity: 'mythic', icon: '📍', name: '락온', desc: '유도탄 피해 ×1.35 · 폭발 범위 ×1.2 · 불발 없음', mods: { kindDmg: { homing: 1.35 }, rad: 1.2, dud: 0 } },
     { id: 'bore', tank: 'pierce', rarity: 'common', icon: '🔧', name: '천공 날', desc: '관통탄 피해 ×1.2 (드릴 포함)', mods: { kindDmg: { pierce: 1.2 } } },
     { id: 'tunneling', tank: 'pierce', rarity: 'rare', icon: '🚇', name: '터널링', desc: '관통탄 폭발 범위 ×1.5 · 피해 ×1.1', mods: { rad: 1.5, kindDmg: { pierce: 1.1 } } },
-    { id: 'diamondtip', tank: 'pierce', rarity: 'epic', icon: '💎', name: '다이아 팁', desc: '관통탄 피해 ×1.35 · 폭발 범위 ×1.2', mods: { kindDmg: { pierce: 1.35 }, rad: 1.2 } },
+    { id: 'diamondtip', tank: 'pierce', rarity: 'mythic', icon: '💎', name: '다이아 팁', desc: '관통탄 피해 ×1.35 · 폭발 범위 ×1.2', mods: { kindDmg: { pierce: 1.35 }, rad: 1.2 } },
     { id: 'mirrorcoat', tank: 'laser', rarity: 'common', icon: '🪩', name: '거울 코팅', desc: '레이저 반사 +1', mods: { bounce: 1 } },
     { id: 'focusbeam', tank: 'laser', rarity: 'rare', icon: '🔬', name: '집광', desc: '레이저 피해 ×1.25 · 굵기·판정 ×1.15', mods: { kindDmg: { laser: 1.25 }, beam: 1.15 } },
     { id: 'hallmirror', tank: 'laser', rarity: 'epic', icon: '🔁', name: '거울의 방', desc: '레이저 반사 +3 · 피해 ×1.15', mods: { bounce: 3, kindDmg: { laser: 1.15 } } },
@@ -298,10 +319,10 @@
     { id: 'multiply', tank: 'bumper', rarity: 'epic', icon: '🔀', name: '증식', desc: '튈 때 4개로 분열 · 범퍼탄 피해 ×1.15', mods: { split: 4, kindDmg: { bumper: 1.15 } } },
     { id: 'longbarrel', tank: 'sniper', rarity: 'common', icon: '📏', name: '긴 총열', desc: '저격탄 중력 ×0.75 · 조준 점선 ×1.5', mods: { grav: .75, scope: 1.5 } },
     { id: 'armorpierce', tank: 'sniper', rarity: 'rare', icon: '🔱', name: '철갑 저격', desc: '저격탄 피해 ×1.25 · 피격 범위 ×1.15', mods: { kindDmg: { sniper: 1.25 }, hitr: 1.15 } },
-    { id: 'deadshot', tank: 'sniper', rarity: 'epic', icon: '☠️', name: '일격필살', desc: '저격탄 피해 ×1.4 · 피격 범위 ×1.1', mods: { kindDmg: { sniper: 1.4 }, hitr: 1.1 } },
+    { id: 'deadshot', tank: 'sniper', rarity: 'mythic', icon: '☠️', name: '일격필살', desc: '저격탄 피해 ×1.4 · 피격 범위 ×1.1', mods: { kindDmg: { sniper: 1.4 }, hitr: 1.1 } },
     { id: 'railpolish', tank: 'rail', rarity: 'common', icon: '✨', name: '연마 레일', desc: '레일건 피해 ×1.1', mods: { kindDmg: { rail: 1.1 } } },
     { id: 'wideray', tank: 'rail', rarity: 'rare', icon: '📡', name: '광폭 빔', desc: '레일 빔 굵기·판정 ×1.3 · 피해 ×1.05', mods: { beam: 1.3, kindDmg: { rail: 1.05 } } },
-    { id: 'overclock', tank: 'rail', rarity: 'legendary', icon: '⏩', name: '오버클럭', desc: '쏜 뒤 충전 1단계에서 시작 · 레일건 피해 ×1.1', mods: { charge0: 1, kindDmg: { rail: 1.1 } } },
+    { id: 'overclock', tank: 'rail', rarity: 'mythic', icon: '⏩', name: '오버클럭', desc: '쏜 뒤 충전 1단계에서 시작 · 레일건 피해 ×1.1', mods: { charge0: 1, kindDmg: { rail: 1.1 } } },
     { id: 'massive', tank: 'gravity', rarity: 'common', icon: '⚫', name: '질량 증가', desc: '중력탄 피해 ×1.2', mods: { kindDmg: { gravity: 1.2 } } },
     { id: 'gravwell', tank: 'gravity', rarity: 'rare', icon: '🌌', name: '중력 우물', desc: '끌어당기는 범위 ×1.3 · 피해 ×1.1', mods: { rad: 1.3, kindDmg: { gravity: 1.1 } } },
     { id: 'neutronstar', tank: 'gravity', rarity: 'epic', icon: '💥', name: '중성자별', desc: '중력탄 피해 ×1.35 · 끌어당기는 범위 ×1.2', mods: { kindDmg: { gravity: 1.35 }, rad: 1.2 } },
@@ -325,7 +346,7 @@
     { id: 'lunareclipse', tank: 'shadow', rarity: 'epic', icon: '🌘', name: '월식', desc: '섀도우 피해 ×1.3 · 어둠 영역 반경 ×1.2', mods: { kindDmg: { shadow: 1.3 }, area: 1.2 } },
     { id: 'cannonade', tank: 'explosive', rarity: 'common', icon: '💣', name: '포격 교범', desc: '고폭탄 피해 ×1.2', mods: { kindDmg: { explosive: 1.2 } } },
     { id: 'wrecker', tank: 'explosive', rarity: 'rare', icon: '🏗️', name: '철거포', desc: '고폭탄 폭발 범위 ×1.3 · 피해 ×1.1', mods: { rad: 1.3, kindDmg: { explosive: 1.1 } } },
-    { id: 'citadel', tank: 'explosive', rarity: 'epic', icon: '🏯', name: '요새 포대', desc: '고폭탄 피해 ×1.3 · 최대 체력 +12 · 받는 피해 ×0.88', mods: { kindDmg: { explosive: 1.3 }, hp: 12, taken: .88 } },
+    { id: 'citadel', tank: 'explosive', rarity: 'mythic', icon: '🏯', name: '요새 포대', desc: '고폭탄 피해 ×1.3 · 최대 체력 +12 · 받는 피해 ×0.88', mods: { kindDmg: { explosive: 1.3 }, hp: 12, taken: .88 } },
     { id: 'longradar', tank: 'intercept', rarity: 'common', icon: '🛰️', name: '장거리 레이더', desc: '요격 범위 ×1.25 · 요격 확률 +5%p', mods: { icptR: 1.25, icptP: .05 } },
     { id: 'flak', tank: 'intercept', rarity: 'rare', icon: '🎆', name: '대공 파편', desc: '요격 범위 ×1.3 · 요격 확률 +10%p', mods: { icptR: 1.3, icptP: .1 } },
     { id: 'panoptic', tank: 'intercept', rarity: 'epic', icon: '👁️', name: '전방위 감시', desc: '터렛이 포탄 2발까지 요격 · 요격 범위 ×1.2', mods: { tickets: 1, icptR: 1.2 } },
@@ -360,8 +381,49 @@
     { id: 'fortitude', tank: null, rarity: 'epic', icon: '🏔️', name: '불굴', desc: '최대 체력 +15 · 받는 피해 ×0.9', mods: { hp: 15, taken: .9 } },
     { id: 'wargod', tank: null, rarity: 'epic', icon: '⚔️', name: '전신', desc: '주는 피해 ×1.2 · 폭발 범위 ×1.15 · 이동력 ×1.1', mods: { dmg: 1.2, rad: 1.15, fuel: 1.1 } },
     { id: 'guardian', tank: null, rarity: 'epic', icon: '😇', name: '수호천사', desc: '체력 즉시 +40 회복 · 최대 체력 +6 · 받는 피해 ×0.95', mods: { heal: 40, hp: 6, taken: .95 } },
-    { id: 'overkill', tank: null, rarity: 'legendary', icon: '💀', name: '오버킬', desc: '주는 피해 ×1.35 · 폭발 범위 ×1.15 · 최대 체력 +6', mods: { dmg: 1.35, rad: 1.15, hp: 6 } },
+    { id: 'overkill', tank: null, rarity: 'mythic', icon: '💀', name: '오버킬', desc: '주는 피해 ×1.35 · 폭발 범위 ×1.15 · 최대 체력 +6', mods: { dmg: 1.35, rad: 1.15, hp: 6 } },
     { id: 'inviolable', tank: null, rarity: 'legendary', icon: '✨', name: '불가침', desc: '받는 피해 ×0.8 · 최대 체력 +15 · 이동력 ×1.1', mods: { taken: .8, hp: 15, fuel: 1.1 } },
+    { id: 'm_redarmor', tank: null, rarity: 'mythic', icon: '🥋', name: '진홍 갑주', desc: '받는 피해 ×0.85 · 최대 체력 +10', mods: {taken: .85, hp: 10} },
+    { id: 'm_predator', tank: null, rarity: 'mythic', icon: '🐺', name: '포식자', desc: '주는 피해 ×1.15 · 적에게 준 피해의 10%만큼 체력 회복', mods: {dmg: 1.15, leech: .1} },
+    { id: 'm_redcomet', tank: null, rarity: 'mythic', icon: '☄️', name: '붉은 혜성', desc: '주는 피해 ×1.25 · 폭발 범위 ×1.2', mods: {dmg: 1.25, rad: 1.2} },
+    { id: 'm_vanguard', tank: null, rarity: 'mythic', icon: '🚩', name: '선봉장', desc: '주는 피해 ×1.15 · 이동력 ×1.4 · 최대 체력 +8', mods: {dmg: 1.15, fuel: 1.4, hp: 8} },
+    { id: 'm_ironblood', tank: null, rarity: 'mythic', icon: '❣️', name: '철혈', desc: '최대 체력 +18 · 내 차례마다 체력 +3', mods: {hp: 18, regen: 3} },
+    { id: 'e_sharp', tank: null, rarity: 'epic', icon: '🔪', name: '예리한 포신', desc: '치명타 확률 +18% · 주는 피해 ×1.08', mods: {crit: .18, dmg: 1.08} },
+    { id: 'e_reaper', tank: null, rarity: 'epic', icon: '🪦', name: '마무리 일격', desc: '체력 30% 이하 적에게 피해 ×1.45 · 폭발 범위 ×1.1', mods: {exec: 1.45, rad: 1.1} },
+    { id: 'e_opening', tank: null, rarity: 'epic', icon: '🥇', name: '개전 포격', desc: '체력이 가득 찬 적에게 피해 ×1.45 · 주는 피해 ×1.05', mods: {first: 1.45, dmg: 1.05} },
+    { id: 'e_skyline', tank: null, rarity: 'epic', icon: '🏹', name: '지평선 사격', desc: '멀수록 피해 증가 (최대 +40%) · 폭발 범위 ×1.1', mods: {far: .4, rad: 1.1} },
+    { id: 'e_clinch', tank: null, rarity: 'epic', icon: '🤼', name: '밀착 포격', desc: '가까울수록 피해 증가 (최대 +40%) · 받는 피해 ×0.93', mods: {close: .4, taken: .93} },
+    { id: 'e_thorns', tank: null, rarity: 'epic', icon: '🌵', name: '강철 가시', desc: '받은 피해의 25% 반사 · 최대 체력 +10', mods: {thornsR: .25, hp: 10} },
+    { id: 'e_ghost', tank: null, rarity: 'epic', icon: '👻', name: '잔영', desc: '12% 확률로 피해 회피 · 이동력 ×1.25', mods: {dodge: .12, fuel: 1.25} },
+    { id: 'e_bulkshield', tank: null, rarity: 'epic', icon: '🧿', name: '수호 방벽', desc: '내 차례마다 8 보호막 · 최대 체력 +10', mods: {guard: 8, hp: 10} },
+    { id: 'e_repair', tank: null, rarity: 'epic', icon: '🔧', name: '야전 정비', desc: '내 차례마다 체력 +4 · 받는 피해 ×0.94', mods: {regen: 4, taken: .94} },
+    { id: 'e_shell', tank: null, rarity: 'epic', icon: '🧨', name: '고압 탄약', desc: '폭발 범위 ×1.25 · 주는 피해 ×1.12', mods: {rad: 1.25, dmg: 1.12} },
+    { id: 'e_engine', tank: null, rarity: 'epic', icon: '🏎️', name: '터보 엔진', desc: '이동력 ×1.6 · 주는 피해 ×1.15', mods: {fuel: 1.6, dmg: 1.15} },
+    { id: 'e_leechplate', tank: null, rarity: 'epic', icon: '🦇', name: '흡혈 장갑', desc: '준 피해의 8% 회복 · 받는 피해 ×0.93', mods: {leech: .08, taken: .93} },
+    { id: 'm_assassin', tank: null, rarity: 'mythic', icon: '🥷', name: '암살자', desc: '치명타 확률 +20% · 체력 30% 이하 적에게 피해 ×1.4', mods: {crit: .2, exec: 1.4} },
+    { id: 'm_hunter', tank: null, rarity: 'mythic', icon: '🦅', name: '매의 사냥', desc: '멀수록 피해 증가 (최대 +45%) · 치명타 확률 +12%', mods: {far: .45, crit: .12} },
+    { id: 'm_gladiator', tank: null, rarity: 'mythic', icon: '⚔️', name: '투기장의 왕', desc: '가까울수록 피해 증가 (최대 +45%) · 준 피해의 10% 회복', mods: {close: .45, leech: .1} },
+    { id: 'm_ambush', tank: null, rarity: 'mythic', icon: '🐍', name: '기습', desc: '체력이 가득 찬 적에게 피해 ×1.6 · 주는 피해 ×1.1', mods: {first: 1.6, dmg: 1.1} },
+    { id: 'm_mirror', tank: null, rarity: 'mythic', icon: '🪞', name: '복수의 거울', desc: '받은 피해의 35% 반사 · 받는 피해 ×0.9', mods: {thornsR: .35, taken: .9} },
+    { id: 'm_mirage', tank: null, rarity: 'mythic', icon: '🌀', name: '신기루', desc: '16% 확률로 피해 회피 · 주는 피해 ×1.15', mods: {dodge: .16, dmg: 1.15} },
+    { id: 'm_aegis', tank: null, rarity: 'mythic', icon: '🛡️', name: '진홍 보호막', desc: '내 차례마다 15 보호막 · 최대 체력 +8', mods: {guard: 15, hp: 8} },
+    { id: 'm_madness', tank: null, rarity: 'mythic', icon: '🤬', name: '광란', desc: '잃은 체력 10%마다 피해 +6% · 최대 체력 +12', mods: {rage: .06, hp: 12} },
+    { id: 'm_lifetree', tank: null, rarity: 'mythic', icon: '🌳', name: '생명수', desc: '내 차례마다 체력 +5 · 최대 체력 +12', mods: {regen: 5, hp: 12} },
+    { id: 'm_siegeheart', tank: null, rarity: 'mythic', icon: '🏯', name: '공성 심장', desc: '폭발 범위 ×1.3 · 주는 피해 ×1.15 · 받는 피해 ×0.95', mods: {rad: 1.3, dmg: 1.15, taken: .95} },
+    { id: 'm_stormrun', tank: null, rarity: 'mythic', icon: '🌪️', name: '질풍 돌격', desc: '이동력 ×1.7 · 주는 피해 ×1.2 · 8% 확률로 회피', mods: {fuel: 1.7, dmg: 1.2, dodge: .08} },
+    { id: 'm_redpact', tank: null, rarity: 'mythic', icon: '📜', name: '붉은 계약', desc: '주는 피해 ×1.45 · 받는 피해 ×1.15 · 준 피해의 8% 회복', mods: {dmg: 1.45, taken: 1.15, leech: .08} },
+    { id: 'l_death', tank: null, rarity: 'legendary', icon: '💀', name: '사신의 선고', desc: '체력 30% 이하 적에게 피해 ×1.8 · 치명타 확률 +20%', mods: {exec: 1.8, crit: .2} },
+    { id: 'l_starshot', tank: null, rarity: 'legendary', icon: '🌟', name: '별을 쏘는 자', desc: '멀수록 피해 증가 (최대 +70%) · 폭발 범위 ×1.2', mods: {far: .7, rad: 1.2} },
+    { id: 'l_warlion', tank: null, rarity: 'legendary', icon: '🦁', name: '사자의 심장', desc: '가까울수록 피해 증가 (최대 +65%) · 최대 체력 +20', mods: {close: .65, hp: 20} },
+    { id: 'l_firstlaw', tank: null, rarity: 'legendary', icon: '⚖️', name: '첫 번째 법칙', desc: '체력이 가득 찬 적에게 피해 ×1.9 · 주는 피해 ×1.15', mods: {first: 1.9, dmg: 1.15} },
+    { id: 'l_vampking', tank: null, rarity: 'legendary', icon: '🩸', name: '피의 군주', desc: '준 피해의 22% 회복 · 주는 피해 ×1.2', mods: {leech: .22, dmg: 1.2} },
+    { id: 'l_phantom', tank: null, rarity: 'legendary', icon: '🌫️', name: '환영 군주', desc: '22% 확률로 피해 회피 · 주는 피해 ×1.2', mods: {dodge: .22, dmg: 1.2} },
+    { id: 'l_hedgehog', tank: null, rarity: 'legendary', icon: '🦔', name: '천 개의 가시', desc: '받은 피해의 50% 반사 · 최대 체력 +18', mods: {thornsR: .5, hp: 18} },
+    { id: 'l_holyshield', tank: null, rarity: 'legendary', icon: '🔱', name: '신성한 방패', desc: '내 차례마다 20 보호막 · 받는 피해 ×0.92', mods: {guard: 20, taken: .92} },
+    { id: 'l_lucky7', tank: null, rarity: 'legendary', icon: '🎯', name: '운명의 조준', desc: '치명타 확률 +30% · 치명타 피해 ×2.0 · 폭발 범위 ×1.1', mods: {crit: .3, critX: 2, rad: 1.1} },
+    { id: 'l_eternal', tank: null, rarity: 'legendary', icon: '♾️', name: '영원한 생명', desc: '내 차례마다 체력 +8 · 최대 체력 +20', mods: {regen: 8, hp: 20} },
+    { id: 'l_nova', tank: null, rarity: 'legendary', icon: '💫', name: '대폭발 핵', desc: '폭발 범위 ×1.45 · 주는 피해 ×1.25', mods: {rad: 1.45, dmg: 1.25} },
+    { id: 'l_overlord', tank: null, rarity: 'legendary', icon: '👑', name: '패왕', desc: '주는 피해 ×1.3 · 받는 피해 ×0.88 · 최대 체력 +8', mods: {dmg: 1.3, taken: .88, hp: 8} },
     { id: 'w_scout', tank: null, wave: true, rarity: 'common', icon: '🔭', name: '척후병', desc: '이동력 ×1.3 · 살아있는 적 1명당 받는 피해 -2%', mods: { fuel: 1.3, crowdTaken: .02 } },
     { id: 'w_shrapnel', tank: null, wave: true, rarity: 'rare', icon: '💥', name: '파편 폭풍', desc: '폭발 범위 ×1.25 · 살아있는 적 1명당 주는 피해 +3%', mods: { rad: 1.25, crowdDmg: .03 } },
     { id: 'w_medic', tank: null, wave: true, rarity: 'rare', icon: '🩺', name: '전투 의무병', desc: '처치 시 체력 +8 회복 · 최대 체력 +6', mods: { killHeal: 8, hp: 6 } },
@@ -639,6 +701,8 @@
   function parts(a, x) {                // 능력치 묶음 x 를 설명 문구 조각들로
     const t = a.tank, out = [];
     if (x.load) { const L = LOADS[x.load]; out.push(L ? `${L.nm} 장전 · ${L.d}` : '새 포탄 장전'); out.push('탄 버튼(E)으로 쏠 포탄을 골라요'); }
+    if (x.cxEdit === 'realloc') out.push('고르면 TANK LAB 화면이 열려요', '피해 · 체력 · 이동력 · 충전 속도 포인트(35)를 처음부터 다시 나눠요', '체력이 바뀌면 현재 체력도 그만큼 따라가요');
+    if (x.cxEdit === 'spec') out.push('고르면 TANK LAB 화면이 열려요', '피해 · 체력 · 이동력 · 충전 속도 중 하나를 골라 +' + CX.SPEC + '단계 (포인트와 별개 · 최대 ' + CX.MAX + ')');
     if (x.homeLock) out.push('막히면 지형을 따라 반드시 명중');
     if (x.ultGain) out.push(`필살기 게이지 충전량 ×${n2(x.ultGain)}`);
     if (x.ultMul) out.push(`궁극기 포탄 피해 ×${n2(x.ultMul)}`);
@@ -790,7 +854,8 @@
   const RARITY = [
     { id: 'common',    name: '일반',  color: '#c9d3f2', w: 60 },
     { id: 'rare',      name: '레어',  color: '#4dd2ff', w: 28 },
-    { id: 'epic',      name: '에픽',  color: '#c06bff', w: 10 },
+    { id: 'epic',      name: '에픽',  color: '#c06bff', w: 7 },
+    { id: 'mythic',    name: '신화',  color: '#ff3b3b', w: 3 },
     { id: 'legendary', name: '전설',  color: '#ffb62e', w: 2 },
     { id: 'curse',     name: '저주',  color: '#ff4d8a', w: 0 },   // 저주: 일반 선택지에는 절대 안 나와요 (카오스 모드 전용)
   ];
@@ -807,7 +872,7 @@
     const m0 = have.length ? calc(have) : null, noDud = m0 && m0.dud === 0;   // 이미 불발 없음이면 불발을 줄이는 증강은 빼요 (다른 큰 효과가 있는 에픽·전설은 남겨요)
     const dudAug = a => (a.mods && a.mods.dud !== undefined) || (a.lv && a.lv[0] && a.lv[0].dud !== undefined);
     const hasUlt = have.some(h => byId[h] && byId[h].relic);   // ⚡ 궁극기(보스 특성)를 가진 사람만 궁극기 전용 증강이 나와요
-    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.ult || hasUlt) && (!a.ultOf || have.includes(a.ultOf)) && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && (!a.custom || custom) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
+    let ok = POOL.filter(a => !a.curse && !a.relic && (!a.ult || hasUlt) && (!a.ultOf || have.includes(a.ultOf)) && (!a.sub || levelOf(have, a.id) > 0) && !(SUBS[a.id] && have.some(h => byId[h] && byId[h].sub === a.id)) && !(noDud && dudAug(a) && levelOf(have, a.id) === 0 && a.rarity !== 'epic' && a.rarity !== 'mythic' && a.rarity !== 'legendary') && !banned.includes(a.id) && (a.tank === null || a.tank === tank) && (!a.wave || wave) && (!a.disaster || nat) && (!a.custom || custom) && levelOf(have, a.id) < maxLv(a, cap));   // a.wave: 웨이브 서바이벌에서만 · a.disaster: 자연재해 모드에서만 나와요
     const out = [], takeOne = cands => { const a = draw(cands); if (a) { out.push(a); ok = ok.filter(o => o !== a); } };
     const own = ok.filter(a => levelOf(have, a.id) > 0);   // 강화 칸: 이미 가진 증강(3단계 미만) 하나를 끼워 넣어요
     const ownSub = own.filter(a => a.sub);   // 🔮 고른 원소 각인은 강화 카드로 자주 나와요
@@ -817,7 +882,7 @@
     if (hasUlt && n > 1 && Math.random() < ULT_SLOT) { const uv = ok.filter(a => a.ult && levelOf(have, a.id) < maxLv(a, cap)); if (uv.length) takeOne(uv); }   // ⚡ 선택지 한 칸은 궁극기 전용 증강으로 (확률)
     if (hasUlt && n > 1 && Math.random() < ULT_OWN_SLOT) { const ov = ok.filter(a => a.ultOf && levelOf(have, a.id) < maxLv(a, cap)); if (ov.length) takeOne(ov); }   // 🎖️ 내 궁극기 전용 증강 한 칸 (확률)
     if (nat && n > 1 && Math.random() < NAT_SLOT) { const nv = ok.filter(a => a.disaster); if (nv.length) takeOne(nv); }   // 🌋 자연재해 모드: 선택지 한 칸은 재해 전용 증강으로 (확률)
-    if (custom && n > 1 && Math.random() < LOAD_SLOT) { const lv = ok.filter(a => a.custom); if (lv.length) takeOne(lv); }   // 🎛️ 커스텀 모드: 선택지 한 칸은 포탄 장전 증강으로 (확률)
+    if (custom && n > 1 && Math.random() < LOAD_SLOT) { const lv = ok.filter(a => a.custom && a.mods && a.mods.load); if (lv.length) takeOne(lv); }   // 🎛️ 커스텀 모드: 선택지 한 칸은 포탄 장전 증강으로 (확률)
     for (let need = Math.min(SPECIFIC_SLOTS, n) - out.filter(a => a.tank === tank).length; need > 0; need--) { const sp = ok.filter(a => a.tank === tank); if (sp.length) takeOne(sp); }
     while (out.length < n && ok.length) takeOne(ok);
     return shuffle(out).map(a => a.id);
@@ -925,33 +990,36 @@
     { id: 'none',   ic: '⚪', nm: '없음', col: '#c9d3f2', st: null },
   ];
   const CX = {
-    BUDGET: 30, MAX: 20, DEF: { dm: 5, df: 5, mv: 5 }, EL_CHANCE: .4,
+    BUDGET: 35, MAX: 30, DEF: { dm: 5, df: 5, mv: 5, uc: 5 }, EL_CHANCE: .4,
     ELEMENTS: CX_ELEMENTS, EL: {},
+    SPEC: 3,                        // 🧪 전문화: 고른 능력치가 오르는 단계 (포인트 35개와 별개 · 최대 MAX)
+    eff(b, s) { if (!b) return b; const c = { dm: b.dm, df: b.df, mv: b.mv, uc: b.uc, el: b.el }; if (s && c[s] !== undefined) c[s] = Math.min(CX.MAX, c[s] + CX.SPEC); return c; },   // 🎛️ 배분한 단계(b) + 전문화(s) = 실제로 적용되는 단계
     DMG_BASE: 20,                   // 기본(5단계) 피해 수치
     HP_BASE: 150,                   // 기본(5단계) 체력 — 난전 기본 체력은 300이라, 궁극기가 너무 세다 싶으면 이 숫자를 올리세요
-    dmgVal: l => 10 + 2 * l,        // 피해 수치: 10 ~ 30 (단계마다 +2)
-    hpVal: l => Math.round(CX.HP_BASE * (.6 + .08 * l)),   // 체력: 기본의 ×0.60 ~ ×1.40 (기본 100이면 60 ~ 140)
-    dmgMul: l => (10 + 2 * l) / 20,       // 계산용: 피해 수치 ÷ 기본 20  → ×0.50 ~ ×1.50
-    fuelMul: l => .5 + .1 * l,      // 이동력: ×0.50 ~ ×1.50
+    dmgVal: l => 10 + 2 * l,        // 피해 수치: 10 ~ 70 (단계마다 +2)
+    hpVal: l => Math.round(CX.HP_BASE * (.6 + .08 * l)),   // 체력: 기본의 ×0.60 ~ ×3.00 (기본 100이면 60 ~ 300)
+    dmgMul: l => (10 + 2 * l) / 20,       // 계산용: 피해 수치 ÷ 기본 20  → ×0.50 ~ ×3.50
+    fuelMul: l => .5 + .1 * l,      // 이동력: ×0.50 ~ ×3.50
+    ultMul: l => .5 + .1 * (l ?? 5),   // ⚡ 궁극기 충전 속도: ×0.50 ~ ×3.50
     clean(o) {   // 받은 값을 규칙에 맞게 다듬어요 (정수 · 0~MAX · 합계 BUDGET 이하 · 모르는 속성은 없음) — 객체가 아니면 null
       if (!o || typeof o !== 'object') return null;
-      const c = { dm: 0, df: 0, mv: 0, el: CX.EL[o.el] ? o.el : 'none' };
-      ['dm', 'df', 'mv'].forEach(k => { const v = Math.round(+o[k]); c[k] = Number.isFinite(v) ? Math.max(0, Math.min(CX.MAX, v)) : CX.DEF[k]; });
-      let over = c.dm + c.df + c.mv - CX.BUDGET;
-      while (over > 0) { const k = ['dm', 'df', 'mv'].sort((a, b) => c[b] - c[a])[0]; c[k]--; over--; }   // 넘치면 가장 높은 것부터 깎아요
+      const c = { dm: 0, df: 0, mv: 0, uc: 0, el: CX.EL[o.el] ? o.el : 'none' };
+      ['dm', 'df', 'mv', 'uc'].forEach(k => { const v = Math.round(+o[k]); c[k] = Number.isFinite(v) ? Math.max(0, Math.min(CX.MAX, v)) : CX.DEF[k]; });
+      let over = c.dm + c.df + c.mv + c.uc - CX.BUDGET;
+      while (over > 0) { const k = ['dm', 'df', 'mv', 'uc'].sort((a, b) => c[b] - c[a])[0]; c[k]--; over--; }   // 넘치면 가장 높은 것부터 깎아요
       return c;
     },
     random() {   // 무작위 구성: 5/5/5 에서 포인트를 몇 번 옮겨요 (합계는 그대로)
-      const c = { dm: 5, df: 5, mv: 5 }, ks = ['dm', 'df', 'mv'];
-      for (let n = 0; n < 6; n++) { const a = ks[Math.floor(Math.random() * 3)], b = ks[Math.floor(Math.random() * 3)]; if (a !== b && c[a] > 0 && c[b] < CX.MAX) { c[a]--; c[b]++; } }
-      for (let n = CX.BUDGET - c.dm - c.df - c.mv; n > 0; ) { const a = ks[Math.floor(Math.random() * 3)]; if (c[a] < CX.MAX) { c[a]++; n--; } }   // 남는 포인트도 나눠 줘요
+      const c = { dm: 5, df: 5, mv: 5, uc: 5 }, ks = ['dm', 'df', 'mv', 'uc'];
+      for (let n = 0; n < 6; n++) { const a = ks[Math.floor(Math.random() * ks.length)], b = ks[Math.floor(Math.random() * ks.length)]; if (a !== b && c[a] > 0 && c[b] < CX.MAX) { c[a]--; c[b]++; } }
+      for (let n = CX.BUDGET - c.dm - c.df - c.mv - c.uc; n > 0; ) { const a = ks[Math.floor(Math.random() * ks.length)]; if (c[a] < CX.MAX) { c[a]++; n--; } }   // 남는 포인트도 나눠 줘요
       const pool = CX_ELEMENTS.filter(e => e.st);
       c.el = pool[Math.floor(Math.random() * pool.length)].id;
       return c;
     },
     apply(m, cx) {   // 계산된 능력치(m)에 커스텀 단계를 곱해요 (난전 규칙으로 수치 버프를 걷어낸 뒤에 불러요) · 체력은 서버가 최대 체력으로 정해요
       if (!m || !cx) return m;
-      m.dmg *= CX.dmgMul(cx.dm); m.fuel *= CX.fuelMul(cx.mv);
+      m.dmg *= CX.dmgMul(cx.dm); m.fuel *= CX.fuelMul(cx.mv); m.ultGain *= CX.ultMul(cx.uc);
       return m;
     },
   };

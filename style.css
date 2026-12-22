@@ -908,6 +908,7 @@
   .acard.r1{--rc:#4dd2ff;--rg:77,210,255;background:linear-gradient(160deg,rgba(14,52,84,.9),rgba(10,16,42,.92))}
   .acard.r2{--rc:#c06bff;--rg:192,107,255;background:linear-gradient(160deg,rgba(62,26,100,.92),rgba(18,10,46,.94))}
   .acard.r3{--rc:#ffb62e;--rg:255,182,46;background:linear-gradient(160deg,rgba(104,64,10,.94),rgba(40,20,8,.95))}
+  .acard.r5{--rc:#ff3b3b;--rg:255,59,59;background:linear-gradient(160deg,rgba(104,14,18,.94),rgba(36,4,8,.95))}
   .acard.r4{--rc:#ff4d8a;--rg:255,77,138;background:repeating-linear-gradient(135deg,rgba(255,77,138,.06) 0 10px,transparent 10px 20px),linear-gradient(160deg,rgba(80,10,46,.95),rgba(26,4,20,.96))}   /* 저주 (카오스 모드) */
   .acard.r4 .ic{filter:drop-shadow(0 0 8px rgba(255,77,138,.8))}
   .acard.r4 .rk::before{content:'😈 '}
@@ -915,13 +916,14 @@
   .acard .rk{flex:none;font:900 clamp(9px,calc(1.8 * var(--vh,1vh)),12px)/1 'Chakra Petch','Noto Sans KR',sans-serif;letter-spacing:.1em;padding:2px 8px;border-radius:99px;color:#0b0f26;background:var(--rc)}
   .acard .atr{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}
   .acard>*{position:relative;z-index:1}   /* 글씨·아이콘은 항상 빛 효과 위에 */
-  .acard.r2::after,.acard.r3::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background-size:250% 100%;background-repeat:no-repeat;animation:ashine 3s ease-in-out infinite}
+  .acard.r2::after,.acard.r3::after,.acard.r5::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background-size:250% 100%;background-repeat:no-repeat;animation:ashine 3s ease-in-out infinite}
   .acard.r2::after{background-image:linear-gradient(105deg,transparent 40%,rgba(210,160,255,.13) 50%,transparent 60%)}
   .acard.r3::after{background-image:linear-gradient(105deg,transparent 40%,rgba(255,225,140,.16) 50%,transparent 60%)}
+  .acard.r5::after{background-image:linear-gradient(105deg,transparent 40%,rgba(255,130,130,.16) 50%,transparent 60%)}
   @keyframes ashine{0%,40%{background-position:130% 0}100%{background-position:-30% 0}}
   /* ---------- 증강 선택 화면 (개선) ---------- */
   #aglow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 50% 52%,color-mix(in srgb,var(--gc,#7c9bff) 30%,transparent),transparent 70%);opacity:.9;z-index:0}
-  #aglow[data-r="3"]{animation:aglow 1.8s ease-in-out infinite}
+  #aglow[data-r="3"],#aglow[data-r="5"]{animation:aglow 1.8s ease-in-out infinite}
   #aglow[data-r="2"]{animation:aglow 2.6s ease-in-out infinite}
   @keyframes aglow{0%,100%{opacity:.65}50%{opacity:1}}
   #aug>*{position:relative;z-index:1}
@@ -2521,6 +2523,7 @@ body:has(#bossbar:not([hidden])) #info{top:calc(env(safe-area-inset-top,0px) + 9
 .nc.r1{--mat:radial-gradient(ellipse 90% 50% at 50% 0,rgba(77,210,255,.3),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 0l14 8v16L14 32 0 24V8zM14 32v16' fill='none' stroke='%234dd2ff' stroke-opacity='.08'/%3E%3C/svg%3E"),linear-gradient(165deg,#0f3550,#0a1c33 55%,#07101f)}
 .nc.r2{--mat:radial-gradient(ellipse 70% 40% at 30% 20%,rgba(200,110,255,.32),transparent 70%),radial-gradient(ellipse 60% 35% at 80% 70%,rgba(255,90,200,.16),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 45%,#f3d8ff,transparent),radial-gradient(1px 1px at 40% 60%,#fff,transparent),radial-gradient(1px 1px at 15% 80%,#e9c9ff,transparent),linear-gradient(165deg,#34175a,#1c0e38 55%,#0f0820)}
 .nc.r3{--mat:radial-gradient(ellipse 80% 45% at 50% 18%,rgba(255,190,80,.3),transparent 70%),linear-gradient(165deg,#3e240a,#221306 55%,#120903)}
+.nc.r5{--mat:radial-gradient(ellipse 80% 45% at 50% 18%,rgba(255,60,60,.36),transparent 70%),linear-gradient(165deg,#450b10,#270508 55%,#140204)}
 .nc.r4{--mat:radial-gradient(ellipse 80% 45% at 50% 20%,rgba(255,60,120,.3),transparent 70%),repeating-linear-gradient(135deg,rgba(255,77,138,.05) 0 8px,transparent 8px 16px),linear-gradient(165deg,#3e0d22,#220614 55%,#12030a)}
 .nc.fu{--mat:radial-gradient(ellipse 70% 45% at 50% 22%,rgba(244,114,182,.35),transparent 70%),radial-gradient(ellipse 60% 40% at 20% 80%,rgba(120,90,255,.18),transparent 70%),linear-gradient(165deg,#3a1236,#1d0a24 55%,#0e0614)}
 .nc.sw{--mat:radial-gradient(ellipse 80% 45% at 50% 18%,rgba(94,234,212,.28),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 0l14 8v16L14 32 0 24V8zM14 32v16' fill='none' stroke='%235eead4' stroke-opacity='.07'/%3E%3C/svg%3E"),linear-gradient(165deg,#0e3a3a,#0a2226 55%,#061214)}
@@ -3613,6 +3616,14 @@ body.ultarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index
 #brawlpick .cxp[hidden]{display:none}
 #brawlpick .cxp .grid{flex:1;min-height:0;align-content:start;overflow:visible}
 #brawlpick .cxel button i{font-style:normal;font-size:24px;line-height:44px;height:44px}
+#brawlpick .cxspec{display:grid;gap:8px}
+#brawlpick .cxspec button{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1px solid #2f3756;border-radius:10px;background:rgba(8,10,24,.6);color:#c9d3f2;font-family:'Noto Sans KR',sans-serif}
+#brawlpick .cxspec button em{grid-row:1/3;font-style:normal;font-size:24px;text-align:center}
+#brawlpick .cxspec button b{font-size:14px;font-weight:800;color:#fff}
+#brawlpick .cxspec button span{font:800 14px 'Noto Sans KR',sans-serif;color:var(--uc);text-align:right}
+#brawlpick .cxspec button span i{font-style:normal;color:#8f99b8;margin:0 2px}
+#brawlpick .cxspec button small{grid-column:2/4;font-size:11px;color:#8f99b8}
+#brawlpick .cxspec button.on{border-color:var(--uc);background:color-mix(in srgb,var(--uc) 16%,#080a18);box-shadow:0 0 12px color-mix(in srgb,var(--uc) 45%,transparent)}
 #brawlpick .cxpt{display:flex;align-items:center;gap:10px;font:700 12px 'Noto Sans KR',sans-serif;color:#b4bdd8;flex:none}
 #brawlpick .cxpt .pb{flex:1;display:grid;grid-template-columns:repeat(15,1fr);gap:2px}
 #brawlpick .cxpt .pb i{height:8px;border-radius:2px;background:#1b2240}
@@ -3740,8 +3751,131 @@ body.ultarm::after{content:'';position:fixed;inset:0;pointer-events:none;z-index
 @keyframes cxflick{50%{opacity:.75}}
 #brawlpick.cx .pv.fx canvas{filter:saturate(1.15) brightness(1.1)}
 #brawlpick.cx .cxs .mk{left:calc(14px + (100% - 28px)*var(--df)/var(--mx))}
-#brawlpick.cx .cxs .rl::after{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(5% - 1px),rgba(3,20,32,.85) calc(5% - 1px),rgba(3,20,32,.85) 5%)}
+#brawlpick.cx .cxs .rl::after{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / 30 - 1px),rgba(3,20,32,.85) calc(100% / 30 - 1px),rgba(3,20,32,.85) calc(100% / 30))}
 
 /* 🎖️ 이모지 뱃지 안쪽도 증강 뱃지처럼: 어두운 속판 + 속성색 후광 */
 .eb .ebi{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--c) 42%,#0b0e22) 0,#0b0e22 66%)}
 .eb .ebs{filter:drop-shadow(0 0 .07em var(--c)) drop-shadow(0 0 .14em var(--c))}
+/* 🎛️ 능력치가 4줄이라 낮은 가로 화면에서는 촘촘하게 */
+@media (orientation:landscape) and (max-height:520px){
+  #brawlpick.cx .cxp[data-p="stat"]{gap:3px}
+  #brawlpick.cx .cxr{padding:2px 8px 1px;gap:0}
+  #brawlpick.cx .cxr .cxs{height:26px}
+  #brawlpick.cx .cxr button{width:28px;height:26px}
+  #brawlpick.cx .cxr .cxv{font-size:15px}
+  #brawlpick.cx .cxr .cxhd svg,#brawlpick.cx .cxr .cxn em{max-height:18px;font-size:15px}
+  #brawlpick.cx .cxr .cxn small{display:none}
+  #brawlpick.cx .cxh{display:none}
+}
+/* 🎛️ 커스텀 설계: 탭 없이 능력치 · 속성 · 궁극기를 한 화면에 (칸 높이를 화면 높이에 맞춰요) */
+#brawlpick.cx.one{grid-template-columns:minmax(0,1.9fr) minmax(0,.8fr)}
+#brawlpick.cx.one .cxl{gap:4px;overflow:hidden}
+#brawlpick.cx.one .cxp{flex:none;overflow:visible;padding:0 2px;gap:3px}
+#brawlpick.cx.one .cxp[data-p="stat"]{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+#brawlpick.cx.one .cxpt{grid-column:1/-1}
+#brawlpick.cx.one .cxpt .pb{grid-template-columns:repeat(35,1fr)}
+#brawlpick.cx.one .cxh{display:none}
+#brawlpick.cx.one .cxr{padding:3px 6px 2px;gap:0;min-width:0}
+#brawlpick.cx.one .cxn{font-size:13px}
+#brawlpick.cx.one .cxn small,#brawlpick.cx.one .cxen{display:none}
+#brawlpick.cx.one .cxv{font-size:16px}
+#brawlpick.cx.one .cxdl{min-width:2.4em}
+#brawlpick.cx.one .cxsl{gap:2px}
+#brawlpick.cx.one .cxs{height:28px}
+#brawlpick.cx.one .cxr button{width:28px;height:28px}
+#brawlpick.cx.one .cxp .grid{flex:none;overflow:visible;padding:0;gap:3px;align-content:start}
+#brawlpick.cx.one .cxel{grid-template-columns:repeat(6,minmax(0,1fr))}
+#brawlpick.cx.one .cxel button{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;height:28px;min-width:0}
+#brawlpick.cx.one .cxel button i{font-size:16px;line-height:1;height:auto}
+#brawlpick.cx.one .cxel button i svg,#brawlpick.cx.one .cxel button i .eb{width:20px!important;height:20px!important;font-size:20px}
+#brawlpick.cx.one .cxul{grid-template-columns:repeat(5,minmax(0,1fr))}
+#brawlpick.cx.one .cxul button{display:flex;align-items:center;gap:3px;padding:0 3px;height:30px;min-width:0}
+#brawlpick.cx.one .cxul .bm{width:26px;height:26px;flex:none}
+#brawlpick.cx.one .cxul em{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#brawlpick.cx.one .side{gap:4px}
+#brawlpick.cx.one .pvw .pv canvas{width:min(190px,100%)!important}
+#brawlpick.cx.one .cxsum{gap:3px}
+@media (orientation:landscape) and (max-height:380px){
+  #brawlpick.cx.one .cxs,#brawlpick.cx.one .cxr button{height:22px}
+  #brawlpick.cx.one .cxel button{height:23px}
+  #brawlpick.cx.one .cxul button{height:24px}
+  #brawlpick.cx.one .cxul .bm{width:21px;height:21px}
+  #brawlpick.cx.one .cxd{display:none}
+}
+@media (orientation:portrait){
+  #brawlpick.cx.one{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #brawlpick.cx.one .cxl{grid-row:2}
+  #brawlpick.cx.one .side{grid-column:1;grid-row:3}
+  #brawlpick.cx.one .cxul{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #brawlpick.cx.one .cxel{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #brawlpick.cx.one .pvw{display:none}
+}
+@media (orientation:portrait) and (max-width:430px){#brawlpick.cx.one .cxr .cxn{font-size:11px}#brawlpick.cx.one .cxr .cxv{font-size:14px}}
+
+/* 커스텀 조율: 수치 분배 · 속성 · 궁극기를 탭으로 나눠 보여요 */
+#brawlpick.cx.one .cxtabs button{flex:1;min-height:34px;font-size:13px;cursor:pointer}
+#brawlpick.cx.one .cxp{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;align-content:start}
+#brawlpick.cx.one .cxp[hidden]{display:none}
+#brawlpick.cx.one .cxs,#brawlpick.cx.one .cxr button{height:36px}
+#brawlpick.cx.one .cxr button{width:36px}
+#brawlpick.cx.one .cxel{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#brawlpick.cx.one .cxel button{height:46px}
+#brawlpick.cx.one .cxul{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#brawlpick.cx.one .cxul button{height:44px}
+#brawlpick.cx.one .cxul em{font-size:12px}
+@media (orientation:landscape) and (max-height:430px){
+  #brawlpick.cx.one .cxtabs button{min-height:28px}
+  #brawlpick.cx.one .cxs,#brawlpick.cx.one .cxr button{height:28px}
+  #brawlpick.cx.one .cxr button{width:28px}
+  #brawlpick.cx.one .cxel button,#brawlpick.cx.one .cxul button{height:34px}
+}
+@media (orientation:portrait){
+  #brawlpick.cx.one{grid-template-rows:auto minmax(0,1fr) auto}
+  #brawlpick.cx.one .cxul{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* 수치 분배 · 속성 탭: 남는 높이를 꽉 채워요 */
+#brawlpick.cx.one .cxp[data-p="stat"]:not([hidden]){grid-template-rows:auto repeat(2,minmax(0,1fr))}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxr{display:flex;flex-direction:column;justify-content:space-evenly;padding:6px 10px}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxn{font-size:16px}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxn em{zoom:1.35}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxv{font-size:28px}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxs,#brawlpick.cx.one .cxp[data-p="stat"] .cxr button{height:44px}
+#brawlpick.cx.one .cxp[data-p="stat"] .cxr button{width:44px}
+#brawlpick.cx.one .cxp[data-p="el"]:not([hidden]){display:flex;flex-direction:column}
+#brawlpick.cx.one .cxp[data-p="el"] .cxel{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);align-content:stretch}
+#brawlpick.cx.one .cxp[data-p="el"] .cxel button{flex-direction:column;gap:6px;height:auto}
+#brawlpick.cx.one .cxp[data-p="el"] .cxel button i{zoom:2}
+#brawlpick.cx.one .cxp[data-p="el"] .cxel em{font-size:15px}
+@media (orientation:landscape) and (max-height:430px){
+  #brawlpick.cx.one .cxp[data-p="stat"] .cxs,#brawlpick.cx.one .cxp[data-p="stat"] .cxr button{height:36px}
+  #brawlpick.cx.one .cxp[data-p="stat"] .cxr button{width:36px}
+  #brawlpick.cx.one .cxp[data-p="el"] .cxel button i{zoom:1.6}
+}
+.cxmorph p .bd-cx{display:block;margin-top:8px;font-size:13px;font-weight:700;color:#dfe6ff}
+.cxmorph p .bd-cx b{display:inline;font-size:13px;text-shadow:none}
+@media (max-height:430px){.cxmorph .holo{zoom:.85}.cxmorph p{margin-top:6px}}
+/* 출격: 홀로그램 생성 + 속성 · 궁극기 정보를 한 화면에 */
+#brawlpick .cxmorph{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3vw;padding:12px}
+.cxmorph .holo{flex:0 1 52%;min-width:0;zoom:1}
+.cxmorph .holo canvas{max-width:100%}
+.cxinfo{flex:0 1 340px;min-width:0;display:flex;flex-direction:column;gap:8px;color:#fff;text-align:left}
+.cxinfo>*{animation:cxin .35s both}
+.cxinfo>:nth-child(2){animation-delay:.6s}.cxinfo>:nth-child(3){animation-delay:1s}.cxinfo>:nth-child(4){animation-delay:1.4s}
+@keyframes cxin{from{opacity:0;transform:translateX(24px)}}
+.cxinfo h4{margin:0;font-size:26px;text-shadow:0 0 14px var(--uc);border-bottom:2px solid var(--uc);padding-bottom:6px}
+.cxinfo .row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(143,227,255,.3);background:rgba(143,227,255,.06)}
+.cxinfo .row>.bm,.cxinfo .row>.ic{flex:none;width:40px;height:40px;display:grid;place-items:center;font-size:30px}
+.cxinfo small{display:block;font-size:11px;color:#9cc4d6}
+.cxinfo b{font-size:16px}
+.cxinfo em{display:block;font-style:normal;font-size:11px;color:#cfe3ee}
+.cxinfo .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cxinfo .stats>span{padding:6px 8px;border:1px solid rgba(143,227,255,.3);font-size:12px}
+@media (orientation:portrait){#brawlpick .cxmorph{flex-direction:column}.cxmorph .holo,.cxinfo{flex:none;width:100%}}
+@media (prefers-reduced-motion:reduce){.cxinfo>*{animation:none}}
+#brawlpick.cx .cxmorph{flex-direction:row}
+.cxinfo .row>.ic svg,.cxinfo .row>.ic .eb{width:36px!important;height:36px!important;font-size:36px}
+@media (orientation:portrait){#brawlpick.cx .cxmorph{flex-direction:column}}
+/* 생성 완료: 줄무늬 · 빛번짐 · 광선을 걷고 선명하게 */
+#brawlpick.cx.solid .cxmorph canvas{-webkit-mask-image:none;mask-image:none;filter:none;opacity:1;animation:cxsolid .45s ease-out}
+#brawlpick.cx.solid .cxmorph .cxm-beam{animation:none;opacity:0;transition:opacity .35s}
+@keyframes cxsolid{from{filter:brightness(2.4)}to{filter:none}}

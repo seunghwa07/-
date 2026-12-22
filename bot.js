@@ -478,7 +478,7 @@ module.exports = function (X) {
       return s;
     };
     const nx = FAUG.modsAt(a, cur + 1);
-    let s = (a.tank ? 4 : 0) + (nx.load ? ({ epic: 14, legendary: 20 }[a.rarity] || 10) : 0) + sc(nx) - (cur ? sc(FAUG.modsAt(a, cur)) : 0);
+    let s = (a.tank ? 4 : 0) + (nx.load ? ({ epic: 14, mythic: 17, legendary: 20 }[a.rarity] || 10) : 0) + sc(nx) - (cur ? sc(FAUG.modsAt(a, cur)) : 0);
     if (nx.heal) s += Math.min(nx.heal, p.maxHp - p.hp) / 12;   // 즉시 회복은 강화할 때마다 새로 받아요
     return s + (lv.aug === 1 ? rnd(-3, 3) : 0);
   }

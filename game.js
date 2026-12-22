@@ -277,7 +277,7 @@ function onMsg(m) {
   else if (m.type === 'ult') startUlt(m);
   else if (m.type === 'ultcast') startDoom(m);   // 🥊 난전: 궁극기를 걸었어요 (범위 표시 · 다음 차례에 떨어져요)
   else if (m.type === 'trait') { const q = st && st.players && st.players[m.i]; if (q) { q.aug = (q.aug || []).concat(m.id); if (m.cx) q.cx = m.cx; advHud(); }
-    if (brawlFuse && st && isBr(st) && m.i === me) { brawlFuse = false; const t = FAUG.byId[m.id], k = q && TK[looksAs(q, m.i)] ? looksAs(q, m.i) : 'basic'; if (t) setTimeout(() => { try { showBrawlDeploy({ cur: k, tcol: TANKC[k] || pc(me), col: relicAcc(t), trait: t, names: [TN[k] || k, t.name], cx: m.cx || null }); } catch (e) { console.error('brawlDeploy', e); } }, 250); } }   // 🥊 난전: 확정하면 출전 화면이 나와요
+    if (brawlFuse && st && isBr(st) && m.i === me) { brawlFuse = false; const shown = cxShown; cxShown = false; const t = FAUG.byId[m.id], k = q && TK[looksAs(q, m.i)] ? looksAs(q, m.i) : 'basic'; if (t && !shown) setTimeout(() => { try { showBrawlDeploy({ cur: k, tcol: TANKC[k] || pc(me), col: relicAcc(t), trait: t, names: [TN[k] || k, t.name], cx: m.cx || null }); } catch (e) { console.error('brawlDeploy', e); } }, 250); } }   // 🥊 난전: 확정하면 출전 화면이 나와요
   else if (m.type === 'ultpv') ultPv = m;
   else if (m.type === 'brawlkill') { if (m.i === me) ultMsg('처치! 체력 +30 · 궁극기 +50', '#ffd36b'); }
   else if (m.type === 'bopick') openBoPick(m);   // BO5: 다음 세트 탱크 고르기
@@ -542,7 +542,7 @@ function renderRoom() {
     tb.innerHTML = st.team ? '<i>👥</i><span>팀전 켜짐</span>' : '<i>👤</i><span>팀전 꺼짐</span>'; tb.onclick = () => { if (canT) sendMsg({ type: 'teamon', on: !st.team }); }; }
   $('ptitle').textContent = team ? '팀 구성' : '참가자';
   $('pcount').textContent = `${cnt} / 6`;
-  $('psub').textContent = nm3 === 'custom' ? '🎛️ 커스텀 · 피해 · 체력 · 이동력에 포인트(30)를 나눠 주고, 속성(불 · 물 · 전기 …)과 궁극기를 직접 골라요 · 속성은 일반 포탄이 40% 확률로, 궁극기는 반드시 상태 효과를 걸어요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 · 처치하면 체력 +30, 궁극기 +50 · 체력은 직접 정해요(기본 ' + FAUG.CX.HP_BASE + ') · 🎆 에픽 · 전설 증강으로 다른 포탄을 장전해 쏠 수 있어요 · 티어 점수 없음 · 마지막 1명이 승리해요' : nm3 === 'brawl' ? '🥊 난전 · 20개 특성 중 하나를 골라요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 (궁극기 피해로는 충전되지 않아요) · 처치하면 체력 +30, 궁극기 +50 · 마지막 1명이 승리해요' : nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
+  $('psub').textContent = nm3 === 'custom' ? '🎛️ 커스텀 · 피해 · 체력 · 이동력 · 충전 속도에 포인트(35)를 나눠 주고, 속성(불 · 물 · 전기 …)과 궁극기를 직접 골라요 · 속성은 일반 포탄이 40% 확률로, 궁극기는 반드시 상태 효과를 걸어요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 · 처치하면 체력 +30, 궁극기 +50 · 체력은 직접 정해요(기본 ' + FAUG.CX.HP_BASE + ') · 🎆 에픽 · 전설 증강으로 다른 포탄을 장전해 쏠 수 있어요 · 티어 점수 없음 · 마지막 1명이 승리해요' : nm3 === 'brawl' ? '🥊 난전 · 20개 특성 중 하나를 골라요 · 일반 포탄으로 피해를 주고받으면 궁극기가 충전돼요 (궁극기 피해로는 충전되지 않아요) · 처치하면 체력 +30, 궁극기 +50 · 마지막 1명이 승리해요' : nm3 === 'glitch' ? '⚠️ 개인전 규칙 + 시스템 오류 · 모두 기본 탱크로 시작해요 · 매 차례 무작위 탄 5개가 나오고, 그중 2개를 골라 융합해서 그 한 발만 쏴요 · 비행이 특별한 탄(레이저·범퍼·분열·집속·관통·유도·스나이퍼)이 궤도를 맡고, 다른 탄은 착탄할 때 효과가 함께 터져요 · 예) 레이저 + 냉각 = 반사되다 맞은 자리가 얼어요 · 집속 + 유도 = 유도탄이 여러 발 · 체력 300 · 증강 수치 폭주 + 버그 효과 · 4차례마다 맵이 지지직거리며 다른 맵으로 바뀌어요' : nm3 === 'cosmic' ? '🌌 개인전 규칙 + 우주 · 중력이 낮아 포탄이 높이 오래 떠요 · 2차례마다 우주 이벤트: 🕳️ 블랙홀(포탄이 중심으로 휘고, 한가운데에 닿으면 삼켜져요) · ☄️ 운석 낙하 · 🛰️ 인공위성(맞히면 보급 상자나, 다음 내 차례에 가장 가까운 적 자리로 궤도 포격) · ☄️ 혜성(맞히면 파편이 비처럼 쏟아지고, 그냥 두면 땅에 추락해요)' : nm3 === 'ap' ? '⚡ 개인전 규칙 + 행동력 · 매 차례 행동력이 3씩 차요 (최대 6, 쓰지 않은 만큼 다음 차례로 넘어가요) · 🛞 이동 1: 연료 한 통 · 🎯 사격 2: 행동력이 2 이상 남아 있으면 같은 차례에 또 쏠 수 있어요 · 🔧 수리 2: 체력 +10 (차례당 1번) · ⏭ 차례 끝내기로 행동력을 아껴 두고 다음 차례에 두세 번 몰아 쏘세요!' : nm3 === 'disaster' ? '🌋 개인전 규칙 + 3차례마다 자연재해가 일어나요 · 🌪️ 맵 한가운데 토네이도(안의 탱크는 떠올라 못 움직이고, 지나가는 포탄은 바람 따라 위로 빨려 올라가요) · 🌍 지진(땅 모양이 크게 바뀌고 모두 피해) · 🌋 화산 분출(용암이 비탈을 따라 흘러내려 굳고, 용암탄이 쏟아져요) · ☄️ 유성우 · 🌊 해일(물이 휩쓸고 지나가며 탱크가 옆으로 미끄러지고, 파인 땅에 물이 고여요 · 물속에서 쏘면 50% 불발) · 재해도 잘 이용해 보세요! · 🛡️ 재해 피해를 줄여주는 재해 전용 증강도 나와요' : nm3 === 'bomb' ? '💣 포탄은 피해가 없어요 · 폭탄을 든 사람이 다른 탱크를 맞히면 폭탄이 그 탱크에게 넘어가요 · 폭탄을 든 사람이 못 맞힐 때마다 심지가 하나씩 타요(처음 3) · 넘겨도 심지는 그대로 이어져서, 다 타는 순간 들고 있던 사람이 폭발해서 탈락! · 탈락한 사람이 마지막에 쏜 탄과 가장 가까운 탱크가 폭탄을 이어받아요 · 마지막까지 남으면 승리' : nm3 === 'squad' ? '🎴 시작하면 탱크를 2~3개 편성해요 (맨 앞 탱크로 시작) · 탱크가 파괴되면 남은 탱크 중 하나를 골라 체력을 가득 채우고 이어 싸워요 · 증강은 공통 증강만 이어지고 전용 증강은 사라져요 · 모든 탱크가 파괴되면 탈락, 마지막까지 남으면 승리' : nm3 === 'mirror' ? '🪞 2명 전용 · 둘 다 같은 탱크(경기마다 랜덤)로 시작해요 · 증강은 같은 후보 카드를 번갈아 한 장씩 가져가요 (후공이 먼저 고르고, 체력 보상 땐 체력이 낮은 쪽이 먼저)' : nm3 === 'banpick' ? '🚫 2명 전용 · 세트마다 상대가 쓸 탱크 하나를 몰래 금지 → 공개 → 남은 탱크 중에서 선택 · 쓴 탱크는 다음 세트에 못 써요 · 먼저 3세트를 이기면 승리' : nm3 === 'zero' ? '💀 모두 체력 1 · 어떤 포탄이든 한 방만 맞으면 파괴 · 체력·방어 증강은 나오지 않아요 · 플라즈마·에코·레일건·유도탄 탱크는 쓸 수 없어요 · 마지막까지 살아남으면 승리' : nm3 === 'bull' ? '🏹 모두 똑같은 맵·거리·바람에서 목표물을 한 발씩 쏴요 · 3라운드 동안 목표물에서 떨어진 거리를 더해서 합계가 가장 짧은 사람이 우승! · 못 맞히면 벌점 거리가 더해져요' : nm3 === 'bo3' ? '🏅 개인전을 여러 세트 해요 · 이기면 1세트 승리 · 먼저 3세트를 이긴 사람이 최종 승리' : chaos ? '🃏 2턴마다 모두 증강을 골라요 · 선택지에 저주가 섞이고, 가끔은 전부 저주! · 마지막까지 살아남으면 승리' : tour ? '목표 맞추기로 대진 결정 · 1:1로 이기면 다음 라운드 · 상위 시드는 부전승(3명은 1등 · 5~6명은 8강 면제)' : team ? '아군에게는 피해가 없고, 상대 팀이 전멸하면 승리해요' : fixm === 'laser' ? '각자 싸워요 · 모두 레이저 탱크 · 레이저가 벽에 10번 튕겨요 · 한 방 맞으면 즉사 · 마지막까지 살아남은 1명이 승리해요' : escm ? '각자 싸워요 · 모두 쏠 때마다 포탄 종류가 무작위로 바뀌어요 · 마지막까지 살아남은 1명이 승리해요' : st.ranked ? '🏆 랭크전 · 내 티어에 맞춘 AI와 1:1 · 이기면 RP가 올라요' : solo ? 'AI들과 싸워서 마지막까지 살아남으면 승리해요 · AI 카드에서 난이도와 탱크를 바꿔요' : '각자 싸워서 마지막까지 살아남은 1명이 승리해요';
   if (solo && st.wave && st.adv) { const ab = +ls.get('advBest') || 0; $('ptitle').textContent = '🗺️ 어드벤처'; $('pcount').textContent = ab ? `최고 ${advLabel(ab)}` : '';
     $('psub').textContent = '🗺️ 챕터마다 스테이지 5개 · 1~4 스테이지는 몹 전투 (그중 한 곳은 보상 카드 3장 중 하나 고르기) · 5 스테이지는 거대 보스 · 보스는 차례마다 공격 패턴이 바뀌어요 · 증강과 체력은 다음 스테이지로 이어져요 · 보스를 잡으면 더 강한 다음 챕터가 끝없이 이어져요'; }
   else if (solo && st.wave) { const wb = Math.max(st.waveBest | 0, +ls.get('waveBest') || 0); $('ptitle').textContent = '🌊 웨이브 서바이벌'; $('pcount').textContent = wb ? `최고 ${wb}웨이브` : '';
@@ -1085,7 +1085,7 @@ setInterval(() => { const d0 = mvDir || kbDir, d = st && myMods().rev && st.phas
 const modsMemo = new Map();
 function isBr(s) { return !!s && (s.mode === 'brawl' || s.mode === 'custom'); }   // 🥊 난전 · 🎛️ 커스텀: 같은 궁극기 규칙
 const cxm = (m, p) => { if (st && st.mode === 'custom' && p && p.cx) FAUG.CX.apply(m, p.cx); return m; };   // 🎛️ 커스텀: 계산된 능력치에 내가 정한 단계를 곱해요
-const modsOf = p => { const bw = !!(st && isBr(st)), cx = bw && st.mode === 'custom' && p && p.cx ? p.cx : null, k = (bw ? 'B:' : '') + (cx ? [cx.dm, cx.df, cx.mv].join('/') + ':' : '') + (p && p.aug || []).join(','); let m = modsMemo.get(k); if (!m) { m = cxm(FAUG.pure(FAUG.calc(p && p.aug || []), bw), p); modsMemo.set(k, m); } return m; };   // 가진 증강 효과 (저주 포함)
+const modsOf = p => { const bw = !!(st && isBr(st)), cx = bw && st.mode === 'custom' && p && p.cx ? p.cx : null, k = (bw ? 'B:' : '') + (cx ? [cx.dm, cx.df, cx.mv, cx.uc].join('/') + ':' : '') + (p && p.aug || []).join(','); let m = modsMemo.get(k); if (!m) { m = cxm(FAUG.pure(FAUG.calc(p && p.aug || []), bw), p); modsMemo.set(k, m); } return m; };   // 가진 증강 효과 (저주 포함)
 const myMods = () => modsOf(st && st.players && me >= 0 ? st.players[me] : null);
 const aimRange = () => st && st.phase !== 'order' && myMods().hiAngle ? [70, 110] : (st && st.players && me >= 0 && st.players[me] && (st.players[me].tank === 'rail' || st.players[me].tank === 'plasma' || st.players[me].tank === 'echo' || st.players[me].tank === 'escalation') && st.phase !== 'order') ? [RAIL_AIM_MIN, 180 - RAIL_AIM_MIN] : [0, 180];   // 레일건은 수평 아래로도 쏠 수 있어요
 makePad($('am'), (dx, dy, Rm, h) => {   // 조준 조이스틱: 각도만 담당
@@ -4068,7 +4068,7 @@ TPK.cactus = { hull: new Path2D('M-21 -7L-21 -12.5L-16 -16L15 -16L22 -11L22 -7Z'
   window.TANK_LOOK_V2 = true;
 })();
 // 🎛️ 외형 크기 계산용: 6단계부터는 완만하게 (0~20 단계 → 모양 0~10) — 탱크가 지나치게 커지지 않게
-function cxN(v) { return v <= 5 ? v : 5 + (v - 5) / 3; }
+function cxN(v) { return v <= 5 ? v : 5 + (v - 5) / 5; }
 function paintTank(kind, o) {
   o.k = TK[kind]; o.tp = TPK[kind];
   const draw = g => {
@@ -4118,6 +4118,73 @@ function cxPattern(el, col, y, r, alpha) {
   C.restore();
 }
 const cxShape = el => CX_SHAPE[el] || CX_SHAPE.none;
+// ===== 🥊 상태이상 표시: 걸린 효과마다 몸에 붙는 연출(불꽃 · 독 방울 · 번개 …)이 보이고, 머리 위에 「아이콘 이름 남은 차례」 이름표가 떠요 =====
+const sfR = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };   // 같은 번호는 늘 같은 값 (깜빡이지 않게)
+const sfStar = (x, y, r, rot) => { ctx.beginPath(); for (let q = 0; q < 8; q++) { const a = rot + q * Math.PI / 4, d = q % 2 ? r * .38 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); ctx.fill(); };
+const STFX = {   // 탱크 기준 좌표(몸 가로 ±22 · 차체 윗면 -15 · 포탑 위 -27 · 땅 0)에서 그려요 · 알갱이는 한 방향으로 흐르고 끝에서 사라져요 (튀거나 겹쳐 깜빡이지 않게)
+  burn(t, c) {   // 차체 윗면에서 일렁이는 불꽃 + 불씨 + 은은한 열기
+    const g = ctx.createRadialGradient(0, -14, 2, 0, -14, 32); g.addColorStop(0, 'rgba(255,140,50,.22)'); g.addColorStop(1, 'rgba(255,140,50,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -14, 32, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) { const u = (t * 1.1 + i * .17) % 1, bx = -17 + i * 6.8 + sfR(i, 1) * 3, sw = Math.sin(t * 7 + i * 2.3) * 2.2 * u, h = 12 + sfR(i, 2) * 8, w = (1 - u * .85) * 4.6, y = -15 - u * h * .35;
+      [['rgba(255,110,30,', 1], ['rgba(255,215,90,', .55]].forEach(([col, k]) => { ctx.fillStyle = col + (.8 * (1 - u * .6)) + ')'; ctx.beginPath(); ctx.moveTo(bx - w * k, y); ctx.quadraticCurveTo(bx - w * k + sw * .5, y - h * k * .55, bx + sw, y - h * k * (1 - u * .3)); ctx.quadraticCurveTo(bx + w * k + sw * .5, y - h * k * .55, bx + w * k, y); ctx.closePath(); ctx.fill(); }); }
+    for (let i = 0; i < 5; i++) { const u = (t * .7 + i * .2) % 1; ctx.fillStyle = `rgba(255,${180 - u * 80 | 0},60,${.9 * (1 - u)})`; ctx.beginPath(); ctx.arc((sfR(i, 3) - .5) * 30 + Math.sin(t * 3 + i) * 3, -18 - u * 30, 1.1 + (1 - u), 0, 7); ctx.fill(); } },
+  poison(t, c) {   // 독기가 감돌고 방울이 올라가 터져요
+    const g = ctx.createRadialGradient(0, -16, 2, 0, -16, 30); g.addColorStop(0, 'rgba(141,255,90,.24)'); g.addColorStop(1, 'rgba(141,255,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -16, 30, 0, 7); ctx.fill();
+    for (let i = 0; i < 6; i++) { const u = (t * .55 + i / 6) % 1, x = (sfR(i, 2) - .5) * 32 + Math.sin(t * 2.4 + i * 2) * 3, y = -8 - u * 36, r = (1.8 + sfR(i, 3) * 2) * (u > .85 ? 1 + (u - .85) * 6 : 1), a = u > .85 ? (1 - u) / .15 : 1; ctx.fillStyle = `rgba(141,255,90,${.22 * a})`; ctx.strokeStyle = `rgba(200,255,160,${.85 * a})`; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${.7 * a})`; ctx.beginPath(); ctx.arc(x - r * .35, y - r * .35, r * .22, 0, 7); ctx.fill(); } },
+  bleed(t, c) {   // 차체 아래에서 핏방울이 떨어지고 땅에 번져요
+    ctx.fillStyle = `rgba(255,50,80,${.07 + .05 * Math.sin(t * 3)})`; ctx.beginPath(); ctx.ellipse(0, -14, 26, 18, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 4; i++) { const u = (t * .8 + i * .25) % 1, x = -15 + i * 10 + sfR(i, 4) * 3, f = u * u, y = -9 + f * 11; if (u < .86) { ctx.fillStyle = 'rgba(235,40,70,.95)'; ctx.beginPath(); ctx.moveTo(x, y - 3 - f * 3); ctx.quadraticCurveTo(x + 2.2, y + .5, x, y + 2); ctx.quadraticCurveTo(x - 2.2, y + .5, x, y - 3 - f * 3); ctx.fill(); } else { const k = (u - .86) / .14; ctx.strokeStyle = `rgba(235,40,70,${1 - k})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, 2, 2 + k * 5, .8 + k * 1.4, 0, 0, 7); ctx.stroke(); } } },
+  shock(t, c) {   // 몸 표면을 따라 짧은 스파크가 튀어요 (켜졌다 꺼졌다)
+    const sd = Math.floor(t * 14), fl = .5 + .5 * Math.sin(t * 30); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(255,225,77,${.05 + .08 * (sfR(sd, 9) > .5 ? 1 : 0)})`; ctx.beginPath(); ctx.ellipse(0, -15, 27, 20, 0, 0, 7); ctx.fill();
+    for (let b = 0; b < 3; b++) { if (sfR(sd, b + 20) < .4) continue; const a0 = sfR(sd, b + 3) * Math.PI * 2, sx = Math.cos(a0) * 25, sy = -15 + Math.sin(a0) * 19; let x = sx, y = sy; ctx.beginPath(); ctx.moveTo(x, y);
+      for (let q = 0; q < 3; q++) { x += Math.cos(a0 + 1.2 + sfR(sd, b + q) * 1.6) * 6 + (sfR(sd, 30 + q + b) - .5) * 4; y += Math.sin(a0 + 1.2 + sfR(sd, b + q) * 1.6) * 5 + (sfR(sd, 40 + q + b) - .5) * 4; ctx.lineTo(x, y); }
+      ctx.strokeStyle = 'rgba(255,230,90,.95)'; ctx.lineWidth = 1.9; ctx.shadowColor = '#ffe14d'; ctx.shadowBlur = 6; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = .7; ctx.shadowBlur = 0; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.3 + fl, 0, 7); ctx.fill(); } },
+  freeze(t, c) {   // 얼음으로 감싸인 탱크 + 바닥 냉기
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 34); g.addColorStop(0, 'rgba(180,240,255,.35)'); g.addColorStop(1, 'rgba(180,240,255,0)'); ctx.save(); ctx.scale(1, .3); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.fill(); ctx.restore();
+    const gr = ctx.createLinearGradient(-25, -37, 25, 3); gr.addColorStop(0, 'rgba(210,248,255,.38)'); gr.addColorStop(.5, 'rgba(150,225,250,.16)'); gr.addColorStop(1, 'rgba(190,240,255,.32)'); ctx.fillStyle = gr; ctx.strokeStyle = 'rgba(225,250,255,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-25, -37, 50, 40, 8) : ctx.rect(-25, -37, 50, 40); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-18, -30); ctx.lineTo(-8, -34); ctx.moveTo(-21, -22); ctx.lineTo(-17, -25); ctx.stroke();
+    [[-20, -3, 5], [18, -2, 6], [-12, -36, 4], [8, -37, 5]].forEach(([x, y, r], i) => { ctx.fillStyle = `rgba(235,252,255,${.7 + .2 * Math.sin(t * 2.4 + i)})`; ctx.beginPath(); ctx.moveTo(x, y - r * 1.4); ctx.lineTo(x + r * .5, y); ctx.lineTo(x, y + r * .6); ctx.lineTo(x - r * .5, y); ctx.fill(); }); },
+  root(t, c) {   // 땅에서 올라온 덩굴이 궤도를 감아요
+    [-1, 1].forEach(s => [0, 1, 2].forEach(v => { const x0 = s * (9 + v * 7), top = -9 - v * 4, sw = Math.sin(t * 1.6 + v * 2 + s) * 1.6; ctx.strokeStyle = '#2f8f47'; ctx.lineWidth = 2.6 - v * .4; ctx.beginPath(); ctx.moveTo(x0, 2); ctx.bezierCurveTo(x0 + s * 4 + sw, -3, x0 - s * 4 - sw, top + 4, x0 + s * 2, top); ctx.stroke(); ctx.strokeStyle = '#6fe08a'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#8dff9f'; ctx.beginPath(); ctx.ellipse(x0 + s * 4, top + 2 + sw * .3, 3.2, 1.6, s * .8, 0, 7); ctx.fill(); }));
+    ctx.strokeStyle = '#2f8f47'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(0, -3, 24, 3.6, 0, .1 * Math.PI, .9 * Math.PI); ctx.stroke(); },
+  slow(t, c) {   // 바닥에서 무겁게 올라오는 먼지 + 눌린 듯한 노란 고리
+    ctx.strokeStyle = `rgba(255,211,107,${.35 + .2 * Math.sin(t * 2)})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 1, 28, 5, 0, 0, 7); ctx.stroke();
+    for (let i = 0; i < 5; i++) { const u = (t * .45 + i * .2) % 1, x = (sfR(i, 5) - .5) * 40, y = 0 - u * 12, r = 3 + u * 5; ctx.fillStyle = `rgba(210,180,110,${.4 * (1 - u)})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } },
+  wet(t, c) {   // 물방울이 차체에서 흘러내리고 바닥에 파문이 번져요
+    for (let i = 0; i < 5; i++) { const u = (t * .75 + i * .2) % 1, x = -17 + i * 8.5 + sfR(i, 8) * 2, f = u * u, y = -15 + f * 16; if (u < .85) { ctx.fillStyle = 'rgba(120,195,255,.95)'; ctx.beginPath(); ctx.moveTo(x, y - 3 - f * 2.5); ctx.quadraticCurveTo(x + 2, y + .4, x, y + 1.8); ctx.quadraticCurveTo(x - 2, y + .4, x, y - 3 - f * 2.5); ctx.fill(); } else { const k = (u - .85) / .15; ctx.strokeStyle = `rgba(150,210,255,${1 - k})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, 2, 2 + k * 6, .8 + k * 1.6, 0, 0, 7); ctx.stroke(); } }
+    ctx.strokeStyle = `rgba(190,230,255,${.35 + .2 * Math.sin(t * 3)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-6, -18, 11, 3.6, 4.5); ctx.stroke(); },
+  daze(t, c) {   // 머리 위에서 별이 빙글빙글
+    ctx.fillStyle = 'rgba(200,160,255,.9)'; for (let i = 0; i < 3; i++) { const a = t * 2.6 + i * 2.094, x = Math.cos(a) * 17, y = -41 + Math.sin(a) * 4.5, d = Math.sin(a) > 0; ctx.globalAlpha = d ? 1 : .5; ctx.fillStyle = i ? '#d7bcff' : '#fff'; sfStar(x, y, d ? 5.4 : 4.2, t * 1.6 + i); } ctx.globalAlpha = 1; },
+  vuln(t, c) {   // 방어가 깨져 몸에 붉은 금이 가고 깜빡여요
+    const pl = .5 + .5 * Math.sin(t * 4.5); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -15, 4, 0, -15, 34); g.addColorStop(0, `rgba(255,110,70,${.12 + .14 * pl})`); g.addColorStop(1, 'rgba(255,110,70,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -15, 34, 0, 7); ctx.fill();
+    ctx.strokeStyle = `rgba(255,140,100,${.55 + .4 * pl})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -26); ctx.lineTo(-4, -20); ctx.lineTo(-9, -15); ctx.lineTo(-3, -9); ctx.moveTo(8, -24); ctx.lineTo(5, -18); ctx.lineTo(11, -12); ctx.moveTo(-4, -20); ctx.lineTo(2, -22); ctx.stroke(); },
+  weak(t, c) {   // 기운이 빠져 회색 먼지가 가라앉고 머리 위 ▼ 가 느리게 내려가요
+    for (let i = 0; i < 5; i++) { const u = (t * .4 + i * .2) % 1; ctx.fillStyle = `rgba(150,158,178,${.55 * (1 - u)})`; ctx.beginPath(); ctx.arc((sfR(i, 6) - .5) * 34, -30 + u * 28, 1.6 + sfR(i, 7) * 1.4, 0, 7); ctx.fill(); }
+    const u = (t * .7) % 1; ctx.strokeStyle = `rgba(190,198,215,${.9 * Math.sin(u * Math.PI)})`; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-5, -50 + u * 6); ctx.lineTo(0, -45 + u * 6); ctx.lineTo(5, -50 + u * 6); ctx.stroke(); },
+  other(t, c) {   // 궁극기 전용 효과: 효과 색의 불씨가 몸에서 피어올라요
+    ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const u = (t * .6 + i / 7) % 1, x = (sfR(i, 9) - .5) * 36 + Math.sin(t * 2 + i) * 3, y = -4 - u * 36; ctx.fillStyle = c; ctx.globalAlpha = .85 * Math.sin(u * Math.PI); ctx.beginPath(); ctx.arc(x, y, 2.2 * (1 - u * .5), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; },
+};
+function drawStatusFx(p, now, i) {
+  const list = (p.st || []).filter(([k]) => FAUG.ST_DEF[k]); if (!list.length) return;
+  const t = now / 1000 + (i | 0) * 1.7;   // 탱크마다 박자를 조금씩 달리해요 (모두 똑같이 움직이지 않게)
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(TS, TS); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  list.forEach(([k]) => { ctx.save(); (STFX[k] || STFX.other)(t, FAUG.ST_DEF[k].col); ctx.restore(); });
+  ctx.restore();
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const h = 19 * TS, by = p.y - (p.boss ? 66 : 36) * TS - 36 * TGS;   // 이름표는 머리 위에 쌓여요 (먼저 걸린 효과가 아래)
+  list.forEach(([k, n], j) => {
+    const D = FAUG.ST_DEF[k], tn = String(n), ic = 17 * TS;
+    ctx.font = `800 ${Math.round(11 * TS)}px 'Noto Sans KR',sans-serif`;
+    const w1 = ctx.measureText(D.nm).width, w2 = ctx.measureText(tn).width, w = 5 * TS + ic + 3 * TS + w1 + 6 * TS + w2 + 5 * TS, x = p.x - w / 2, y = by - j * (h + 3 * TS) - Math.sin(now / 260 + j) * 1.5;
+    ctx.fillStyle = 'rgba(8,10,24,.82)'; ctx.strokeStyle = D.col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y - h / 2, w, h, h / 2) : ctx.rect(x, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `${Math.round(12 * TS)}px sans-serif`; ctx.fillText(D.ic, x + 4 * TS, y + .5);
+    ctx.font = `800 ${Math.round(11 * TS)}px 'Noto Sans KR',sans-serif`; ctx.fillText(D.nm, x + 5 * TS + ic + 3 * TS, y + .5);
+    ctx.fillStyle = D.col; ctx.fillText(tn, x + w - 5 * TS - w2, y + .5);
+  });
+  ctx.restore();
+}
 function drawTank(p, i, deg, active) {
   const kind = p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][0] : st.mode === 'glitch' ? 'glitch' : TK[looksAs(p, i)] ? looksAs(p, i) : 'basic', k = TK[kind];   // ⚠ 시스템:오류: 모두 오류 탱크 · 🗺️ 보스는 고정된 모습
   const p2 = bossP2(p), col = p2 ? p2[0] : p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][1] : pc(i), a = deg * Math.PI / 180, dir = deg <= 90 ? 1 : -1, T = st.terrain, now = performance.now(), bcol = p2 ? p2[0] : p.boss && BOSS_LOOK[p.boss] ? BOSS_LOOK[p.boss][1] : bodyCol(i, kind);
@@ -4163,11 +4230,7 @@ function drawTank(p, i, deg, active) {
       ctx.restore();
     }
   }
-  if (p.st && p.st.length && p.hp > 0 && st && isBr(st)) {   // 🥊 난전 상태 효과 아이콘 (탱크 머리 위)
-    ctx.save(); ctx.font = `${Math.round(15 * TS)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    p.st.forEach(([k, n], j) => { const D = FAUG.ST_DEF[k]; if (!D) return; const x = p.x + (j - (p.st.length - 1) / 2) * 20 * TS, y = p.y - (p.boss ? 66 : 36) * TS - 36 * TGS - Math.sin(now / 260 + j) * 2; ctx.fillText(D.ic, x, y); });
-    ctx.restore();
-  }
+  if (p.st && p.st.length && p.hp > 0 && st && isBr(st)) drawStatusFx(p, now, i);   // 🥊 난전 상태이상: 몸에 붙는 효과 + 머리 위 이름표
 }
 
 // 대기실 탱크 선택 버튼용 작은 미리보기
@@ -6297,7 +6360,7 @@ const NC_ART = {
   r4: `<svg viewBox="0 0 300 170"><g class="ln mid"><path d="M150 76l-30-40-18-30M150 76l40-26 34-40M150 76l-46 20-60 8M150 76l38 34 20 60M150 76l-12 50-30 44"/></g><g class="ln dim"><path d="M120 36l-22 8M190 50l26 10M104 96l-8 22M188 110l30-6"/><circle cx="150" cy="76" r="58" stroke-dasharray="6 8" class="rot r"/></g></svg>`,
   fuse: (id) => `<svg viewBox="0 0 300 170"><g class="ln mid"><path class="flow" d="M0 76C60 76 80 40 150 76"/><path class="flow" d="M300 76C240 76 220 112 150 76"/></g><g class="rot"><circle class="ln dim" cx="150" cy="76" r="64" stroke-dasharray="3 6"/></g><g class="rot r"><path class="ln mid" d="M150 22a54 54 0 0 1 54 54M150 130a54 54 0 0 1-54-54"/></g><circle class="ln mid pls" cx="150" cy="76" r="46"/></svg>`,
 };
-const ncArt = (r, id) => { const a = NC_ART[r] || NC_ART.r0; return typeof a === 'function' ? a(id) : a; };
+const ncArt = (r, id) => { const a = NC_ART[r === 'r5' ? 'r3' : r] || NC_ART.r0; return typeof a === 'function' ? a(id) : a; };
 const ncHex = (col, id) => { const hp = (r, c = 50) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k - Math.PI / 2; return (c + r * Math.cos(a)).toFixed(1) + ',' + (c + r * Math.sin(a)).toFixed(1); }).join(' ');
   return `<svg class="hx" viewBox="0 0 100 100"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".35"/></linearGradient><radialGradient id="${id}b" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="${col}" stop-opacity=".6"/><stop offset=".7" stop-color="#070a1c"/></radialGradient><linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><polygon points="${hp(44)}" fill="url(#${id}a)" stroke="url(#${id}a)" stroke-width="10" stroke-linejoin="round"/><polygon points="${hp(38)}" fill="url(#${id}b)" stroke="#070a1c" stroke-width="6" stroke-linejoin="round"/><polygon points="${hp(38)}" fill="url(#${id}c)"/></svg>`; };
 const ncRgb = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return '201,211,242'; const v = parseInt(m[1], 16); return `${v >> 16 & 255},${v >> 8 & 255},${v & 255}`; };
@@ -6320,10 +6383,11 @@ function ncTilt(box) {   // 🖱️ 마우스를 따라 카드가 살짝 기울�
 function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다시 만들지 않아서 깜빡이지 않아요)
   if (!augState) return;
   const R = FAUG.RARITY; let top = -1;
+  const RC_CLS = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 5 };   // 등급 → 카드 CSS 클래스 번호 (r4 는 저주)
   $('acards').innerHTML = augState.offers.map((id, n) => {
     const su = augState.reward && augState.reward.sup[id], a = su || FAUG.byId[id] || { icon: '❔', name: id, desc: '', tank: null }, sp = a.tank !== null, lv = a.curse || su ? 0 : Math.max(1, Math.min(lvCap(), (augState.lvs && augState.lvs[n]) | 0 || 1));   // lv: 이 카드를 고르면 되는 단계 (2 이상이면 강화)
     const ri = Math.max(0, R.findIndex(r => r.id === (a.rarity || 'common'))); top = Math.max(top, ri);
-    const rk = a.curse ? 'r4' : 'r' + Math.min(3, ri), ul = isUlt(a) && !su, col = ul ? ultCol(a) : (R[ri] || R[0]).color, cap = a.custom ? 1 : lvCap(), uid = 'nc' + (++ncN);   // 🎛️ 포탄 장전은 단계가 없어요
+    const rk = a.curse ? 'r4' : 'r' + (RC_CLS[(R[ri] || R[0]).id] || 0), ul = isUlt(a) && !su, col = ul ? ultCol(a) : (R[ri] || R[0]).color, cap = a.custom ? 1 : lvCap(), uid = 'nc' + (++ncN);   // 🎛️ 포탄 장전은 단계가 없어요
     const prev = lv >= 2 && !augState.glx ? String(FAUG.describe(id, lv - 1, augAmp())).split(' · ') : null;
     const lines = String(lv ? FAUG.describe(id, lv, augAmp()) : a.desc).split(' · ');
     const gems = lv ? `<span class="lv"><em>LV</em>${Array.from({ length: cap }, (_, k) => `<b class="${k < lv - 1 ? 'on' : k === lv - 1 ? 'nw' : ''}${k >= 3 ? ' x' : ''}"></b>`).join('')}</span>` : '';
@@ -6344,7 +6408,7 @@ function renderAug() {   // 카드는 한 번만 만들어요 (고른 뒤에 다
     } else b.onclick = () => pickAug(b.dataset.id);
   });
   $('acards').classList.add('ncs'); $('acards').classList.toggle('n4', augState.offers.length === 4); ncTilt($('acards'));
-  const g = $('aglow'); g.dataset.r = Math.max(0, top); g.style.setProperty('--gc', top >= 0 ? R[top].color : '#7c9bff'); g.style.opacity = top >= 0 ? '' : '.5';
+  const g = $('aglow'); g.dataset.r = top >= 0 ? RC_CLS[R[top].id] || 0 : 0; g.style.setProperty('--gc', top >= 0 ? R[top].color : '#7c9bff'); g.style.opacity = top >= 0 ? '' : '.5';
   markAug(); updAug(); augExtra();
 }
 function augExtra() {   // 🎲 다시 뽑기 버튼 · 지금 내 능력치 요약
@@ -6361,7 +6425,7 @@ function augExtra() {   // 🎲 다시 뽑기 버튼 · 지금 내 능력치 요
   if (m.bossDmg > 1.005) it.push(['🗡️', '보스 피해', x(m.bossDmg)]);
   if (m.bossTaken < .995) it.push(['🏰', '보스에게 받는', x(m.bossTaken)]);
   if (m.killHeal) it.push(['🩸', '처치 회복', '+' + m.killHeal]);
-  if (st && st.mode === 'custom' && p.cx) { const e = FAUG.CX.EL[p.cx.el]; if (Math.abs(m.fuel - 1) > .005) it.push(['👟', '이동력', x(m.fuel)]); if (e && e.st) it.push([e.ic, '속성', e.nm]); }   // 🎛️ 커스텀: 이동력 · 속성
+  if (st && st.mode === 'custom' && p.cx) { const e = FAUG.CX.EL[p.cx.el]; if (Math.abs(m.fuel - 1) > .005) it.push(['👟', '이동력', x(m.fuel)]); if (e && e.st) it.push([e.ic, '속성', e.nm]); if (Math.abs(m.ultGain - 1) > .005) it.push(['⚡', '충전 속도', x(m.ultGain)]); }   // 🎛️ 커스텀: 이동력 · 속성
   box.innerHTML = '<span class="sh">내 능력치</span>' + it.map(([i, n, v]) => `<span><em>${i}</em>${n} <b>${v}</b></span>`).join('');
 }
 function rerollAug() { if (!augState || augState.picked || !(augState.rr > 0) || augState.draft) return; augState.rr--; augState.rrUsed = true; augExtra(); sendMsg({ type: 'augRe' }); }
@@ -6416,7 +6480,7 @@ function pickAug(id, sub) {
   augState.picked = id; if (me >= 0) augGot.add(me);
   if (augState.reward) sendMsg({ type: 'advPick', k: augState.offers.indexOf(id), sub }); else sendMsg({ type: 'aug', id: sub && FAUG.byId[sub] && FAUG.byId[sub].sub === id ? sub : id });
   if (sub) { const cb = document.querySelector(`#acards .nc[data-id="${id}"] .elb[data-sub="${sub}"]`); if (cb) cb.classList.add('on'); } SFX.stamp(); markAug(); updAug(); augExtra(); $('atm').classList.remove('urg');
-  const a = FAUG.byId[id]; try { navigator.vibrate && navigator.vibrate(a && a.rarity === 'legendary' ? [30, 40, 70] : 20); } catch (e) {}
+  const a = FAUG.byId[id]; try { navigator.vibrate && navigator.vibrate(a && (a.rarity === 'legendary' || a.rarity === 'mythic') ? [30, 40, 70] : 20); } catch (e) {}
 }
 addEventListener('keydown', e => {   // 숫자 키로 증강 선택
   if (!augState || augState.picked || $('aug').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -7885,11 +7949,12 @@ function ultMsg(t, col) {   // 화면 중앙에 작게 잠깐 뜨는 필살기 �
   let m = $('ultmsg'); if (!m) { m = document.createElement('div'); m.id = 'ultmsg'; m.setAttribute('role', 'status'); $('ultbtn').parentNode.appendChild(m); }
   m.textContent = t; m.style.setProperty('--uc', col); m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
 }
+let cxShown = false;   // 커스텀 변신 연출을 이미 봤으면 출전 화면을 또 띄우지 않아요
 let brawlFuse = false;   // 내가 방금 뱃지를 골라 확정했는지 (확정하면 어드벤처 융합 연출로 적용해요)
 function brawlPick(q, x) {   // 🥊 난전: 특성을 아직 안 골랐으면 출전 선택 화면 (가로형 · 뱃지를 고르면 융합 탱크로 바뀌어 보이고 → 확정)
   const need = !!(st && isBr(st) && st.phase !== 'order' && st.phase !== 'intro' && q && q.on && q.hp > 0 && !x && st.winner === -1);   // 순서 정하기가 끝난 뒤에 떠요 (같이 뜨면 순서를 못 정해요)
   let box = $('brawlpick');
-  if (!need) { if (box) { clearInterval(box._iv); box.remove(); } return; }
+  if (!need) { if (box && !box.dataset.edit) { clearInterval(box._iv); box.remove(); } return; }
   if (box) return;
   if (st.mode === 'custom') return customPick(q);
   const list = Object.values(FAUG.byId).filter(a => a.relic), badge = a => `<span class="bm" style="--v:100">${ultMetal(a.id)}</span>`;
@@ -7916,38 +7981,47 @@ function brawlPick(q, x) {   // 🥊 난전: 특성을 아직 안 골랐으면 �
 }
 // ===== 🎛️ 커스텀 모드: 능력치(피해 · 방어 · 이동력) · 속성 · 궁극기를 직접 정하는 출전 화면 =====
 //   · 규칙(포인트 합계 · 단계별 배율 · 속성 목록)은 FAUG.CX 에 있어요 — 서버가 같은 규칙으로 다시 확인해요
-function customPick(q) {
-  const C = FAUG.CX, box = document.createElement('div'); box.id = 'brawlpick'; box.className = 'cx';
+function cxEditOpen(q) {   // 🧬🧪 재배치 · 전문화 증강을 골랐으면 TANK LAB 홀로그램 화면이 다시 떠요 (서버가 알려 주는 cxp 를 보고 열고 · 확정하면 닫혀요)
+  const k = q && q.on && q.hp > 0 && q.cxp && q.cxp[0], box = $('brawlpick');
+  const ok = !!(k && st && st.mode === 'custom' && st.phase === 'play' && st.winner === -1 && !augState && (q.cxb || q.cx) && performance.now() - cxSentAt > 2500);
+  if (box && box.dataset.edit) { if (ok && box.dataset.edit === k) return; clearInterval(box._iv); box.remove(); }
+  if (ok && !$('brawlpick')) customPick(q, k);
+}
+let cxSentAt = 0;
+function customPick(q, edit) {   // edit: 🧬 'cx_realloc' · 🧪 'cx_spec' — 증강으로 능력치를 다시 짤 때도 같은 TANK LAB 화면을 열어요 (궁극기 · 속성은 그대로)
+  const C = FAUG.CX, ed = !!edit, box = document.createElement('div'); box.id = 'brawlpick'; box.className = 'cx' + (ed ? ' cxe' : ' one'); if (ed) box.dataset.edit = edit;
   const list = Object.values(FAUG.byId).filter(a => a.relic), badge = a => `<span class="bm" style="--v:100">${ultMetal(a.id)}</span>`;
   const k0 = 'basic', tc = TANKC[k0] || pc(me);
-  const cur = { dm: C.DEF.dm, df: C.DEF.df, mv: C.DEF.mv, el: 'none' }, f2 = v => '×' + (Math.round(v * 100) / 100).toFixed(2);
-  let sel = null;
-  const left = () => C.BUDGET - cur.dm - cur.df - cur.mv;
+  const base0 = ed ? (q.cxb || q.cx) : null, cur = ed ? { dm: base0.dm, df: base0.df, mv: base0.mv, uc: base0.uc ?? C.DEF.uc, el: base0.el } : { dm: C.DEF.dm, df: C.DEF.df, mv: C.DEF.mv, uc: C.DEF.uc, el: 'none' }, f2 = v => '×' + (Math.round(v * 100) / 100).toFixed(2);
+  let sel = ed ? myTrait(q) : null, specK = null, sent = false;
+  const left = () => C.BUDGET - cur.dm - cur.df - cur.mv - cur.uc;
   // 🎛️ 능력치 표시: 피해 · 방어력은 수치(기본 20 · 100), 이동력만 배수예요 (고르는 건 0~10단계, 서버도 같은 단계로 계산해요)
   const ROWS = [
     ['dm', '💥', '피해', l => String(C.dmgVal(l)), l => l === C.DEF.dm ? '기본' : sg(C.dmgVal(l) - C.dmgVal(C.DEF.dm)), '내가 주는 피해'],
     ['df', '❤️', '체력', l => String(C.hpVal(l)), l => l === C.DEF.df ? '기본' : sg(C.hpVal(l) - C.hpVal(C.DEF.df)), '버틸 수 있는 양'],
     ['mv', '👟', '이동력', l => f2(C.fuelMul(l)), l => l === C.DEF.mv ? '기본' : sg(Math.round((C.fuelMul(l) - 1) * 100) / 100, 2), '한 차례 이동 거리'],
+    ['uc', '⚡', '충전 속도', l => f2(C.ultMul(l)), l => l === C.DEF.uc ? '기본' : sg(Math.round((C.ultMul(l) - 1) * 100) / 100, 2), '궁극기 게이지가 차는 속도'],
   ];
   const sg = (n, d) => (n > 0 ? '+' : n < 0 ? '−' : '') + (d ? Math.abs(n).toFixed(d) : Math.abs(n));
   const statHtml = () => `<div class="cxpt"><span>남은 포인트</span><span class="pb">${Array.from({ length: C.BUDGET }, (_, i) => `<i${i < C.BUDGET - left() ? ' class="on"' : ''}></i>`).join('')}</span><span><b>${left()}</b> / ${C.BUDGET}</span></div>`
-    + ROWS.map(([k, ic, nm, fn, dl, ds]) => `<div class="cxr" data-k="${k}"><div class="cxhd"><span class="cxn"><em>${ic}</em>${nm}<span class="cxen">${({ dm: 'DMG', df: 'HP', mv: 'MOB' })[k]}</span><small>${ds}</small></span><span class="cxvv"><span class="cxv">${fn(cur[k])}</span><span class="cxdl${cur[k] === C.DEF[k] ? '' : cur[k] > C.DEF[k] ? ' up' : ' dn'}">${dl(cur[k])}</span></span></div>`
+    + ROWS.map(([k, ic, nm, fn, dl, ds]) => `<div class="cxr" data-k="${k}"><div class="cxhd"><span class="cxn"><em>${ic}</em>${nm}<span class="cxen">${({ dm: 'DMG', df: 'HP', mv: 'MOB', uc: 'ULT' })[k]}</span><small>${ds}</small></span><span class="cxvv"><span class="cxv">${fn(cur[k])}</span><span class="cxdl${cur[k] === C.DEF[k] ? '' : cur[k] > C.DEF[k] ? ' up' : ' dn'}">${dl(cur[k])}</span></span></div>`
       + `<div class="cxsl"><button data-k="${k}" data-d="-1"${cur[k] <= 0 ? ' disabled' : ''} aria-label="${nm} 내리기">−</button><span class="cxs" data-k="${k}" role="slider" tabindex="0" aria-label="${nm}" aria-valuemin="0" aria-valuemax="${C.MAX}" aria-valuenow="${cur[k]}" aria-valuetext="${fn(cur[k])}" style="--lv:${cur[k]};--mx:${C.MAX};--df:${C.DEF[k]}"><i class="rl"></i><i class="mk"></i><i class="th"></i></span><button data-k="${k}" data-d="1"${cur[k] >= C.MAX || left() <= 0 ? ' disabled' : ''} aria-label="${nm} 올리기">＋</button></div></div>`).join('')
-    + `<p class="cxh">막대를 끌어서 조절해요 · 기본은 피해 ${C.dmgVal(C.DEF.dm)} · 체력 ${C.hpVal(C.DEF.df)} · 이동력 ×1.00 · 포인트 ${C.BUDGET}개를 나눠 줘요</p>`;
-  box.innerHTML = `<h3><span class="cxlogo">TANK LAB</span><small>커스텀 설계 · SPECIMEN 01</small><span class="cxt"></span></h3>
+    + `<p class="cxh">막대를 끌어서 조절해요 · 기본은 피해 ${C.dmgVal(C.DEF.dm)} · 체력 ${C.hpVal(C.DEF.df)} · 이동력 ×1.00 · 충전 ×1.00 · 포인트 ${C.BUDGET}개를 나눠 줘요</p>`;
+  const specHtml = () => `<div class="cxspec">${ROWS.map(([k, ic, nm, fn, , ds]) => `<button data-spec="${k}"><em>${ic}</em><b>${nm}</b><span>${fn(base0[k])} <i>→</i> ${fn(Math.min(C.MAX, base0[k] + C.SPEC))}</span><small>${ds} · +${C.SPEC}단계</small></button>`).join('')}</div><p class="cxh">하나를 골라요 · 고른 능력치가 포인트(${C.BUDGET})와 별개로 +${C.SPEC}단계 올라요 (최대 ${C.MAX}단계) · 시간이 지나면 가장 높은 능력치로 정해져요</p>`;
+  box.innerHTML = `<h3><span class="cxlogo">TANK LAB</span><small>${ed ? (edit === 'cx_spec' ? '🧪 전문화 · 능력치 하나를 +' + C.SPEC + '단계' : '🧬 재배치 · 포인트를 다시 나눠요') : '커스텀 설계 · SPECIMEN 01'}</small><span class="cxt"></span></h3>
     <div class="cxl">
-      <div class="cxtabs"><button data-t="stat" class="on">📊 능력치</button><button data-t="el">🔥 속성</button><button data-t="ult">⚡ 궁극기</button></div>
-      <div class="cxp" data-p="stat">${statHtml()}</div>
-      <div class="cxp" data-p="el" hidden><div class="grid cxel">${C.ELEMENTS.map((e, n) => `<button data-el="${e.id}" class="${cur.el === e.id ? 'on' : ''}" style="--uc:${e.col};--n:${n}"><i>${e.ic}</i><em>${e.nm}</em></button>`).join('')}</div></div>
-      <div class="cxp" data-p="ult" hidden><div class="grid cxul">${list.map((a, n) => `<button data-id="${a.id}" style="--uc:${relicAcc(a)};--n:${n}">${badge(a)}<em>${a.name}</em></button>`).join('')}</div></div>
+      ${ed ? '' : '<div class="cxtabs"><button data-t="stat" class="on">수치 분배</button><button data-t="el">속성</button><button data-t="ult">궁극기</button></div>'}
+      <div class="cxp" data-p="stat">${edit === 'cx_spec' ? specHtml() : statHtml()}</div>
+      ${ed ? '' : `<div class="cxp" data-p="el" hidden><div class="grid cxel">${C.ELEMENTS.map((e, n) => `<button data-el="${e.id}" class="${cur.el === e.id ? 'on' : ''}" style="--uc:${e.col};--n:${n}"><i>${e.ic}</i><em>${e.nm}</em></button>`).join('')}</div></div>
+      <div class="cxp" data-p="ult" hidden><div class="grid cxul">${list.map((a, n) => `<button data-id="${a.id}" style="--uc:${relicAcc(a)};--n:${n}">${badge(a)}<em>${a.name}</em></button>`).join('')}</div></div>`}
     </div>
-    <div class="side"><div class="hero"><div class="pvw"></div><b class="cxb"></b><p class="cxu"></p><div class="cxsum"></div><p class="cxd"></p></div><div class="acts"><button class="rnd">무작위</button><button class="go" disabled>출전</button></div></div>`;
+    <div class="side"><div class="hero"><div class="pvw"></div><b class="cxb"></b><p class="cxu"></p><div class="cxsum"></div><p class="cxd"></p></div><div class="acts">${ed ? '' : '<button class="rnd">무작위</button>'}<button class="go"${ed ? '' : ' disabled'}>${ed ? '확정' : '출전'}</button></div></div>`;
   const $q = s2 => box.querySelector(s2);
   const paintTank = () => {   // 고른 궁극기가 내 탱크에 스며든 융합 외형 (궁극기를 바꿀 때만 다시 그려요)
     const pv = $q('.pvw'); pv.innerHTML = `<div class="pv${sel ? ' fx' : ''}"><i class="halo"></i>${tankSvg(230, 0, tc, k0, '', sel ? sel.id : '')}${sel ? `<span class="bdg">${badge(sel)}</span>` : ''}</div>`; drawCx();
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const view = { dm: cur.dm, df: cur.df, mv: cur.mv, el: cur.el, k: cxShape(cur.el), u: 0 };
+  const view = { dm: cur.dm, df: cur.df, mv: cur.mv, uc: cur.uc, el: cur.el, k: cxShape(cur.el), u: 0 };
   let last = performance.now();
   let launch = 0;   // ⚡ 출격 연출이 시작된 시각 (0 = 평소)
   const glA = document.createElement('canvas'), glB = document.createElement('canvas'), glT = document.createElement('canvas');
@@ -7968,6 +8042,7 @@ function customPick(q) {
     tankThumb(glB, k0, tc, 7, sel.id, view, now);   // 커스텀 외형
     if (!bnd) bnd = { a: bounds(glA), b: bounds(glB) };
     [[glA, '#6fe8ff', .6], [glB, relicAcc(sel), .3]].forEach(([o, col, a]) => { const q = o.getContext('2d'); q.save(); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, W, H); q.restore(); });   // 둘 다 홀로그램 빛으로
+    if (p >= 1) { box.classList.add('solid'); g.clearRect(0, 0, W, H); tankThumb(c, k0, tc, 7, sel.id, view, now); return; }   // ✨ 생성이 끝나면 색 덧입힘 없이 선명한 실물로
     const seed = Math.floor(now / 55), rnd = n => { const v = Math.sin((seed + n * 17.3) * 91.7) * 43758.5; return v - Math.floor(v); };
     const BAND = 70, t = glT.getContext('2d');
     // p: 0~.08 기본 탱크 · .08~.46 위→아래로 사라짐 · .46~.54 빈 틈 · .54~.98 아래→위로 생김 · 이후 완성
@@ -8005,7 +8080,7 @@ function customPick(q) {
     if (launch) return drawLaunch(box.querySelector('.cxmorph canvas'));
     const now = performance.now(), t = still ? 1 : 1 - Math.exp(-Math.min(100, now - last) / 130), go = (x, y) => Math.abs(y - x) < .01 ? y : x + (y - x) * t;
     last = now; if (view.el !== cur.el) view.a = 0; view.el = cur.el; view.a = go(view.a ?? 1, 1);
-    ['dm', 'df', 'mv'].forEach(k => { view[k] = go(view[k], cur[k]); });
+    ['dm', 'df', 'mv', 'uc'].forEach(k => { view[k] = go(view[k], cur[k]); });
     const to = cxShape(cur.el); view.k = view.k.map((v, i) => go(v, to[i])); view.u = go(view.u, sel ? 1 : 0);
     if (c.width !== 608) { c.width = 608; c.height = 416; }
     tankThumb(c, k0, tc, 8, sel ? sel.id : '', view, now);
@@ -8016,27 +8091,41 @@ function customPick(q) {
     const e = C.EL[cur.el], D = e && e.st && FAUG.ST_DEF[e.st];
     box.style.setProperty('--ec', sel ? relicAcc(sel) : (e && e.st ? e.col : '#8fe3ff'));   // 🔬 홀로그램 화면: 화면 색은 하늘색 그대로, 고른 속성 · 궁극기 색은 빛무리에만
     $q('.cxb').textContent = sel ? sel.name : '궁극기를 골라요';
-    $q('.cxu').textContent = sel ? `궁극기 「${ultName(sel)}」` : '「⚡ 궁극기」 탭에서 골라요';
-    $q('.cxsum').innerHTML = `<span>${e.ic} ${e.nm}${e.st ? ' 속성' : ''}</span><span>💥 피해 ${C.dmgVal(cur.dm)}</span><span>❤️ 체력 ${C.hpVal(cur.df)}</span><span>👟 이동 ${f2(C.fuelMul(cur.mv))}</span>`;
+    $q('.cxu').textContent = sel ? `궁극기 「${ultName(sel)}」` : '⚡ 궁극기 목록에서 골라요';
+    $q('.cxsum').innerHTML = `<span>${e.ic} ${e.nm}${e.st ? ' 속성' : ''}</span><span>💥 피해 ${C.dmgVal(cur.dm)}</span><span>❤️ 체력 ${C.hpVal(cur.df)}</span><span>👟 이동 ${f2(C.fuelMul(cur.mv))}</span><span>⚡ 충전 ${f2(C.ultMul(cur.uc))}</span>`;
     $q('.cxd').textContent = D ? `${e.ic} ${e.nm}: 일반 포탄이 ${Math.round(C.EL_CHANCE * 100)}% 확률로 · 궁극기는 반드시 「${D.nm}」 — ${D.ds}` : '속성 없음 · 궁극기 고유 효과만 걸려요';
-    $q('.go').disabled = !sel;
+    $q('.go').disabled = !ed && !sel;
   };
   const deploy = () => {   // 출격: 연출을 보여 준 뒤 서버에 보내요
-    const send = () => { brawlFuse = true; sendMsg({ type: 'trait', id: sel.id, cx: { dm: cur.dm, df: cur.df, mv: cur.mv, el: cur.el } }); };
-    if (still || end - performance.now() < 3800) return send();   // 시간이 빠듯하면 바로 보내요
-    endDrag(); Object.assign(view, { dm: cur.dm, df: cur.df, mv: cur.mv, el: cur.el, a: 1, k: cxShape(cur.el), u: 1 });
+    const send = (shown = false) => { cxShown = shown; brawlFuse = true; sendMsg({ type: 'trait', id: sel.id, cx: { dm: cur.dm, df: cur.df, mv: cur.mv, uc: cur.uc, el: cur.el } }); };
+    if (still || end - performance.now() < 4500) return send();   // 시간이 빠듯하면 바로 보내요
+    endDrag(); Object.assign(view, { dm: cur.dm, df: cur.df, mv: cur.mv, uc: cur.uc, el: cur.el, a: 1, k: cxShape(cur.el), u: 1 });
     launch = performance.now() + 450;   // 화면이 먼저 바뀌고, 중앙에서 변신해요
     const m = document.createElement('div'); m.className = 'cxmorph'; m.style.setProperty('--uc', relicAcc(sel));
-    m.innerHTML = `<div class="holo"><i class="cxm-beam"></i><i class="cxm-ring"></i><canvas width="608" height="416"></canvas></div><p><b>「${sel.name}」</b><span>궁극기 「${ultName(sel)}」 장착</span></p>`;
+    const E = C.EL[cur.el], D = E.st && FAUG.ST_DEF[E.st];
+    m.innerHTML = `<div class="holo"><i class="cxm-beam"></i><i class="cxm-ring"></i><canvas width="608" height="416"></canvas></div>
+      <div class="cxinfo"><h4>${sel.name}</h4>
+        <div class="row">${badge(sel)}<div><small>궁극기</small><b>「${ultName(sel)}」</b></div></div>
+        <div class="row"><span class="ic">${E.ic}</span><div><small>속성</small><b>${E.nm}</b>${D ? `<em>${D.nm} · ${D.ds}</em>` : ''}</div></div>
+        <div class="stats"><span>💥 피해 <b>${C.dmgVal(cur.dm)}</b></span><span>❤️ 체력 <b>${C.hpVal(cur.df)}</b></span><span>👟 이동 <b>${f2(C.fuelMul(cur.mv))}</b></span><span>⚡ 충전 <b>${f2(C.ultMul(cur.uc))}</b></span></div></div>`;
     box.appendChild(m); drawCx();
     SFX.shine && SFX.shine();
     setTimeout(() => { if (box.isConnected) SFX.slam && SFX.slam(); }, 450 + LD - 250);
-    setTimeout(() => { if (box.isConnected) send(); }, 450 + LD + 650);
+    setTimeout(() => { if (box.isConnected) send(true); }, 450 + LD + 1400);
+  };
+  const confirmEdit = () => {   // 🧬🧪 확정: 서버에 보내요 (서버가 포인트 규칙을 다시 확인해요) · 시간이 다 되면 지금 모습 그대로 · 전문화는 가장 높은 능력치
+    if (sent) return; sent = true; clearInterval(box._iv); cxSentAt = performance.now();
+    sendMsg(edit === 'cx_spec' ? { type: 'cxset', k: edit, s: specK || ['dm', 'df', 'mv', 'uc'].sort((a, b) => base0[b] - base0[a])[0] } : { type: 'cxset', k: edit, dm: cur.dm, df: cur.df, mv: cur.mv, uc: cur.uc });
+    SFX.slam && SFX.slam(); box.remove();
   };
   box.onclick = e => {
     if (launch) return;
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.classList.contains('go')) { if (sel) deploy(); return; }
+    if (b.classList.contains('go')) { if (ed) confirmEdit(); else if (sel) deploy(); return; }
+    if (b.dataset.spec) {   // 🧪 전문화: 올릴 능력치 고르기 (탱크가 바로 바뀌어 보여요)
+      specK = b.dataset.spec; ['dm', 'df', 'mv', 'uc'].forEach(k => { cur[k] = Math.min(C.MAX, base0[k] + (k === specK ? C.SPEC : 0)); });
+      box.querySelectorAll('.cxspec button').forEach(o => o.classList.toggle('on', o === b)); paintSum(); morph(); SFX.card && SFX.card(3); return;
+    }
     if (b.classList.contains('rnd')) { brawlFuse = true; sendMsg({ type: 'trait', id: list[Math.floor(Math.random() * list.length)].id, cx: C.random() }); return; }
     if (b.dataset.t) {   // 탭 전환
       box.querySelectorAll('.cxtabs button').forEach(o => o.classList.toggle('on', o === b));
@@ -8067,7 +8156,7 @@ function customPick(q) {
   };
   const lvAt = (bar, x) => { const r = bar.querySelector('.rl').getBoundingClientRect(); return r.width > 0 ? Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * C.MAX) : cur[bar.dataset.k]; };
   const setLv = (k, v) => {   // 남은 포인트보다 많이 끌면 가능한 곳까지만 올라가요 (합계는 서버도 다시 확인해요)
-    v = Math.max(0, Math.min(v, C.MAX, C.BUDGET - (cur.dm + cur.df + cur.mv - cur[k]))); if (v === cur[k]) return;
+    v = Math.max(0, Math.min(v, C.MAX, C.BUDGET - (cur.dm + cur.df + cur.mv + cur.uc - cur[k]))); if (v === cur[k]) return;
     cur[k] = v; syncStat(); paintSum(); morph(); SFX.card && SFX.card(1);
   };
   let drag = null;
@@ -8081,8 +8170,8 @@ function customPick(q) {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
     if (d) { e.preventDefault(); setLv(t.dataset.k, cur[t.dataset.k] + d); }
   });
-  const end = performance.now() + (st && st.traitLeft != null ? st.traitLeft : 120000), tt = $q('.cxt');   // ⏱ 남은 시간 (끝나면 못 고른 부분은 무작위로 정해져요)
-  const tick = () => { if (!box.isConnected) { clearInterval(box._iv); return; } const s2 = Math.max(0, Math.ceil((end - performance.now()) / 1000)); tt.textContent = `⏱ ${s2}초`; tt.classList.toggle('hot', s2 <= 10); };
+  const end = performance.now() + (ed ? 25000 : st && st.traitLeft != null ? st.traitLeft : 120000), tt = $q('.cxt');   // ⏱ 남은 시간 (끝나면 못 고른 부분은 무작위로 정해져요)
+  const tick = () => { if (!box.isConnected) { clearInterval(box._iv); return; } const s2 = Math.max(0, Math.ceil((end - performance.now()) / 1000)); tt.textContent = `⏱ ${s2}초`; tt.classList.toggle('hot', s2 <= 10); if (ed && s2 <= 0) confirmEdit(); };
   paintTank(); paintSum();
   $('ultbtn').parentNode.appendChild(box);   // (화면에 붙인 뒤에 시계를 돌려요 — 붙기 전에는 isConnected 가 false 라 바로 꺼져요)
   tick(); box._iv = setInterval(tick, 500); loop();
@@ -8090,7 +8179,7 @@ function customPick(q) {
 let bdepT = [];
 function cxLine(c) {   // 🎛️ 출전 화면 · 요약: 속성 + 능력치 배율
   const C = FAUG.CX, e = C.EL[c.el], f = v => '×' + (Math.round(v * 100) / 100).toFixed(2);
-  return `<span class="bd-cx">${e && e.st ? `<b style="color:${e.col}">${e.ic} ${e.nm} 속성</b>` : '<b>⚪ 무속성</b>'} · 💥 ${C.dmgVal(c.dm)} · ❤️ ${C.hpVal(c.df)} · 👟 ${f(C.fuelMul(c.mv))}</span>`;
+  return `<span class="bd-cx">${e && e.st ? `<b style="color:${e.col}">${e.ic} ${e.nm} 속성</b>` : '<b>⚪ 무속성</b>'} · 💥 ${C.dmgVal(c.dm)} · ❤️ ${C.hpVal(c.df)} · 👟 ${f(C.fuelMul(c.mv))} · ⚡ ${f(C.ultMul(c.uc))}</span>`;
 }
 function showBrawlDeploy(p) {   // 🥊 난전 출전 화면 (가로형 · 네온 · 약 3.2초): 융합 탱크 입장 → 뱃지 결합 → 이름 · 장전 → 번쩍 → 옆으로 걷혀요
   let v = $('bdeploy'); if (!v) { v = document.createElement('div'); v.id = 'bdeploy'; ($('game') || document.body).appendChild(v); }
@@ -8147,7 +8236,7 @@ $('ultbtn').onclick = () => { if ($('ultbtn').classList.contains('full')) { ultA
 function advHud() {   // 보스 체력바(화면 위 가운데) · 보스 패턴 배너 · 스테이지 시작 배너
   const bb = $('bossbar'); if (!bb) return;
   { const fc = $('fusechip'); if (fc && (!fc.hidden || fc.firstChild || fc.dataset.k !== undefined)) { fc.hidden = true; fc.innerHTML = ''; delete fc.dataset.k; } }   // ⚡ 값이 그대로면 건드리지 않아요: 속성을 매 프레임 써 주면 브라우저가 매 프레임 스타일을 다시 계산해서 캔버스가 느려져요   // 화면 중앙 상단의 융합 특성 뱃지는 없앴어요 (필살기 버튼에는 그대로 있어요)
-  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); { const hv = !(st && (st.adv || isBr(st)) && x && q.hp > 0 && st.winner === -1); if (u.hidden !== hv) u.hidden = hv; } brawlPick(q, x);   // ⚡ 필살기 게이지
+  { const u = $('ultbtn'), q = st && st.players && me >= 0 ? st.players[me] : null, x = myTrait(q); { const hv = !(st && (st.adv || isBr(st)) && x && q.hp > 0 && st.winner === -1); if (u.hidden !== hv) u.hidden = hv; } brawlPick(q, x); cxEditOpen(q);   // ⚡ 필살기 게이지
     if (!u.hidden) { const v = q.ult | 0, full = v >= 100; if (!full) ultArm = false; if (full && !u.classList.contains('full')) ultMsg('궁극기 준비 완료', relicAcc(x)); u.classList.toggle('full', full); u.classList.toggle('arm', ultArm); u.style.setProperty('--v', v); u.style.setProperty('--uc', relicAcc(x));
       if (u.dataset.k !== x.id) { u.dataset.k = x.id; u.innerHTML = `${ultMetal(x.id)}<b></b>`; }
       u.querySelector('b').textContent = ultArm ? '장전 완료' : full ? '필살기' : v + '%'; }
